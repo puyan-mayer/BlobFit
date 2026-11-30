@@ -46,11 +46,11 @@ fun seed(db: Db, end: Long, weeks: Int, perWeek: Int = 3, skipLastWeek: Boolean 
             var t = t0
             for (item in r.items) {
                 val ex = db.exercise(item.exId)!!
-                val weight = (base[ex.id] ?: 2000) + (w / 2) * Progression.increment(ex)
+                val weight = (base[ex.id] ?: 2000) + (w / 2) * db.stepFor(ex)
                 repeat(item.sets) { i ->
                     t += 150_000
                     val reps = if (i == 2 && w % 2 == 0) 9 else 10
-                    val pr = Progression.isPr(db, ex.id, weight, reps)
+                    val pr = Progression.isPr(db, ex, weight, reps)
                     db.addSet(SetLog(db.newId(), wo.id, ex.id, weight, reps, t, pr))
                 }
             }
@@ -203,8 +203,8 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         val db = Db(MemoryStore(), ZONE)
         seed(db, now - 86_400_000L, 1)
         val app = App(db, NoPlatform(), clock, lang)
-        for (id in listOf("lat_pulldown", "rdl", "treadmill", "leg_press")) {
-            app.go(HowToScreen(app, listOf(db.exercise(id)!!), 0, "PICK", onOk = {}, back = {}))
+        for (id in listOf("lat_pulldown", "rdl", "treadmill", "leg_press", "adductor", "assisted_pullup", "side_plank")) {
+            app.go(HowToScreen(app, listOf(db.exercise(id)!!), 0, L.pick, onOk = {}, back = {}))
             shot(app, "howto-$id")
         }
         // A new exercise in a workout: the set screen offers the how-to.

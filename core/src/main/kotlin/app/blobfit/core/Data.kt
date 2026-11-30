@@ -18,7 +18,7 @@ data class SetLog(
 )
 
 /** Per exercise settings: target reps, optional rep range and rest time. */
-data class ExConfig(val reps: Int = 10, val repMin: Int = 0, val repMax: Int = 0, val rest: Int = 0) {
+data class ExConfig(val reps: Int = 10, val repMin: Int = 0, val repMax: Int = 0, val rest: Int = 0, val step: Int = 0) {
     val hasRange get() = repMin in 1 until repMax
 }
 
@@ -104,7 +104,7 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
         exConfig.clear()
         Json.parse(kv["excfg"] ?: "{}").obj().forEach { (k, v) ->
             val m = v.obj()
-            exConfig[k] = ExConfig(m.int("reps", 10), m.int("min"), m.int("max"), m.int("rest"))
+            exConfig[k] = ExConfig(m.int("reps", 10), m.int("min"), m.int("max"), m.int("rest"), m.int("step"))
         }
         trophies.clear()
         Json.parse(kv["trophies"] ?: "{}").obj().forEach { (k, v) -> trophies[k] = (v as? Number)?.toLong() ?: 0 }
@@ -145,11 +145,14 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
     fun exercise(id: String): Exercise? = Library.get(id) ?: custom.firstOrNull { it.id == id }
     fun allExercises(): List<Exercise> = Library.builtIn + custom
 
-    fun config(exId: String): ExConfig = exConfig[exId] ?: ExConfig()
+    /** Saved settings for an exercise, or the library defaults. */
+    fun config(exId: String): ExConfig = exConfig[exId] ?: exercise(exId)?.let { ExConfig(it.reps, it.repMin, it.repMax) } ?: ExConfig()
+    /** Weight step in hundredths of a kg: per exercise setting, else library, else equipment default. */
+    fun stepFor(ex: Exercise): Int = config(ex.id).step.takeIf { it > 0 } ?: ex.defaultStep
     fun setConfig(exId: String, c: ExConfig) {
         exConfig[exId] = c
         put("excfg", Json.write(exConfig.mapValues { (_, v) ->
-            mapOf("reps" to v.reps, "min" to v.repMin, "max" to v.repMax, "rest" to v.rest)
+            mapOf("reps" to v.reps, "min" to v.repMin, "max" to v.repMax, "rest" to v.rest, "step" to v.step)
         }))
     }
     fun restFor(ex: Exercise): Int = config(ex.id).rest.takeIf { it > 0 } ?: ex.rest

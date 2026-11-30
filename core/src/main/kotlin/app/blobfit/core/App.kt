@@ -315,8 +315,7 @@ class App(
         val before = stats()
         val levelBefore = before.level
         val firstEver = db.sets.isEmpty()
-        val pr = Progression.isPr(db, ex.id, weight, reps)
-        if (db.sets.none { it.exId == ex.id } && ex.id !in db.exConfig) db.setConfig(ex.id, ExConfig(reps = reps))
+        val pr = Progression.isPr(db, ex, weight, reps)
         db.addSet(SetLog(db.newId(), s.workoutId, ex.id, weight, reps, now, pr))
         item.done++
         s.drafts.remove(item.exId)
@@ -336,21 +335,26 @@ class App(
         if (after.level > levelBefore) { toast(L.level(after.level), Pal.GOLD); platform.fx(Fx.LEVEL_UP) }
         checkTrophies(after)
 
-        // Superset: jump to the partner without rest.
+        // Superset: A then B without rest, then one rest for the round, then A again.
         if (item.pair > 0) {
             val partnerIdx = s.queue.indexOfFirst { it !== item && it.pair == item.pair }
             val partner = s.queue.getOrNull(partnerIdx)
-            if (partner != null && !partner.finished && !item.finished) {
+            val partnerEx = partner?.let { db.exercise(it.exId) }
+            if (partner != null && !partner.finished && partner.done < item.done) {
+                // First half of the round: straight to the partner.
                 s.cur = partnerIdx
                 platform.fx(Fx.SWITCH)
                 saveSession()
                 go(SetScreen(this))
                 return
             }
-            if (partner != null && !partner.finished) {
-                s.cur = partnerIdx
-                s.queue.forEach { if (it.pair == item.pair) it.pair = 0 }
-                startRest(ex)
+            if (partner != null && (!partner.finished || !item.finished)) {
+                // Round done: rest the longer of the two rest times, then start the next round.
+                val myIdx = s.queue.indexOf(item)
+                val first = listOf(myIdx, partnerIdx).filter { !s.queue[it].finished }.minOf { it }
+                s.cur = first
+                if (s.queue[first].finished || partner.finished || item.finished) s.queue.forEach { if (it.pair == item.pair) it.pair = 0 }
+                startRest(ex, partnerEx)
                 return
             }
             // Pair finished.
@@ -365,9 +369,9 @@ class App(
         startRest(ex)
     }
 
-    private fun startRest(ex: Exercise) {
+    private fun startRest(ex: Exercise, partner: Exercise? = null) {
         val s = session!!
-        s.restTotal = db.restFor(ex)
+        s.restTotal = maxOf(db.restFor(ex), partner?.let { db.restFor(it) } ?: 0)
         s.restUntil = now + s.restTotal * 1000L
         platform.restAlarm(s.restUntil)
         saveSession()

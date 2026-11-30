@@ -10,39 +10,54 @@ data class Suggestion(val weight: Int, val reps: Int, val progressed: Boolean = 
 
 /** Prefill and auto progression. */
 object Progression {
-    fun increment(ex: Exercise) = if (ex.small) 125 else 250
-
-    /** Suggestion for the first set of [ex] in a new session, based on the last session that had it. */
+    /**
+     * Suggestion for the first set of [ex] in a new session, based on every working set of
+     * the last session that had it.
+     */
     fun suggest(db: Db, ex: Exercise, excludeWorkout: Long? = null): Suggestion {
         val cfg = db.config(ex.id)
         val lastWorkoutId = db.sets.lastOrNull { it.exId == ex.id && it.workoutId != excludeWorkout }?.workoutId
-            ?: return Suggestion(0, if (cfg.hasRange) cfg.repMin else cfg.reps)
+            ?: return Suggestion(ex.start, if (cfg.hasRange) cfg.repMin else cfg.reps)
         val last = db.sets.filter { it.workoutId == lastWorkoutId && it.exId == ex.id }
-        val topW = last.maxOf { it.weight }
-        val top = last.filter { it.weight == topW }
-        val minReps = top.minOf { it.reps }
-        val inc = increment(ex)
+        // Working weight: the heaviest load, or for assisted machines the most help used.
+        val w = last.maxOf { it.weight }
+        val minReps = last.minOf { it.reps }
+        val step = db.stepFor(ex)
+        val dir = if (ex.assisted) -1 else 1
+        fun up(weight: Int) = (weight + dir * step).coerceAtLeast(0)
+
+        if (ex.prog == Prog.TIME_UP && !cfg.hasRange) {
+            val add = ex.timeStep.coerceAtLeast(1)
+            return if (minReps >= cfg.reps) Suggestion(w, minReps + add, true) else Suggestion(w, cfg.reps)
+        }
         if (cfg.hasRange) {
-            return if (minReps >= cfg.repMax) {
-                if (topW == 0) Suggestion(0, cfg.repMax, false) else Suggestion(topW + inc, cfg.repMin, true)
-            } else Suggestion(topW, (minReps + 1).coerceIn(cfg.repMin, cfg.repMax), minReps + 1 > minReps && minReps >= cfg.repMin)
+            if (minReps >= cfg.repMax) {
+                // Without load (or, when assisted, without help) reps keep the top of the range
+                // until weight is added by hand.
+                if (w == 0) return Suggestion(0, cfg.repMax, false)
+                return Suggestion(up(w), cfg.repMin, true)
+            }
+            val next = (minReps + 1).coerceIn(cfg.repMin, cfg.repMax)
+            return Suggestion(w, next, minReps >= cfg.repMin)
         }
         val allHit = minReps >= cfg.reps
         return when {
-            topW == 0 && allHit -> Suggestion(0, minReps + 1, true)
-            topW == 0 -> Suggestion(0, cfg.reps)
-            allHit -> Suggestion(topW + inc, cfg.reps, true)
-            else -> Suggestion(topW, cfg.reps)
+            w == 0 && allHit -> Suggestion(0, minReps + 1, true)
+            w == 0 -> Suggestion(0, cfg.reps)
+            allHit -> Suggestion(up(w), cfg.reps, true)
+            else -> Suggestion(w, cfg.reps)
         }
     }
 
     /** Is this set a personal record compared to all earlier sets of the exercise? */
-    fun isPr(db: Db, exId: String, weight: Int, reps: Int): Boolean {
-        val prior = db.sets.filter { it.exId == exId }
+    fun isPr(db: Db, ex: Exercise, weight: Int, reps: Int): Boolean {
+        val prior = db.sets.filter { it.exId == ex.id }
         if (prior.isEmpty() || reps <= 0) return false
-        val bestW = prior.maxOf { it.weight }
-        if (weight > bestW) return true
-        if (weight == bestW) return reps > prior.filter { it.weight == bestW }.maxOf { it.reps }
+        // Assisted machines: less help is better.
+        val best = if (ex.assisted) prior.minOf { it.weight } else prior.maxOf { it.weight }
+        val better = if (ex.assisted) weight < best else weight > best
+        if (better) return true
+        if (weight == best) return reps > prior.filter { it.weight == best }.maxOf { it.reps }
         return false
     }
 }

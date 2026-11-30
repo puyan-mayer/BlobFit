@@ -13,7 +13,7 @@ class LogicTest {
         assertEquals("Leg press", names("53").first { it.startsWith("Leg") && it.contains("press") })
         val r = names("26")
         assertTrue("Bench press" in r, r.toString())
-        assertTrue("Cable row" in r, r.toString())
+        assertTrue("Seated cable row" in r, r.toString())
         assertEquals(3, T9.score("Leg press", "53"))
     }
 
@@ -32,10 +32,8 @@ class LogicTest {
         assertTrue(Trophies.all.all { trophyHasGerman(it.id) })
         L.lang = Lang.DE
         try {
-            for (e in Library.builtIn) {
-                val lines = Font.wrap(HowTos.cueText(e).uppercase(), 104)
-                assertTrue(lines.size <= 4, "${e.id}: $lines")
-            }
+            val tooLong = Library.builtIn.map { it.id to Font.wrap(HowTos.cueText(it).uppercase(), 104) }.filter { it.second.size > 4 }
+            assertTrue(tooLong.isEmpty(), tooLong.joinToString("\n"))
             assertEquals(3, T9.score(Library.get("bench")!!.label(), "22"))
         } finally { L.lang = Lang.EN }
     }
@@ -69,16 +67,96 @@ class LogicTest {
         assertEquals(10, Progression.suggest(db, ex).reps)
         db.addWorkout(Workout(2, 2000, 3000))
         db.addSet(SetLog(20, 2, ex.id, 800, 12, 2100))
-        assertEquals(Suggestion(925, 8, true), Progression.suggest(db, ex))
+        assertEquals(Suggestion(900, 8, true), Progression.suggest(db, ex))
     }
 
     @Test fun prDetection() {
         val db = Db(MemoryStore(), ZONE)
-        assertFalse(Progression.isPr(db, "bench", 5000, 5))
+        val bench = Library.get("bench")!!
+        assertFalse(Progression.isPr(db, bench, 5000, 5))
         db.addSet(SetLog(1, 1, "bench", 5000, 5, 1))
-        assertTrue(Progression.isPr(db, "bench", 5250, 1))
-        assertTrue(Progression.isPr(db, "bench", 5000, 6))
-        assertFalse(Progression.isPr(db, "bench", 4000, 12))
+        assertTrue(Progression.isPr(db, bench, 5250, 1))
+        assertTrue(Progression.isPr(db, bench, 5000, 6))
+        assertFalse(Progression.isPr(db, bench, 4000, 12))
+    }
+
+    @Test fun assistedMachinesProgressByLessHelp() {
+        val db = Db(MemoryStore(), ZONE)
+        val ex = Library.get("assisted_pullup")!!
+        assertTrue(ex.assisted)
+        assertEquals(Suggestion(3000, 8), Progression.suggest(db, ex))
+        db.addWorkout(Workout(1, 0, 1000))
+        repeat(3) { db.addSet(SetLog(10L + it, 1, ex.id, 3000, 12, 100L + it)) }
+        // Top of the range on every set: the help goes down one step.
+        assertEquals(Suggestion(2500, 8, true), Progression.suggest(db, ex))
+        // Less help is a PR, more help is not.
+        assertTrue(Progression.isPr(db, ex, 2500, 8))
+        assertFalse(Progression.isPr(db, ex, 3500, 12))
+    }
+
+    @Test fun progressionChecksEveryWorkingSet() {
+        val db = Db(MemoryStore(), ZONE)
+        val ex = Library.get("bench")!!
+        db.addWorkout(Workout(1, 0, 1000))
+        db.addSet(SetLog(10, 1, ex.id, 4000, 8, 100))
+        db.addSet(SetLog(11, 1, ex.id, 4000, 8, 101))
+        db.addSet(SetLog(12, 1, ex.id, 3500, 6, 102)) // back-off set missed the target
+        assertEquals(Suggestion(4000, 8), Progression.suggest(db, ex))
+    }
+
+    @Test fun libraryDefaults() {
+        val db = Db(MemoryStore(), ZONE)
+        // First time: start weight and the library's rep range.
+        val db_curl = Library.get("db_curl")!!
+        assertEquals(Suggestion(600, 8), Progression.suggest(db, db_curl))
+        assertEquals(100, db.stepFor(db_curl))
+        assertEquals(400, db.stepFor(Library.get("goblet_squat")!!))
+        assertEquals(500, db.stepFor(Library.get("chest_press")!!))
+        // No 1.25 kg steps anywhere.
+        assertTrue(Library.builtIn.none { db.stepFor(it) == 125 })
+        // Step can be changed per exercise.
+        db.setConfig("db_curl", db.config("db_curl").copy(step = 250))
+        assertEquals(250, db.stepFor(db_curl))
+        // Rep range is the default for everything except barbell compounds and timed work.
+        val noRange = Library.builtIn.filter { !db.config(it.id).hasRange }.map { it.id }.toSet()
+        assertEquals(setOf("bench", "incline_bench", "close_grip_bench", "ohp", "bb_row", "squat", "front_squat", "deadlift", "rdl",
+            "plank", "side_plank", "treadmill", "bike", "rower", "cross_trainer", "stairs", "jump_rope"), noRange)
+        assertEquals(90, Library.builtIn.size)
+        assertEquals(Library.get("straight_arm_pulldown"), Library.get("pullover"))
+    }
+
+    @Test fun adductorWorksInnerThigh() {
+        val how = HowTos.get(Library.get("adductor")!!)
+        assertEquals(setOf(Muscle.ADDUCTORS), how.primary)
+        assertFalse(Muscle.QUADS in how.primary || Muscle.QUADS in how.secondary)
+        val fb = Fb(20, 40)
+        BodyMap.draw(fb, 0, 0, true, how)
+        assertEquals(Pal.GOLD, fb.px[22 * fb.w + 5])
+    }
+
+    @Test fun supersetRestsAfterEachRound() {
+        val clock = FakeClock(at(2026, 11, 30, 18))
+        val db = Db(MemoryStore(), ZONE)
+        db.setRoutines(listOf(Routine("r", "R", listOf(RoutineItem("db_curl", 2), RoutineItem("pushdown", 2)))))
+        db.onboarded = true
+        val app = App(db, NoPlatform(), clock)
+        app.key(Key.OK)
+        app.toggleSuperset()
+        val s = app.session!!
+        fun cur() = s.item!!.exId
+        assertEquals("db_curl", cur())
+        app.confirmSet(600, 10)
+        assertTrue(app.screen is SetScreen, "no rest between A and B")
+        assertEquals("pushdown", cur())
+        app.confirmSet(1000, 12)
+        assertTrue(app.screen is RestScreen, "rest after the round")
+        assertEquals("db_curl", cur())
+        app.key(Key.OK)
+        app.confirmSet(600, 10)
+        assertEquals("pushdown", cur())
+        assertTrue(app.screen is SetScreen)
+        app.confirmSet(1000, 12)
+        assertTrue(app.screen is SummaryScreen || app.session == null)
     }
 
     @Test fun streakAndBody() {

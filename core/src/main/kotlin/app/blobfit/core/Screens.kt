@@ -170,7 +170,7 @@ class SetScreen(app: App) : Screen(app) {
             w = d.first; r = d.second
             shownEx = item.exId; shownDone = item.done
             typing = ""
-            field = if (db.exercise(item.exId)?.bodyweight == true && w == 0) 1 else 0
+            field = db.exercise(item.exId).let { if (it != null && (it.bodyweight || it.timed) && w == 0) 1 else 0 }
         }
     }
 
@@ -199,7 +199,7 @@ class SetScreen(app: App) : Screen(app) {
             k == Key.UP || k == Key.DOWN -> {
                 commitTyping()
                 val d = if (k == Key.UP) 1 else -1
-                if (field == 0) w = (w + d * Progression.increment(ex)).coerceIn(0, 99_900)
+                if (field == 0) w = (w + d * db.stepFor(ex)).coerceIn(0, 99_900)
                 else r = (r + d).coerceIn(0, 999)
                 saveDraft()
             }
@@ -276,10 +276,15 @@ class SetScreen(app: App) : Screen(app) {
 
         // Two steppers on calm ground.
         fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
-        val wText = if (field == 0 && typing.isNotEmpty()) typing else if (ex.bodyweight && w == 0) "BW" else Kg.fmt(w)
+        val wText = when {
+            field == 0 && typing.isNotEmpty() -> typing
+            ex.timed && w == 0 -> "-"
+            ex.bodyweight && w == 0 -> "BW"
+            else -> Kg.fmt(w)
+        }
         val rText = if (field == 1 && typing.isNotEmpty()) typing else "$r"
-        val unit = when { ex.pattern == Pattern.CARDIO -> L.min; ex.id == "plank" -> L.sec; else -> L.reps }
-        stepper(fb, 30, 98, "KG", wText, field == 0, 0)
+        val unit = when (ex.unit) { Measure.MIN -> L.min; Measure.SEC -> L.sec; Measure.REPS -> L.reps }
+        stepper(fb, 30, 98, if (ex.assisted) L.assistKg else "KG", wText, field == 0, 0)
         stepper(fb, 90, 98, unit, rText, field == 1, 1)
         if (item.done == 0 && db.sets.none { it.exId == ex.id }) Font.center(fb, L.newHowTo, 136, Pal.SOFT_GREEN)
         else if (item.done == 0 && app.progressed(item)) Font.center(fb, L.moreThanLast, 136, Pal.SOFT_GREEN)
@@ -466,6 +471,10 @@ class PickerScreen(
 }
 
 class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Screen(app) {
+    companion object {
+        /** Weight steps that real plates, dumbbells and stacks can make. */
+        val STEPS = listOf(50, 100, 200, 250, 400, 500, 1000)
+    }
     private var sel = 0
     private var cfg = db.config(exId)
     private val ex = db.exercise(exId)!!
@@ -473,12 +482,16 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
     override fun key(k: Key) {
         val d = when (k) { Key.LEFT -> -1; Key.RIGHT -> 1; else -> 0 }
         when (k) {
-            Key.UP -> sel = (sel - 1).mod(4)
-            Key.DOWN -> sel = (sel + 1).mod(4)
+            Key.UP -> sel = (sel - 1).mod(5)
+            Key.DOWN -> sel = (sel + 1).mod(5)
             Key.LEFT, Key.RIGHT -> cfg = when (sel) {
-                0 -> cfg.copy(reps = (cfg.reps + d).coerceIn(1, 100))
+                0 -> cfg.copy(reps = (cfg.reps + d).coerceIn(1, 600))
                 1 -> cfg.copy(repMin = (cfg.repMin + d).coerceIn(0, 50))
                 2 -> cfg.copy(repMax = (cfg.repMax + d).coerceIn(0, 60))
+                3 -> {
+                    val cur = STEPS.indexOf(db.stepFor(ex)).takeIf { it >= 0 } ?: STEPS.indexOfFirst { it >= db.stepFor(ex) }.coerceAtLeast(0)
+                    cfg.copy(step = STEPS[(cur + d).coerceIn(0, STEPS.lastIndex)])
+                }
                 else -> cfg.copy(rest = ((if (cfg.rest == 0) ex.rest else cfg.rest) + d * 15).coerceIn(15, 600))
             }
             Key.OK, Key.BACK -> { db.setConfig(exId, cfg); done() }
@@ -493,10 +506,11 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
             L.goalReps to "${cfg.reps}",
             L.rangeMin to if (cfg.repMin == 0) L.off else "${cfg.repMin}",
             L.rangeMax to if (cfg.repMax == 0) L.off else "${cfg.repMax}",
+            L.stepKg to Kg.fmt(cfg.step.takeIf { it > 0 } ?: ex.defaultStep),
             L.rest to Scene.mmss(if (cfg.rest == 0) ex.rest else cfg.rest),
         )
         rows.forEachIndexed { i, (l, v) ->
-            val y = 30 + i * 16
+            val y = 28 + i * 15
             if (i == sel) fb.panel(4, y, fb.w - 8, 13, Pal.SOFT_GREEN)
             val c = if (i == sel) Pal.BLACK else Pal.WHITE
             Font.draw(fb, l, 9, y + 4, c)
@@ -504,8 +518,12 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
             Font.draw(fb, vv, fb.w - 9 - Font.width(vv), y + 4, if (i == sel) Pal.BLACK else Pal.SHADE)
             app.hits += Hit(4, y, fb.w - 8, 14, null, i)
         }
-        val help = if (cfg.hasRange) L.rangeHelp(cfg.repMax) else L.goalHelp(Kg.fmt(Progression.increment(ex)))
-        Font.wrap(help, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 104 + i * 8, Pal.HINT) }
+        val help = when {
+            ex.assisted -> L.assistHelp
+            cfg.hasRange -> L.rangeHelp(cfg.repMax)
+            else -> L.goalHelp(Kg.fmt(cfg.step.takeIf { it > 0 } ?: ex.defaultStep))
+        }
+        Font.wrap(help, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 108 + i * 8, Pal.HINT) }
     }
 
     override fun tapRow(i: Int) { sel = i }

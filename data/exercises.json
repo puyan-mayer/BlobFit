@@ -1,0 +1,2864 @@
+{
+ "version": 2,
+ "status": "PROPOSAL from fact-check, not yet approved",
+ "count": 90,
+ "muscles": {
+  "CH": "chest",
+  "SH": "shoulders",
+  "TR": "triceps",
+  "BI": "biceps",
+  "FA": "forearms",
+  "BA": "upper back incl. lats and traps",
+  "LB": "lower back",
+  "AB": "abs and obliques",
+  "GL": "glutes",
+  "QU": "quads",
+  "HA": "hamstrings",
+  "AD": "adductors (inner thigh) NEW",
+  "CA": "calves",
+  "HE": "heart and lungs"
+ },
+ "progression_modes": {
+  "linear": "all sets hit target reps -> +step next session (barbell compounds only)",
+  "double": "reps rise inside the range; when every working set hits the top, +step and reps back to the bottom",
+  "reps_then_load": "bodyweight: reps rise to the top of the range, then optional +2.5 kg",
+  "assist_down": "assisted machines: reps rise to the top, then assistance goes DOWN by step; PR = less assistance",
+  "time_up": "plank/cardio: +step in seconds or minutes when the target was reached",
+  "time_then_load": "carries: seconds rise first, then +step kg"
+ },
+ "step_defaults_kg": {
+  "barbell": 2.5,
+  "dumbbell": 2,
+  "kettlebell": 4,
+  "machine": 5,
+  "cable": 2.5,
+  "note": "must be editable per exercise in Exercise setup: gyms differ"
+ },
+ "cue_limit": "max 112 characters (4 lines of 28 on the how-to screen)",
+ "exercises": [
+  {
+   "id": "bench",
+   "name": "Bench press",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "linear",
+   "start": 20,
+   "step": 2.5,
+   "reps": 8,
+   "rep_range": null,
+   "rest_s": 120,
+   "primary": [
+    "CH"
+   ],
+   "secondary": [
+    "SH",
+    "TR"
+   ],
+   "cues": "Lie flat, eyes under the bar, feet down. Lower to mid chest, press up. Use safety arms or a spotter.",
+   "aliases": [
+    "flat bench"
+   ],
+   "source": "both",
+   "changes": [
+    "start 40 to 20 kg (empty bar, ACSM: light loads while learning form)",
+    "cue: add safety arms/spotter"
+   ]
+  },
+  {
+   "id": "incline_bench",
+   "name": "Incline bench press",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "linear",
+   "start": 20,
+   "step": 2.5,
+   "reps": 8,
+   "rep_range": null,
+   "rest_s": 120,
+   "primary": [
+    "CH"
+   ],
+   "secondary": [
+    "SH",
+    "TR"
+   ],
+   "cues": "Bench tilted up a little. Lower the bar to your upper chest, press up. Use safety arms.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 30 to 20 kg",
+    "muscles: chest primary, front shoulder secondary (was both primary)"
+   ]
+  },
+  {
+   "id": "close_grip_bench",
+   "name": "Close grip bench",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "linear",
+   "start": 20,
+   "step": 2.5,
+   "reps": 8,
+   "rep_range": null,
+   "rest_s": 120,
+   "primary": [
+    "TR",
+    "CH"
+   ],
+   "secondary": [
+    "SH"
+   ],
+   "cues": "Hands shoulder width, elbows close to your sides. Lower to lower chest, press up.",
+   "aliases": [
+    "cgbp"
+   ],
+   "source": "json",
+   "changes": [
+    "start 30 to 20 kg",
+    "added muscles and cues (was missing)"
+   ]
+  },
+  {
+   "id": "db_bench",
+   "name": "Dumbbell bench press",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "CH"
+   ],
+   "secondary": [
+    "SH",
+    "TR"
+   ],
+   "cues": "Lie flat, a dumbbell in each hand. Lower to chest level, press up together.",
+   "aliases": [
+    "db bench"
+   ],
+   "source": "both",
+   "changes": [
+    "start 14 to 10 kg",
+    "rep range 8 to 12 (2 kg jumps are 15 to 20% at this weight)"
+   ]
+  },
+  {
+   "id": "db_incline",
+   "name": "Incline dumbbell press",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 8,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "CH"
+   ],
+   "secondary": [
+    "SH",
+    "TR"
+   ],
+   "cues": "Bench tilted up. Lower the dumbbells to your upper chest, press up.",
+   "aliases": [
+    "db incline"
+   ],
+   "source": "both",
+   "changes": [
+    "start 12 to 8 kg",
+    "rep range 8 to 12",
+    "muscles: chest primary only"
+   ]
+  },
+  {
+   "id": "chest_press",
+   "name": "Chest press machine",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 20,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "CH"
+   ],
+   "secondary": [
+    "SH",
+    "TR"
+   ],
+   "cues": "Handles at mid chest height. Push forward, do not lock elbows, come back slowly.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 30 to 20 kg",
+    "step 2.5 to 5 kg (typical stack plate)",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "incline_chest_press",
+   "name": "Incline chest press machine",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "CH"
+   ],
+   "secondary": [
+    "SH",
+    "TR"
+   ],
+   "cues": "Sit back, push the handles forward and up, come back slowly.",
+   "aliases": [],
+   "source": "repo",
+   "changes": [
+    "muscles: chest primary only",
+    "added start, step, reps"
+   ]
+  },
+  {
+   "id": "pec_deck",
+   "name": "Pec deck",
+   "tab": "Push",
+   "pattern": "raise",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "CH"
+   ],
+   "secondary": [
+    "SH"
+   ],
+   "cues": "Sit tall, elbows slightly bent. Bring the arms together in front, open slowly.",
+   "aliases": [
+    "butterfly",
+    "chest fly"
+   ],
+   "source": "both",
+   "changes": [
+    "start 25 to 15 kg",
+    "step 5 kg",
+    "rep range 10 to 15"
+   ]
+  },
+  {
+   "id": "cable_fly",
+   "name": "Cable fly",
+   "tab": "Push",
+   "pattern": "raise",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 5,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "CH"
+   ],
+   "secondary": [
+    "SH"
+   ],
+   "cues": "Stand between the cables, arms slightly bent. Hug forward in an arc, open slowly.",
+   "aliases": [
+    "crossover"
+   ],
+   "source": "both",
+   "changes": [
+    "start 10 to 5 kg (per side)",
+    "rep range 10 to 15"
+   ]
+  },
+  {
+   "id": "db_fly",
+   "name": "Dumbbell fly",
+   "tab": "Push",
+   "pattern": "raise",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 6,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "CH"
+   ],
+   "secondary": [
+    "SH"
+   ],
+   "cues": "Lie flat, arms up, slight bend. Open wide only to chest level, hug back up.",
+   "aliases": [],
+   "source": "repo",
+   "changes": [
+    "cue: stop at chest level (shoulder safety)",
+    "added start, step, reps"
+   ]
+  },
+  {
+   "id": "pushup",
+   "name": "Push-up",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    8,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "CH",
+    "TR"
+   ],
+   "secondary": [
+    "SH",
+    "AB"
+   ],
+   "cues": "Hands under shoulders, body straight. Lower chest to the floor, push up. Knees down to start.",
+   "aliases": [
+    "pushup"
+   ],
+   "source": "both",
+   "changes": [
+    "cue: knee push-up as easier option",
+    "rep range 8 to 15"
+   ]
+  },
+  {
+   "id": "dips",
+   "name": "Dips",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    6,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "CH",
+    "TR"
+   ],
+   "secondary": [
+    "SH"
+   ],
+   "cues": "Arms straight on the bars. Lower until upper arms are level with the floor, push up.",
+   "aliases": [
+    "parallel bar"
+   ],
+   "source": "both",
+   "changes": [
+    "cue: depth limit (upper arms level) for shoulder safety",
+    "rep range 6 to 12"
+   ]
+  },
+  {
+   "id": "assisted_dips",
+   "name": "Assisted dips",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "machine",
+   "log": "assist",
+   "progression": "assist_down",
+   "start": 30,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "CH",
+    "TR"
+   ],
+   "secondary": [
+    "SH"
+   ],
+   "cues": "Kneel on the pad, hold the bars. Lower, push up. More kg = easier, less kg = progress.",
+   "aliases": [
+    "dip machine assisted"
+   ],
+   "source": "repo",
+   "changes": [
+    "log type assist: progression must LOWER the kg, PR = less assistance"
+   ]
+  },
+  {
+   "id": "dip_machine",
+   "name": "Seated dip machine",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 20,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "TR"
+   ],
+   "secondary": [
+    "CH",
+    "SH"
+   ],
+   "cues": "Sit tall, hands on the handles. Push down until arms are straight, come up slowly.",
+   "aliases": [
+    "seated dip"
+   ],
+   "source": "json",
+   "changes": [
+    "start 30 to 20 kg",
+    "step 5 kg",
+    "added muscles and cues"
+   ]
+  },
+  {
+   "id": "ohp",
+   "name": "Overhead press",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "linear",
+   "start": 20,
+   "step": 2.5,
+   "reps": 8,
+   "rep_range": null,
+   "rest_s": 120,
+   "primary": [
+    "SH"
+   ],
+   "secondary": [
+    "TR",
+    "AB"
+   ],
+   "cues": "Stand, bar on your upper chest. Press straight overhead, head through, lower to upper chest.",
+   "aliases": [
+    "ohp",
+    "military"
+   ],
+   "source": "both",
+   "changes": [
+    "start 25 to 20 kg (empty bar)",
+    "step 1.25 to 2.5 kg (1.25 total needs 0.625 kg plates)",
+    "reps 6 to 8",
+    "cue: bar rests on upper chest, not chin"
+   ]
+  },
+  {
+   "id": "db_shoulder_press",
+   "name": "Dumbbell shoulder press",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 6,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "SH"
+   ],
+   "secondary": [
+    "TR"
+   ],
+   "cues": "Sit tall, back on the pad, dumbbells at ear height. Press up, lower to ear height.",
+   "aliases": [
+    "db press"
+   ],
+   "source": "both",
+   "changes": [
+    "start 10 to 6 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "shoulder_press",
+   "name": "Shoulder press machine",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "SH"
+   ],
+   "secondary": [
+    "TR"
+   ],
+   "cues": "Sit tall, handles at shoulder height. Press up, lower slowly.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 20 to 15 kg",
+    "step 5 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "lateral_raise",
+   "name": "Lateral raise",
+   "tab": "Push",
+   "pattern": "raise",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 4,
+   "step": 1,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "SH"
+   ],
+   "secondary": [],
+   "cues": "Stand, dumbbells at your sides. Lift out to shoulder height, elbows soft, lower slowly.",
+   "aliases": [
+    "side raise"
+   ],
+   "source": "both",
+   "changes": [
+    "start 6 to 4 kg",
+    "rep range 10 to 15 (1 kg on 4 kg is a 25% jump)"
+   ]
+  },
+  {
+   "id": "cable_lateral",
+   "name": "Cable lateral raise",
+   "tab": "Push",
+   "pattern": "raise",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 2.5,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "SH"
+   ],
+   "secondary": [],
+   "cues": "Side to the cable, handle in far hand. Lift out to shoulder height, lower slowly.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 5 to 2.5 kg",
+    "step 1.25 to 2.5 kg (smallest common stack step)",
+    "rep range 10 to 15"
+   ]
+  },
+  {
+   "id": "lateral_raise_mc",
+   "name": "Lateral raise machine",
+   "tab": "Push",
+   "pattern": "raise",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "SH"
+   ],
+   "secondary": [],
+   "cues": "Sit, pads on your upper arms. Lift out to shoulder height, lower slowly.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 15 to 10 kg",
+    "step 5 kg",
+    "rep range 10 to 15"
+   ]
+  },
+  {
+   "id": "front_raise",
+   "name": "Front raise",
+   "tab": "Push",
+   "pattern": "raise",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 4,
+   "step": 1,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "SH"
+   ],
+   "secondary": [
+    "CH"
+   ],
+   "cues": "Stand, dumbbells in front of thighs. Lift straight ahead to shoulder height, lower slowly.",
+   "aliases": [],
+   "source": "repo",
+   "changes": [
+    "cue: shoulder height, not eye height",
+    "secondary: upper chest"
+   ]
+  },
+  {
+   "id": "pushdown",
+   "name": "Triceps pushdown",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "TR"
+   ],
+   "secondary": [],
+   "cues": "Face the cable, elbows pinned at your sides. Push down until arms are straight.",
+   "aliases": [
+    "tricep",
+    "rope"
+   ],
+   "source": "both",
+   "changes": [
+    "start 15 to 10 kg",
+    "rep range 10 to 15"
+   ]
+  },
+  {
+   "id": "overhead_ext",
+   "name": "Overhead triceps extension",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 7.5,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "TR"
+   ],
+   "secondary": [],
+   "cues": "Face away from the cable, hands behind your head. Straighten arms up, elbows still.",
+   "aliases": [
+    "tricep ext",
+    "overhead triceps cable"
+   ],
+   "source": "both",
+   "changes": [
+    "start 10 to 7.5 kg",
+    "rep range 10 to 15"
+   ]
+  },
+  {
+   "id": "skullcrusher",
+   "name": "Skull crusher",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 60,
+   "primary": [
+    "TR"
+   ],
+   "secondary": [],
+   "cues": "Lie flat, bar above your chest. Bend elbows to lower it toward your forehead, extend.",
+   "aliases": [
+    "ez bar",
+    "lying ext"
+   ],
+   "source": "both",
+   "changes": [
+    "note: '15 kg incl. 20 kg bar' was impossible; EZ bars weigh about 7 to 12 kg",
+    "start 10 kg",
+    "step 1.25 to 2.5 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "kb_press",
+   "name": "Kettlebell press",
+   "tab": "Push",
+   "pattern": "press",
+   "equipment": "kettlebell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 8,
+   "step": 4,
+   "reps": null,
+   "rep_range": [
+    6,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "SH"
+   ],
+   "secondary": [
+    "TR"
+   ],
+   "cues": "Kettlebell resting at your shoulder. Press it overhead, lower with control.",
+   "aliases": [],
+   "source": "repo",
+   "changes": [
+    "step 1.25 to 4 kg (kettlebells come in 2 to 4 kg jumps)",
+    "rep range 6 to 12"
+   ]
+  },
+  {
+   "id": "lat_pulldown",
+   "name": "Lat pulldown",
+   "tab": "Pull",
+   "pattern": "pull",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 25,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI"
+   ],
+   "cues": "Sit, knees under the pad. Pull the bar to your upper chest, let it up slowly. Never behind the neck.",
+   "aliases": [
+    "lat"
+   ],
+   "source": "both",
+   "changes": [
+    "start 35 to 25 kg",
+    "step 5 kg",
+    "rep range 8 to 12",
+    "cue: front only"
+   ]
+  },
+  {
+   "id": "close_pulldown",
+   "name": "Close grip pulldown",
+   "tab": "Pull",
+   "pattern": "pull",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 25,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI"
+   ],
+   "cues": "Narrow handle. Pull it to your upper chest, elbows down, let it up slowly.",
+   "aliases": [
+    "v grip"
+   ],
+   "source": "both",
+   "changes": [
+    "start 35 to 25 kg",
+    "step 5 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "pullup",
+   "name": "Pull-up",
+   "tab": "Pull",
+   "pattern": "pull",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    3,
+    10
+   ],
+   "rest_s": 120,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI"
+   ],
+   "cues": "Hang, palms away. Pull your chin over the bar, lower all the way slowly. No swinging.",
+   "aliases": [
+    "pullup"
+   ],
+   "source": "both",
+   "changes": [
+    "rep range 3 to 10 (most beginners cannot do 6)"
+   ]
+  },
+  {
+   "id": "chinup",
+   "name": "Chin-up",
+   "tab": "Pull",
+   "pattern": "pull",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    3,
+    10
+   ],
+   "rest_s": 120,
+   "primary": [
+    "BA",
+    "BI"
+   ],
+   "secondary": [],
+   "cues": "Hang, palms facing you. Pull your chin over the bar, lower all the way slowly.",
+   "aliases": [
+    "chinup"
+   ],
+   "source": "both",
+   "changes": [
+    "rep range 3 to 10"
+   ]
+  },
+  {
+   "id": "assisted_pullup",
+   "name": "Assisted pull-up",
+   "tab": "Pull",
+   "pattern": "pull",
+   "equipment": "machine",
+   "log": "assist",
+   "progression": "assist_down",
+   "start": 30,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI"
+   ],
+   "cues": "Kneel on the pad. Pull up to the bar, lower slowly. More kg = easier, less kg = progress.",
+   "aliases": [
+    "gravitron"
+   ],
+   "source": "both",
+   "changes": [
+    "BUG in build: progression adds kg (makes it easier) and counts more assistance as PR; must invert",
+    "step 5 kg"
+   ]
+  },
+  {
+   "id": "cable_row",
+   "name": "Seated cable row",
+   "tab": "Pull",
+   "pattern": "row",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 25,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI"
+   ],
+   "cues": "Sit, chest up, back straight. Pull the handle to your belly, squeeze, return slowly.",
+   "aliases": [
+    "cable row",
+    "low row"
+   ],
+   "source": "both",
+   "changes": [
+    "start 35 to 25 kg",
+    "step 5 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "row_machine",
+   "name": "Seated row machine",
+   "tab": "Pull",
+   "pattern": "row",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 20,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI"
+   ],
+   "cues": "Chest on the pad. Pull the handles back, squeeze your shoulder blades, return slowly.",
+   "aliases": [
+    "chest supported"
+   ],
+   "source": "both",
+   "changes": [
+    "start 30 to 20 kg",
+    "step 5 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "bb_row",
+   "name": "Barbell row",
+   "tab": "Pull",
+   "pattern": "row",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "linear",
+   "start": 20,
+   "step": 2.5,
+   "reps": 8,
+   "rep_range": null,
+   "rest_s": 120,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI",
+    "LB"
+   ],
+   "cues": "Hinge forward, back flat, knees soft. Pull the bar to your belly, lower slowly.",
+   "aliases": [
+    "bent over"
+   ],
+   "source": "both",
+   "changes": [
+    "start 40 to 20 kg"
+   ]
+  },
+  {
+   "id": "db_row",
+   "name": "Dumbbell row",
+   "tab": "Pull",
+   "pattern": "row",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI"
+   ],
+   "cues": "One knee and hand on a bench, back flat. Pull the dumbbell to your hip, lower slowly.",
+   "aliases": [
+    "one arm",
+    "db row"
+   ],
+   "source": "both",
+   "changes": [
+    "start 16 to 10 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "tbar_row",
+   "name": "T-bar row",
+   "tab": "Pull",
+   "pattern": "row",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI",
+    "LB"
+   ],
+   "cues": "Straddle the bar, back flat, knees soft. Pull the handle to your chest, lower slowly.",
+   "aliases": [
+    "tbar"
+   ],
+   "source": "both",
+   "changes": [
+    "note: log loaded plates only; the bar is anchored so its weight is not what you lift",
+    "start 10 kg plates"
+   ]
+  },
+  {
+   "id": "kb_row",
+   "name": "Kettlebell row",
+   "tab": "Pull",
+   "pattern": "row",
+   "equipment": "kettlebell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 12,
+   "step": 4,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI"
+   ],
+   "cues": "Hand on a bench, back flat. Pull the kettlebell to your hip, lower slowly.",
+   "aliases": [],
+   "source": "repo",
+   "changes": [
+    "step 2.5 to 4 kg"
+   ]
+  },
+  {
+   "id": "inverted_row",
+   "name": "Inverted row",
+   "tab": "Pull",
+   "pattern": "row",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    6,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "BI"
+   ],
+   "cues": "Hang under a bar, body straight, heels down. Pull your chest to the bar, lower slowly.",
+   "aliases": [
+    "australian"
+   ],
+   "source": "json",
+   "changes": [
+    "added muscles and cues",
+    "rep range 6 to 12"
+   ]
+  },
+  {
+   "id": "face_pull",
+   "name": "Face pull",
+   "tab": "Pull",
+   "pattern": "row",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    12,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "SH",
+    "BA"
+   ],
+   "secondary": [],
+   "cues": "Rope at upper chest to face height. Pull it to your face, elbows high, hands apart.",
+   "aliases": [
+    "rear delt"
+   ],
+   "source": "both",
+   "changes": [
+    "start 15 to 10 kg",
+    "rep range 12 to 15"
+   ]
+  },
+  {
+   "id": "rear_delt",
+   "name": "Reverse fly machine",
+   "tab": "Pull",
+   "pattern": "raise",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "SH"
+   ],
+   "secondary": [
+    "BA"
+   ],
+   "cues": "Face the pad, arms forward. Open your arms back wide, return slowly.",
+   "aliases": [
+    "rear delt",
+    "reverse pec",
+    "rear delt fly"
+   ],
+   "source": "both",
+   "changes": [
+    "start 20 to 10 kg",
+    "step 5 kg",
+    "rep range 10 to 15"
+   ]
+  },
+  {
+   "id": "straight_arm_pulldown",
+   "name": "Straight arm pulldown",
+   "tab": "Pull",
+   "pattern": "pull",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "TR"
+   ],
+   "cues": "Face the cable, arms long, slight bend. Sweep the bar down to your thighs, return slowly.",
+   "aliases": [
+    "pullover",
+    "cable pullover"
+   ],
+   "source": "both",
+   "changes": [
+    "repo name 'Cable pullover' renamed (a pullover is the lying version)",
+    "secondary triceps (long head) instead of chest",
+    "start 15 to 10 kg"
+   ]
+  },
+  {
+   "id": "bb_curl",
+   "name": "Barbell curl",
+   "tab": "Pull",
+   "pattern": "curl",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 60,
+   "primary": [
+    "BI"
+   ],
+   "secondary": [
+    "FA"
+   ],
+   "cues": "Stand, bar at your thighs. Curl to your shoulders, elbows still, no swinging. Lower.",
+   "aliases": [
+    "biceps",
+    "ez curl"
+   ],
+   "source": "both",
+   "changes": [
+    "start 20 to 15 kg (EZ bar or light fixed bar)",
+    "step 1.25 to 2.5 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "db_curl",
+   "name": "Dumbbell curl",
+   "tab": "Pull",
+   "pattern": "curl",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 6,
+   "step": 1,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 60,
+   "primary": [
+    "BI"
+   ],
+   "secondary": [
+    "FA"
+   ],
+   "cues": "Dumbbells at your sides, palms forward. Curl up, lower slowly.",
+   "aliases": [
+    "biceps",
+    "db curl"
+   ],
+   "source": "both",
+   "changes": [
+    "start 8 to 6 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "hammer_curl",
+   "name": "Hammer curl",
+   "tab": "Pull",
+   "pattern": "curl",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 6,
+   "step": 1,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 60,
+   "primary": [
+    "BI",
+    "FA"
+   ],
+   "secondary": [],
+   "cues": "Dumbbells at your sides, thumbs up. Curl up, lower slowly.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 10 to 6 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "cable_curl",
+   "name": "Cable curl",
+   "tab": "Pull",
+   "pattern": "curl",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "BI"
+   ],
+   "secondary": [
+    "FA"
+   ],
+   "cues": "Face the cable, bar low. Curl up, elbows at your sides, lower slowly.",
+   "aliases": [
+    "biceps"
+   ],
+   "source": "both",
+   "changes": [
+    "start 15 to 10 kg",
+    "rep range 10 to 15"
+   ]
+  },
+  {
+   "id": "preacher_curl",
+   "name": "Preacher curl machine",
+   "tab": "Pull",
+   "pattern": "curl",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 10,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "BI"
+   ],
+   "secondary": [],
+   "cues": "Arms on the pad. Curl the handle up, lower until arms are almost straight.",
+   "aliases": [
+    "biceps curl machine"
+   ],
+   "source": "both",
+   "changes": [
+    "start 15 to 10 kg",
+    "step 5 kg"
+   ]
+  },
+  {
+   "id": "shrug",
+   "name": "Shrug",
+   "tab": "Pull",
+   "pattern": "raise",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 14,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "BA"
+   ],
+   "secondary": [
+    "FA"
+   ],
+   "cues": "Hold dumbbells at your sides. Lift shoulders straight up to your ears, lower slowly.",
+   "aliases": [
+    "traps"
+   ],
+   "source": "both",
+   "changes": [
+    "start 20 to 14 kg",
+    "cue: straight up, no rolling"
+   ]
+  },
+  {
+   "id": "squat",
+   "name": "Squat",
+   "tab": "Legs",
+   "pattern": "squat",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "linear",
+   "start": 20,
+   "step": 2.5,
+   "reps": 8,
+   "rep_range": null,
+   "rest_s": 150,
+   "primary": [
+    "QU",
+    "GL"
+   ],
+   "secondary": [
+    "AD",
+    "LB"
+   ],
+   "cues": "Bar on upper back, set safety arms. Sit down until thighs are level, knees over toes, stand up.",
+   "aliases": [
+    "back squat"
+   ],
+   "source": "both",
+   "changes": [
+    "start 40 to 20 kg (empty bar)",
+    "reps 6 to 8 (ACSM novice 8 to 12)",
+    "rest 180 to 150 s",
+    "secondary: adductors instead of hamstrings",
+    "cue: safety arms, depth, knees follow toes"
+   ]
+  },
+  {
+   "id": "front_squat",
+   "name": "Front squat",
+   "tab": "Legs",
+   "pattern": "squat",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "linear",
+   "start": 20,
+   "step": 2.5,
+   "reps": 8,
+   "rep_range": null,
+   "rest_s": 150,
+   "primary": [
+    "QU"
+   ],
+   "secondary": [
+    "GL",
+    "AB"
+   ],
+   "cues": "Bar on front of shoulders, elbows high. Squat down, chest up, stand up. Set safety arms.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 30 to 20 kg",
+    "reps 6 to 8"
+   ]
+  },
+  {
+   "id": "goblet_squat",
+   "name": "Goblet squat",
+   "tab": "Legs",
+   "pattern": "squat",
+   "equipment": "kettlebell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 8,
+   "step": 4,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "QU",
+    "GL"
+   ],
+   "secondary": [
+    "AD",
+    "AB"
+   ],
+   "cues": "Hold the bell at your chest. Squat down as deep as your back stays flat, stand up.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 12 to 8 kg",
+    "step 2.5 to 4 kg in build",
+    "rep range 8 to 12",
+    "cue: depth limit"
+   ]
+  },
+  {
+   "id": "leg_press",
+   "name": "Leg press",
+   "tab": "Legs",
+   "pattern": "squat",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 40,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 120,
+   "primary": [
+    "QU",
+    "GL"
+   ],
+   "secondary": [
+    "AD"
+   ],
+   "cues": "Back and hips flat on the pad. Lower until hips start to lift, push away. Never lock the knees.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 60 to 40 kg (plus sled)",
+    "step 5 kg",
+    "rep range 10 to 15",
+    "cue: do not lock knees, keep hips down"
+   ]
+  },
+  {
+   "id": "hack_squat",
+   "name": "Hack squat",
+   "tab": "Legs",
+   "pattern": "squat",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 20,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 120,
+   "primary": [
+    "QU"
+   ],
+   "secondary": [
+    "GL",
+    "AD"
+   ],
+   "cues": "Back on the pad, shoulders under the pads. Squat down, push up without locking knees.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 40 to 20 kg (plates only, sled varies)",
+    "step 5 kg",
+    "rep range 8 to 12"
+   ]
+  },
+  {
+   "id": "smith_squat",
+   "name": "Smith machine squat",
+   "tab": "Legs",
+   "pattern": "squat",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 20,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 120,
+   "primary": [
+    "QU",
+    "GL"
+   ],
+   "secondary": [
+    "AD"
+   ],
+   "cues": "Bar on upper back, feet slightly in front. Set the stops, squat down, stand up.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 30 to 20 kg",
+    "note: log plates plus bar as the machine shows; Smith bars weigh 10 to 25 kg",
+    "cue: set stops"
+   ]
+  },
+  {
+   "id": "lunge",
+   "name": "Lunge",
+   "tab": "Legs",
+   "pattern": "squat",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 4,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "QU",
+    "GL"
+   ],
+   "secondary": [
+    "AD"
+   ],
+   "cues": "Step forward, lower the back knee toward the floor, front knee over foot. Push back up.",
+   "aliases": [
+    "walking lunge"
+   ],
+   "source": "both",
+   "changes": [
+    "start 8 to 4 kg",
+    "rep range 8 to 12 per leg",
+    "cue: knee TOWARD the floor, not onto it"
+   ]
+  },
+  {
+   "id": "split_squat",
+   "name": "Bulgarian split squat",
+   "tab": "Legs",
+   "pattern": "squat",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 4,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "QU",
+    "GL"
+   ],
+   "secondary": [
+    "AD"
+   ],
+   "cues": "Back foot on a bench. Lower straight down, push up on the front leg. Start with no weight.",
+   "aliases": [
+    "split squat",
+    "bss"
+   ],
+   "source": "both",
+   "changes": [
+    "start 8 to 4 kg",
+    "rep range 8 to 12 per leg"
+   ]
+  },
+  {
+   "id": "step_up",
+   "name": "Step-up",
+   "tab": "Legs",
+   "pattern": "squat",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 4,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 60,
+   "primary": [
+    "QU",
+    "GL"
+   ],
+   "secondary": [],
+   "cues": "Whole foot on a knee-high box. Step up until standing tall, step down slowly.",
+   "aliases": [
+    "box step"
+   ],
+   "source": "both",
+   "changes": [
+    "start 8 to 4 kg",
+    "cue: knee-high box, whole foot"
+   ]
+  },
+  {
+   "id": "deadlift",
+   "name": "Deadlift",
+   "tab": "Legs",
+   "pattern": "hinge",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "linear",
+   "start": 40,
+   "step": 2.5,
+   "reps": 5,
+   "rep_range": null,
+   "rest_s": 180,
+   "primary": [
+    "GL",
+    "HA",
+    "QU"
+   ],
+   "secondary": [
+    "LB",
+    "BA",
+    "FA"
+   ],
+   "cues": "Bar over mid foot, back flat, bar close to legs. Stand up with it, lower it the same way.",
+   "aliases": [
+    "dl"
+   ],
+   "source": "both",
+   "changes": [
+    "start 60 to 40 kg (raise bar to plate height on blocks if plates are small)",
+    "muscles: quads added (NASM primary)",
+    "cue: bar close to legs"
+   ]
+  },
+  {
+   "id": "rdl",
+   "name": "Romanian deadlift",
+   "tab": "Legs",
+   "pattern": "hinge",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "linear",
+   "start": 20,
+   "step": 2.5,
+   "reps": 8,
+   "rep_range": null,
+   "rest_s": 120,
+   "primary": [
+    "HA",
+    "GL"
+   ],
+   "secondary": [
+    "LB"
+   ],
+   "cues": "Stand, bar at thighs, knees soft. Push hips back, bar slides down to mid shin. Back flat. Stand.",
+   "aliases": [
+    "rdl"
+   ],
+   "source": "both",
+   "changes": [
+    "start 40 to 20 kg",
+    "cue: soft knees, stop when back would round"
+   ]
+  },
+  {
+   "id": "db_rdl",
+   "name": "Dumbbell Romanian deadlift",
+   "tab": "Legs",
+   "pattern": "hinge",
+   "equipment": "dumbbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 8,
+   "step": 2,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "HA",
+    "GL"
+   ],
+   "secondary": [
+    "LB"
+   ],
+   "cues": "Dumbbells at thighs, knees soft. Push hips back, slide them down your legs, back flat. Stand.",
+   "aliases": [],
+   "source": "repo",
+   "changes": [
+    "cue: soft knees, flat back"
+   ]
+  },
+  {
+   "id": "kb_swing",
+   "name": "Kettlebell swing",
+   "tab": "Legs",
+   "pattern": "hinge",
+   "equipment": "kettlebell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 12,
+   "step": 4,
+   "reps": null,
+   "rep_range": [
+    10,
+    20
+   ],
+   "rest_s": 60,
+   "primary": [
+    "GL",
+    "HA"
+   ],
+   "secondary": [
+    "LB",
+    "AB",
+    "SH"
+   ],
+   "cues": "Hinge, hike the bell back between your legs, snap hips forward. Arms loose, bell to chest height.",
+   "aliases": [
+    "kb swing"
+   ],
+   "source": "both",
+   "changes": [
+    "start 16 to 12 kg",
+    "rep range 10 to 20",
+    "cue: chest height (Russian swing) for beginners"
+   ]
+  },
+  {
+   "id": "hip_thrust",
+   "name": "Hip thrust",
+   "tab": "Legs",
+   "pattern": "hinge",
+   "equipment": "barbell",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 40,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    8,
+    12
+   ],
+   "rest_s": 90,
+   "primary": [
+    "GL"
+   ],
+   "secondary": [
+    "HA",
+    "QU"
+   ],
+   "cues": "Upper back on a bench, padded bar on hips, chin tucked. Push hips up, squeeze, lower.",
+   "aliases": [
+    "glute bridge"
+   ],
+   "source": "both",
+   "changes": [
+    "rep range 8 to 12",
+    "cue: pad the bar"
+   ]
+  },
+  {
+   "id": "glute_mc",
+   "name": "Glute kickback machine",
+   "tab": "Legs",
+   "pattern": "hinge",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "GL"
+   ],
+   "secondary": [
+    "HA"
+   ],
+   "cues": "Foot on the plate, chest on the pad. Push your leg back and up, return slowly.",
+   "aliases": [],
+   "source": "repo",
+   "changes": [
+    "added start, step, reps"
+   ]
+  },
+  {
+   "id": "glute_kickback",
+   "name": "Cable glute kickback",
+   "tab": "Legs",
+   "pattern": "hinge",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 5,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "GL"
+   ],
+   "secondary": [
+    "HA"
+   ],
+   "cues": "Ankle strap on, hold the frame. Push your leg straight back, hips square, return slowly.",
+   "aliases": [
+    "kickback"
+   ],
+   "source": "json",
+   "changes": [
+    "start 10 to 5 kg",
+    "added muscles and cues"
+   ]
+  },
+  {
+   "id": "leg_curl",
+   "name": "Lying leg curl",
+   "tab": "Legs",
+   "pattern": "curl",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "HA"
+   ],
+   "secondary": [
+    "CA"
+   ],
+   "cues": "Lie face down, pad above your heels. Curl heels to your bottom, lower slowly.",
+   "aliases": [
+    "hamstring curl",
+    "lying"
+   ],
+   "source": "both",
+   "changes": [
+    "split from seated leg curl (different machines and weights)",
+    "start 25 to 15 kg",
+    "step 5 kg"
+   ]
+  },
+  {
+   "id": "seated_leg_curl",
+   "name": "Seated leg curl",
+   "tab": "Legs",
+   "pattern": "curl",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "HA"
+   ],
+   "secondary": [
+    "CA"
+   ],
+   "cues": "Sit, thigh pad tight, pad above your heels. Pull heels down and under, return slowly.",
+   "aliases": [
+    "hamstring curl",
+    "seated"
+   ],
+   "source": "repo",
+   "changes": [
+    "calves secondary added (gastrocnemius helps knee flexion)"
+   ]
+  },
+  {
+   "id": "leg_ext",
+   "name": "Leg extension",
+   "tab": "Legs",
+   "pattern": "raise",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "QU"
+   ],
+   "secondary": [],
+   "cues": "Knee in line with the pivot, pad on your shins. Straighten your legs, lower slowly.",
+   "aliases": [
+    "quad"
+   ],
+   "source": "both",
+   "changes": [
+    "start 25 to 15 kg",
+    "step 5 kg",
+    "cue: align knee with the machine pivot"
+   ]
+  },
+  {
+   "id": "calf_raise",
+   "name": "Standing calf raise",
+   "tab": "Legs",
+   "pattern": "raise",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 30,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    20
+   ],
+   "rest_s": 60,
+   "primary": [
+    "CA"
+   ],
+   "secondary": [],
+   "cues": "Balls of feet on the edge, knees straight. Rise up high, lower heels below the edge slowly.",
+   "aliases": [
+    "calves"
+   ],
+   "source": "both",
+   "changes": [
+    "start 40 to 30 kg",
+    "step 5 kg",
+    "rep range 10 to 20"
+   ]
+  },
+  {
+   "id": "seated_calf",
+   "name": "Seated calf raise",
+   "tab": "Legs",
+   "pattern": "raise",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    20
+   ],
+   "rest_s": 60,
+   "primary": [
+    "CA"
+   ],
+   "secondary": [],
+   "cues": "Sit, pad on your knees. Rise up on your toes, lower heels slowly.",
+   "aliases": [
+    "calves"
+   ],
+   "source": "both",
+   "changes": [
+    "start 20 to 15 kg",
+    "step 5 kg"
+   ]
+  },
+  {
+   "id": "abductor",
+   "name": "Hip abductor",
+   "tab": "Legs",
+   "pattern": "raise",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 20,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    12,
+    20
+   ],
+   "rest_s": 60,
+   "primary": [
+    "GL"
+   ],
+   "secondary": [],
+   "cues": "Sit, pads outside your knees. Push legs apart, close slowly.",
+   "aliases": [
+    "outer thigh"
+   ],
+   "source": "both",
+   "changes": [
+    "muscles: glutes (gluteus medius) correct; label 'outer thigh / side glutes'",
+    "start 30 to 20 kg",
+    "step 5 kg"
+   ]
+  },
+  {
+   "id": "adductor",
+   "name": "Hip adductor",
+   "tab": "Legs",
+   "pattern": "raise",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 20,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    12,
+    20
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AD"
+   ],
+   "secondary": [],
+   "cues": "Sit, pads inside your knees. Squeeze legs together, open slowly.",
+   "aliases": [
+    "inner thigh"
+   ],
+   "source": "both",
+   "changes": [
+    "ERROR fixed: primary was QUADS, the hip adductors are the inner thigh muscles (new body map region)",
+    "start 30 to 20 kg",
+    "step 5 kg"
+   ]
+  },
+  {
+   "id": "plank",
+   "name": "Plank",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "bodyweight",
+   "log": "time",
+   "progression": "time_up",
+   "start": 20,
+   "step": 10,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [
+    "SH"
+   ],
+   "cues": "Forearms and toes down, body straight, do not let hips sag. Log the seconds.",
+   "aliases": [],
+   "source": "both",
+   "changes": [
+    "start 30 to 20 s",
+    "step 15 to 10 s",
+    "cue: hips do not sag"
+   ]
+  },
+  {
+   "id": "side_plank",
+   "name": "Side plank",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "bodyweight",
+   "log": "time",
+   "progression": "time_up",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [
+    "SH"
+   ],
+   "cues": "On one forearm, feet stacked, body straight. Hold, then switch sides. Log seconds per side.",
+   "aliases": [],
+   "source": "json",
+   "changes": [
+    "added muscles and cues",
+    "start 20 to 15 s, step 5 s"
+   ]
+  },
+  {
+   "id": "crunch",
+   "name": "Crunch",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    20
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [],
+   "cues": "Lie down, knees bent. Curl your shoulders off the floor, lower slowly. Hands do not pull the head.",
+   "aliases": [
+    "situp"
+   ],
+   "source": "json",
+   "changes": [
+    "added muscles and cues"
+   ]
+  },
+  {
+   "id": "situp",
+   "name": "Sit-up",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    20
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [],
+   "cues": "Lie down, knees bent. Sit all the way up, roll down slowly.",
+   "aliases": [],
+   "source": "repo",
+   "changes": [
+    "note: hip flexors do much of the work"
+   ]
+  },
+  {
+   "id": "cable_crunch",
+   "name": "Cable crunch",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [],
+   "cues": "Kneel facing the cable, rope by your head. Curl down, elbows to knees, hips still.",
+   "aliases": [
+    "kneeling crunch"
+   ],
+   "source": "both",
+   "changes": [
+    "start 25 to 15 kg",
+    "step 5 kg"
+   ]
+  },
+  {
+   "id": "crunch_mc",
+   "name": "Crunch machine",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "machine",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 15,
+   "step": 5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [],
+   "cues": "Sit, hold the handles. Curl your chest toward your knees, return slowly.",
+   "aliases": [
+    "ab machine"
+   ],
+   "source": "both",
+   "changes": [
+    "start 25 to 15 kg",
+    "step 5 kg"
+   ]
+  },
+  {
+   "id": "hanging_raise",
+   "name": "Hanging leg raise",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    6,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [
+    "FA"
+   ],
+   "cues": "Hang from the bar. Lift knees or legs, curl your hips up, lower without swinging.",
+   "aliases": [
+    "hlr"
+   ],
+   "source": "both",
+   "changes": [
+    "cue: curl the hips (abs) rather than just lifting legs (hip flexors)"
+   ]
+  },
+  {
+   "id": "knee_raise",
+   "name": "Knee raise",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    8,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [],
+   "cues": "Back on the pad, forearms on the rests. Lift knees to chest, lower slowly.",
+   "aliases": [
+    "captains chair"
+   ],
+   "source": "json",
+   "changes": [
+    "alias 'roman chair' removed (usually means the back extension bench)",
+    "added muscles and cues"
+   ]
+  },
+  {
+   "id": "russian_twist",
+   "name": "Russian twist",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "free weight",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 2.5,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    20
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [],
+   "cues": "Sit, lean back a little, feet on the floor. Turn the weight side to side, slow and controlled.",
+   "aliases": [
+    "twist"
+   ],
+   "source": "both",
+   "changes": [
+    "start 5 to 2.5 kg",
+    "cue: feet down and slow for beginners (loaded spinal twisting)"
+   ]
+  },
+  {
+   "id": "ab_wheel",
+   "name": "Ab wheel",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    5,
+    12
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [
+    "SH"
+   ],
+   "cues": "Kneel, hands on the wheel. Roll out only as far as your back stays flat, roll back.",
+   "aliases": [
+    "rollout"
+   ],
+   "source": "json",
+   "changes": [
+    "added muscles and cues",
+    "rep range 5 to 12"
+   ]
+  },
+  {
+   "id": "pallof",
+   "name": "Pallof press",
+   "tab": "Core",
+   "pattern": "core",
+   "equipment": "cable",
+   "log": "weight_reps",
+   "progression": "double",
+   "start": 5,
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "AB"
+   ],
+   "secondary": [],
+   "cues": "Side to the cable, handle at chest. Press it out, do not let it turn you.",
+   "aliases": [
+    "anti rotation"
+   ],
+   "source": "both",
+   "changes": [
+    "start 10 to 5 kg"
+   ]
+  },
+  {
+   "id": "back_ext",
+   "name": "Back extension",
+   "tab": "Core",
+   "pattern": "hinge",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 2.5,
+   "reps": null,
+   "rep_range": [
+    10,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "LB",
+    "GL"
+   ],
+   "secondary": [
+    "HA"
+   ],
+   "cues": "Hips on the pad, feet locked. Lower your chest, lift up to a straight line, not past it.",
+   "aliases": [
+    "hyperextension",
+    "roman chair"
+   ],
+   "source": "both",
+   "changes": [
+    "tab: Core (repo) and Pull (draft) disagree; pick one",
+    "cue: not past straight"
+   ]
+  },
+  {
+   "id": "farmer_walk",
+   "name": "Farmer's walk",
+   "tab": "Core",
+   "pattern": "carry",
+   "equipment": "dumbbell",
+   "log": "weight_time",
+   "progression": "time_then_load",
+   "start": 16,
+   "step": 2,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 90,
+   "primary": [
+    "FA",
+    "BA"
+   ],
+   "secondary": [
+    "AB",
+    "GL"
+   ],
+   "cues": "Heavy weight in each hand, shoulders back. Walk tall with small steps. Log the seconds.",
+   "aliases": [
+    "farmers carry"
+   ],
+   "source": "both",
+   "changes": [
+    "start 20 to 16 kg per hand"
+   ]
+  },
+  {
+   "id": "sled_push",
+   "name": "Sled push",
+   "tab": "Core",
+   "pattern": "carry",
+   "equipment": "sled",
+   "log": "weight_time",
+   "progression": "time_then_load",
+   "start": 20,
+   "step": 5,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 120,
+   "primary": [
+    "QU",
+    "GL"
+   ],
+   "secondary": [
+    "CA"
+   ],
+   "cues": "Hands on the poles, body leaning forward. Drive with short fast steps. Log the seconds.",
+   "aliases": [
+    "prowler"
+   ],
+   "source": "json",
+   "changes": [
+    "start 40 to 20 kg plates",
+    "muscles: legs, not core (fits Legs tab better)"
+   ]
+  },
+  {
+   "id": "treadmill",
+   "name": "Treadmill",
+   "tab": "Core",
+   "pattern": "cardio",
+   "equipment": "cardio machine",
+   "log": "time",
+   "progression": "time_up",
+   "start": 10,
+   "step": 1,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 30,
+   "primary": [
+    "HE"
+   ],
+   "secondary": [
+    "QU",
+    "CA"
+   ],
+   "cues": "Walk or run at a pace you can still talk at. Log the minutes.",
+   "aliases": [
+    "run",
+    "walk"
+   ],
+   "source": "both",
+   "changes": [
+    "no change"
+   ]
+  },
+  {
+   "id": "bike",
+   "name": "Bike",
+   "tab": "Core",
+   "pattern": "cardio",
+   "equipment": "cardio machine",
+   "log": "time",
+   "progression": "time_up",
+   "start": 10,
+   "step": 1,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 30,
+   "primary": [
+    "HE"
+   ],
+   "secondary": [
+    "QU"
+   ],
+   "cues": "Seat at hip height, knee slightly bent at the bottom. Pedal steady. Log the minutes.",
+   "aliases": [
+    "cycle",
+    "spinning"
+   ],
+   "source": "both",
+   "changes": [
+    "cue: knee slightly bent at the bottom"
+   ]
+  },
+  {
+   "id": "rower",
+   "name": "Rowing machine",
+   "tab": "Core",
+   "pattern": "cardio",
+   "equipment": "cardio machine",
+   "log": "time",
+   "progression": "time_up",
+   "start": 10,
+   "step": 1,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 30,
+   "primary": [
+    "HE"
+   ],
+   "secondary": [
+    "QU",
+    "GL",
+    "BA"
+   ],
+   "cues": "Push with legs, lean back a little, then pull the handle to your belly. Log the minutes.",
+   "aliases": [
+    "rower",
+    "erg"
+   ],
+   "source": "both",
+   "changes": [
+    "secondary: glutes added (legs do most of the work)"
+   ]
+  },
+  {
+   "id": "cross_trainer",
+   "name": "Cross trainer",
+   "tab": "Core",
+   "pattern": "cardio",
+   "equipment": "cardio machine",
+   "log": "time",
+   "progression": "time_up",
+   "start": 10,
+   "step": 1,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 30,
+   "primary": [
+    "HE"
+   ],
+   "secondary": [
+    "QU",
+    "GL"
+   ],
+   "cues": "Stand tall, push and pull the handles, steady pace. Log the minutes.",
+   "aliases": [
+    "elliptical",
+    "crosstrainer"
+   ],
+   "source": "json",
+   "changes": [
+    "added muscles and cues"
+   ]
+  },
+  {
+   "id": "stairs",
+   "name": "Stair climber",
+   "tab": "Core",
+   "pattern": "cardio",
+   "equipment": "cardio machine",
+   "log": "time",
+   "progression": "time_up",
+   "start": 10,
+   "step": 1,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 30,
+   "primary": [
+    "HE"
+   ],
+   "secondary": [
+    "GL",
+    "QU"
+   ],
+   "cues": "Climb at a steady pace, stand tall, light hands on the rails. Log the minutes.",
+   "aliases": [
+    "stepper",
+    "stairs"
+   ],
+   "source": "both",
+   "changes": [
+    "cue: do not lean on the rails"
+   ]
+  },
+  {
+   "id": "jump_rope",
+   "name": "Jump rope",
+   "tab": "Core",
+   "pattern": "cardio",
+   "equipment": "bodyweight",
+   "log": "time",
+   "progression": "time_up",
+   "start": 3,
+   "step": 1,
+   "reps": null,
+   "rep_range": null,
+   "rest_s": 30,
+   "primary": [
+    "HE"
+   ],
+   "secondary": [
+    "CA"
+   ],
+   "cues": "Small hops on the balls of your feet, turn the rope with your wrists. Log the minutes.",
+   "aliases": [
+    "skipping",
+    "rope"
+   ],
+   "source": "both",
+   "changes": [
+    "start 5 to 3 min (hard for beginners non-stop)"
+   ]
+  },
+  {
+   "id": "burpees",
+   "name": "Burpees",
+   "tab": "Core",
+   "pattern": "cardio",
+   "equipment": "bodyweight",
+   "log": "bw_reps",
+   "progression": "reps_then_load",
+   "start": "BW",
+   "step": 0,
+   "reps": null,
+   "rep_range": [
+    5,
+    15
+   ],
+   "rest_s": 60,
+   "primary": [
+    "HE"
+   ],
+   "secondary": [
+    "CH",
+    "QU"
+   ],
+   "cues": "Squat, hands down, step or jump feet back, step in, stand and jump. Log the reps.",
+   "aliases": [
+    "burpee"
+   ],
+   "source": "json",
+   "changes": [
+    "added muscles and cues",
+    "no added weight progression"
+   ]
+  }
+ ]
+}

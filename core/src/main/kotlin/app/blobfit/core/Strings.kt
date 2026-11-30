@@ -24,6 +24,11 @@ object L {
     val reps get() = t("REPS", "WDH")
     val min get() = "MIN"
     val sec get() = t("SEC", "SEK")
+    /** Stepper label for the help kg on assisted machines. */
+    val assistKg get() = t("HELP KG", "HILFE KG")
+    val stepKg get() = t("STEP KG", "SCHRITT KG")
+    val assistHelp get() = t("LESS HELP KG = STRONGER. AT THE TOP OF THE RANGE THE HELP GOES DOWN.",
+        "WENIGER HILFE KG = STÄRKER. AM ENDE DES BEREICHS SINKT DIE HILFE.")
     val weeks get() = t("WEEKS", "WOCHEN")
     val lv get() = "LV"
     fun level(n: Int) = "LEVEL $n!"
@@ -110,7 +115,7 @@ object L {
         Muscle.FOREARMS -> t("FOREARMS", "UNTERARME"); Muscle.BACK -> t("BACK", "RÜCKEN")
         Muscle.LOWER_BACK -> t("LOWER BACK", "UNTERER RÜCKEN"); Muscle.ABS -> t("ABS", "BAUCH")
         Muscle.GLUTES -> t("GLUTES", "PO"); Muscle.QUADS -> t("QUADS", "OBERSCHENKEL")
-        Muscle.HAMSTRINGS -> t("HAMSTRINGS", "BEINBEUGER"); Muscle.CALVES -> t("CALVES", "WADEN")
+        Muscle.HAMSTRINGS -> t("HAMSTRINGS", "BEINBEUGER"); Muscle.ADDUCTORS -> t("INNER THIGH", "ADDUKTOREN"); Muscle.CALVES -> t("CALVES", "WADEN")
         Muscle.HEART -> t("HEART AND LUNGS", "HERZ UND LUNGE")
     }
 
@@ -161,8 +166,8 @@ object L {
         Template.PPL -> "PUSH/PULL/LEGS"; Template.FULL_BODY -> t("FULL BODY 3X", "GANZKÖRPER 3X"); Template.FREE -> t("I'LL GO FREE", "ICH TRAINIERE FREI")
     }
     fun templateDesc(tp: Template) = when (tp) {
-        Template.PPL -> t("PUSH, PULL, LEGS IN ROTATION.", "PUSH, PULL, BEINE IM WECHSEL.")
-        Template.FULL_BODY -> t("THREE FULL BODY DAYS, A B C.", "DREI GANZKÖRPER-TAGE, A B C.")
+        Template.PPL -> t("PUSH, PULL, LEGS IN ROTATION. BEST WITH 6 WORKOUTS A WEEK.", "PUSH, PULL, BEINE IM WECHSEL. AM BESTEN MIT 6 TRAININGS PRO WOCHE.")
+        Template.FULL_BODY -> t("THREE FULL BODY DAYS, A B C. EVERY MUSCLE 3X A WEEK. BEST TO START.", "DREI GANZKÖRPER-TAGE, A B C. JEDER MUSKEL 3X PRO WOCHE. IDEAL ZUM START.")
         Template.FREE -> t("NO ROUTINES. PICK AS YOU GO.", "KEINE PLÄNE. WÄHLE UNTERWEGS.")
     }
     val replacesRoutines get() = t("REPLACES YOUR ROUTINES", "ERSETZT DEINE PLÄNE")
