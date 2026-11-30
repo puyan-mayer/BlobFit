@@ -72,6 +72,16 @@ object Scene {
         lines.forEachIndexed { i, l -> Font.center(fb, l, y + 1 + i * 7, Pal.SHADE) }
     }
 
+    /** One quiet hint line at the bottom, no bar. */
+    fun hint(fb: Fb, text: String, y: Int = fb.h - 8) {
+        Font.center(fb, text, y, Pal.HINT)
+    }
+
+    /** Small gold up and down chevrons around a value. */
+    fun chevrons(fb: Fb, cx: Int, top: Int, bottom: Int, c: Int) {
+        for (i in 0..2) { fb.hline(cx - i, top + i, 1 + i * 2, c); fb.hline(cx - i, bottom - i, 1 + i * 2, c) }
+    }
+
     /** A trophy cup icon (9x9). */
     fun cup(fb: Fb, x: Int, y: Int, c: Int) {
         val rows = listOf("#########", "#.#####.#", "#.#####.#", ".#.###.#.", "..#####..", "...###...", "....#....", "...###...", "..#####..")
@@ -90,7 +100,7 @@ object Scene {
             val s = i == sel
             if (s) fb.panel(x, ry, w, rowH - 1, Pal.SOFT_GREEN)
             val c = if (s) Pal.BLACK else colors?.getOrNull(i) ?: Pal.WHITE
-            Font.draw(fb, Font.fit(items[i], w - 4), x + 2, ry + 1, c)
+            Font.draw(fb, Font.fit(items[i], w - 6), x + 3, ry + (rowH - 6) / 2, c)
             hits?.add(Hit(x, ry, w, rowH, null, i))
         }
         if (items.size > rows) {

@@ -14,6 +14,8 @@ object Pal {
     const val SHADE = 0xFFCFC3AE.toInt()
     /** Muted navy for panels and disabled text. */
     const val NAVY_LIGHT = 0xFF2B3358.toInt()
+    /** Quiet text for key hints. */
+    const val HINT = 0xFF5A638C.toInt()
     const val CLEAR = 0
 }
 

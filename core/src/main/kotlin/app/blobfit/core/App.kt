@@ -122,6 +122,61 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
 
     fun go(s: Screen) { screen = s; s.enter() }
 
+    /** Back to the open workout from Home. */
+    fun resume() {
+        val s = session ?: return
+        go(if (s.restUntil > now) RestScreen(this) else SetScreen(this))
+    }
+
+    /** * on the set screen. */
+    fun workoutMenu(): Screen = MenuScreen(this, "WORKOUT", {
+        val s = session
+        val item = s?.item
+        buildList {
+            if (s != null && db.setsOf(s.workoutId).isNotEmpty()) add(MenuEntry("UNDO LAST SET") { undoSet(); go(SetScreen(this@App)) })
+            if (item != null && s.queue.size > 1) add(MenuEntry("NEXT EXERCISE") { moveCur(1); go(SetScreen(this@App)) })
+            if (item != null) {
+                add(MenuEntry("MACHINE BUSY", Key.D0) { machineBusy(); go(SetScreen(this@App)) })
+                add(MenuEntry(if (item.pair > 0) "UNLINK SUPERSET" else "SUPERSET WITH NEXT", Key.D7) { toggleSuperset(); go(SetScreen(this@App)) })
+            }
+            add(MenuEntry("ADD EXERCISE", Key.D5) { go(PickerScreen(this@App, PickMode.ADD)) })
+            if (item != null) {
+                add(MenuEntry("SWAP EXERCISE") { go(PickerScreen(this@App, PickMode.SWAP)) })
+                if (!item.open) add(MenuEntry("EXTRA SET") { item.planned++; saveSession(); go(SetScreen(this@App)) })
+                add(MenuEntry("EXERCISE SETUP") { go(ExerciseSetupScreen(this@App, item.exId) { go(SetScreen(this@App)) }) })
+            }
+            add(MenuEntry("FINISH WORKOUT") { finishWorkout() })
+        }
+    }, back = { go(SetScreen(this)) })
+
+    /** * on the rest screen. Digits work there directly too. */
+    fun restMenu(): Screen = MenuScreen(this, "REST OPTIONS", {
+        val item = session?.item
+        listOf(
+            MenuEntry("MACHINE BUSY", Key.D0) { machineBusy(); go(RestScreen(this)) },
+            MenuEntry("ADD EXERCISE", Key.D5) { restShortcut(Key.D5) },
+            MenuEntry(if ((item?.pair ?: 0) > 0) "UNLINK SUPERSET" else "SUPERSET WITH NEXT", Key.D7) { toggleSuperset(); go(RestScreen(this)) },
+            MenuEntry("15 S LESS REST", Key.D4) { adjustRest(-15); go(RestScreen(this)) },
+            MenuEntry("15 S MORE REST", Key.D6) { adjustRest(15); go(RestScreen(this)) },
+            MenuEntry("FINISH WORKOUT") { finishWorkout() },
+        )
+    }, back = { go(RestScreen(this)) })
+
+    /** Number shortcuts on the rest screen. Returns true when handled. */
+    fun restShortcut(k: Key): Boolean {
+        when (k) {
+            Key.D0 -> machineBusy()
+            Key.D5 -> go(PickerScreen(this, PickMode.ADD, back = { go(RestScreen(this)) }, after = { go(RestScreen(this)) }))
+            Key.D7 -> toggleSuperset()
+            Key.D4 -> adjustRest(-15)
+            Key.D6 -> adjustRest(15)
+            else -> return false
+        }
+        return true
+    }
+
+    fun char(c: Char) { now = clock(); screen.char(c) }
+
     fun key(k: Key) {
         now = clock()
         screen.key(k)

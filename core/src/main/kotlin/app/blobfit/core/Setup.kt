@@ -45,27 +45,22 @@ class TextEntryScreen(
         }
     }
 
+    override fun char(c: Char) {
+        if (text.length < maxLen && (c.isLetterOrDigit() || c in " .,!?-'")) { text += c; lastKey = -1 }
+    }
+
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Scene.header(fb, title)
-        fb.panel(6, 24, fb.w - 12, 18, Pal.WHITE)
+        Font.drawShadow(fb, title, 8, 10, Pal.GOLD)
         val shown = Font.fit(text.uppercase(), fb.w - 20)
-        val x = Font.draw(fb, shown, 10, 31, Pal.BLACK)
+        val x = Font.draw(fb, shown, 8, 40, Pal.WHITE, 1)
+        fb.hline(8, 48, fb.w - 16, Pal.NAVY_LIGHT)
         val pending = now - lastTime < MULTI_TAP_MS && lastKey >= 0
-        if (pending) fb.hline(x - 4, 37, 3, Pal.GOLD) else if ((now / 400) % 2 == 0L) fb.vline(x, 29, 7, Pal.BLACK)
-        hint?.let { Font.wrap(it, fb.w - 12).forEachIndexed { i, l -> Font.draw(fb, l, 6, 48 + i * 7, Pal.SHADE) } }
-        // Keypad reminder.
-        val pad = listOf("1 .,!", "2 ABC", "3 DEF", "4 GHI", "5 JKL", "6 MNO", "7 PQRS", "8 TUV", "9 WXYZ")
-        pad.forEachIndexed { i, s ->
-            val cx = 4 + (i % 3) * 38; val cy = 70 + (i / 3) * 12
-            fb.panel(cx, cy, 36, 10, Pal.NAVY_LIGHT)
-            Font.draw(fb, s, cx + 3, cy + 3, Pal.WHITE)
-            hit(cx, cy, 36, 10, Key.digit(i + 1))
-        }
-        fb.panel(42, 106, 36, 10, Pal.NAVY_LIGHT); Font.draw(fb, "0 SPACE", 45, 109, Pal.WHITE); hit(42, 106, 36, 10, Key.D0)
-        button(fb, 6, 120, fb.w - 12, 14, "OK  SAVE", Key.OK)
-        Scene.footer(fb, "BACK DELETE   # CLEAR")
-        hit(0, 150, 120, 10, Key.BACK)
+        if (pending) fb.hline(x - 4, 47, 3, Pal.GOLD) else if ((now / 400) % 2 == 0L) fb.vline(x, 39, 7, Pal.GOLD)
+        hint?.let { Font.wrap(it, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 60 + i * 8, Pal.HINT) } }
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, "SAVE", 22, 124, Pal.WHITE)
+        hit(0, 118, fb.w, 16, Key.OK)
+        if (app.showHints) Scene.hint(fb, "BACK DELETE   0 SPACE")
     }
 
     companion object { const val MULTI_TAP_MS = 900L }
@@ -82,7 +77,7 @@ object Names {
 
 class NameScreen(app: App, val onboarding: Boolean) : Screen(app) {
     private val entry = TextEntryScreen(
-        app, if (onboarding) "1/3  NAME YOUR BLOB" else "BLOB NAME",
+        app, if (onboarding) "NAME YOUR BLOB" else "BLOB NAME",
         if (onboarding) Names.random(app.now / 1000) else db.blobName,
         maxLen = 12,
         hint = if (onboarding) "TYPE A NAME OR PRESS OK TO KEEP THIS ONE." else null,
@@ -113,16 +108,15 @@ class GoalScreen(app: App, val onboarding: Boolean) : Screen(app) {
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Scene.header(fb, if (onboarding) "2/3  WEEKLY GOAL" else "WEEKLY GOAL")
-        Font.center(fb, "WORKOUTS PER WEEK", 22, Pal.WHITE)
-        Font.centerShadow(fb, "$goal", 36, Pal.GOLD, 4)
-        Font.draw(fb, "${Font.LEFT}", 20, 44, Pal.WHITE, 2); Font.draw(fb, "${Font.RIGHT}", 90, 44, Pal.WHITE, 2)
-        hit(0, 30, 40, 40, Key.LEFT); hit(80, 30, 40, 40, Key.RIGHT)
-        for (i in 0 until 6) fb.fill(30 + i * 10, 64, 7, 7, if (i < goal) Pal.SOFT_GREEN else Pal.NAVY_LIGHT)
-        Font.wrap("REST DAYS COUNT AS HEALTHY. THERE ARE NO DAILY STREAKS. YOUR BLOB ONLY GETS A BIT SLEEPY IF YOU MISS A WEEK.", fb.w - 12)
-            .forEachIndexed { i, l -> Font.draw(fb, l, 6, 80 + i * 7, Pal.SHADE) }
-        button(fb, 6, 124, fb.w - 12, 14, "OK  NEXT", Key.OK)
-        Scene.footer(fb, "${Font.LEFT}${Font.RIGHT} CHANGE")
+        Font.drawShadow(fb, if (onboarding) "WEEKLY GOAL" else "WEEKLY GOAL", 8, 10, Pal.GOLD)
+        if (onboarding) Font.draw(fb, "2/3", fb.w - 8 - Font.width("2/3"), 10, Pal.HINT)
+        Font.centerShadow(fb, "$goal", 44, Pal.WHITE, 4)
+        Scene.chevrons(fb, 60, 34, 74, Pal.GOLD)
+        Font.center(fb, "WORKOUTS A WEEK", 82, Pal.SHADE)
+        hit(0, 20, fb.w, 34, Key.UP); hit(0, 56, fb.w, 34, Key.DOWN)
+        Font.wrap("NO DAILY STREAKS. REST DAYS COUNT.", fb.w - 16).forEachIndexed { i, l -> Font.center(fb, l, 100 + i * 8, Pal.HINT) }
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, "NEXT", 22, 124, Pal.WHITE)
+        hit(0, 118, fb.w, 16, Key.OK)
     }
 }
 
@@ -154,20 +148,22 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Scene.header(fb, if (onboarding) "3/3  STARTER PLAN" else "LOAD TEMPLATE")
+        Font.drawShadow(fb, if (onboarding) "STARTER PLAN" else "LOAD TEMPLATE", 8, 10, Pal.GOLD)
+        if (onboarding) Font.draw(fb, "3/3", fb.w - 8 - Font.width("3/3"), 10, Pal.HINT)
         opts.forEachIndexed { i, t ->
-            val y = 16 + i * 22
-            fb.button(6, y, fb.w - 12, 18, t.label, i == sel)
-            app.hits += Hit(6, y, fb.w - 12, 18, null, i)
+            val y = 30 + i * 18
+            if (i == sel) fb.panel(4, y, fb.w - 8, 14, Pal.SOFT_GREEN)
+            Font.draw(fb, t.label, 10, y + 5, if (i == sel) Pal.BLACK else Pal.WHITE)
+            app.hits += Hit(4, y, fb.w - 8, 14, null, i)
         }
         val desc = when (opts[sel]) {
-            Template.PPL -> "THREE ROUTINES IN ROTATION: PUSH, PULL, LEGS."
-            Template.FULL_BODY -> "THREE FULL BODY ROUTINES, A B C."
-            Template.FREE -> "NO ROUTINES. PICK EXERCISES AS YOU GO."
+            Template.PPL -> "PUSH, PULL, LEGS IN ROTATION."
+            Template.FULL_BODY -> "THREE FULL BODY DAYS, A B C."
+            Template.FREE -> "NO ROUTINES. PICK AS YOU GO."
         }
-        Font.wrap(desc, fb.w - 12).forEachIndexed { i, l -> Font.draw(fb, l, 6, 88 + i * 7, Pal.SHADE) }
-        if (!onboarding) Font.wrap("REPLACES YOUR CURRENT ROUTINES.", fb.w - 12).forEachIndexed { i, l -> Font.draw(fb, l, 6, 106 + i * 7, Pal.PINK) }
-        Scene.footer(fb, "${Font.UP}${Font.DOWN} CHOOSE  OK START")
+        Font.wrap(desc, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 94 + i * 8, Pal.SHADE) }
+        if (!onboarding) Font.draw(fb, "REPLACES YOUR ROUTINES", 8, 110, Pal.PINK)
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, "START", 22, 124, Pal.WHITE)
     }
 }
 
@@ -220,18 +216,17 @@ class SettingsScreen(app: App) : Screen(app) {
     override fun tapRow(i: Int) { if (i == sel) activate() else sel = i }
 
     override fun render(fb: Fb) {
-        fb.clear(Pal.NAVY)
-        Scene.header(fb, "SETTINGS")
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, "SETTINGS", 8, 10, Pal.GOLD)
         rows.forEachIndexed { i, (l, v) ->
-            val y = 12 + i * 12
-            if (i == sel) fb.panel(3, y, fb.w - 6, 11, Pal.SOFT_GREEN)
+            val y = 24 + i * 13
+            if (i == sel) fb.panel(4, y, fb.w - 8, 11, Pal.SOFT_GREEN)
             val c = if (i == sel) Pal.BLACK else Pal.WHITE
-            Font.draw(fb, l, 7, y + 3, c)
-            if (v.isNotEmpty()) Font.draw(fb, v, fb.w - 7 - Font.width(v), y + 3, if (i == sel) Pal.BLACK else Pal.GOLD)
-            app.hits += Hit(3, y, fb.w - 6, 11, null, i)
+            Font.draw(fb, l, 9, y + 3, c)
+            if (v.isNotEmpty()) Font.draw(fb, v, fb.w - 9 - Font.width(v), y + 3, if (i == sel) Pal.BLACK else Pal.SHADE)
+            app.hits += Hit(4, y, fb.w - 8, 11, null, i)
         }
-        status?.let { s -> Font.wrap(s, fb.w - 10).take(2).forEachIndexed { i, l -> Font.draw(fb, l, 5, 124 + i * 7, Pal.SOFT_GREEN) } }
-        Scene.footer(fb, "OK SELECT  BACK HOME")
+        status?.let { st -> Font.wrap(st, fb.w - 16).take(2).forEachIndexed { i, l -> Font.draw(fb, l, 8, 144 + i * 7, Pal.SOFT_GREEN) } }
     }
 }
 
@@ -239,16 +234,13 @@ class AboutScreen(app: App) : Screen(app) {
     override fun key(k: Key) { if (k == Key.BACK || k == Key.OK) app.go(SettingsScreen(app)) }
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Scene.header(fb, "ABOUT")
-        Font.centerShadow(fb, "BLOBFIT", 16, Pal.GOLD, 2)
-        Font.center(fb, "T9 GYM BUDDY", 30, Pal.WHITE)
-        Font.center(fb, "VERSION $VERSION", 38, Pal.SHADE)
-        Scene.ground(fb, 90, now)
-        drawBlob(fb, 64, 90, 2, Pose(Arms.FLEX, face = Face.HAPPY))
-        fb.fill(0, 92, fb.w, 68, Pal.NAVY)
-        Font.wrap("OPEN SOURCE. NO INTERNET, NO ACCOUNTS, NO TRACKING. YOUR DATA STAYS ON THIS PHONE.", fb.w - 10)
-            .forEachIndexed { i, l -> Font.draw(fb, l, 5, 96 + i * 7, Pal.SHADE) }
-        Scene.footer(fb, "BACK")
+        Font.centerShadow(fb, "BLOBFIT", 18, Pal.GOLD, 2)
+        Font.center(fb, "T9 GYM BUDDY  $VERSION", 34, Pal.SHADE)
+        Scene.ground(fb, 100, now)
+        drawBlob(fb, 64, 100, 2, Pose(Arms.FLEX, face = Face.HAPPY))
+        fb.fill(0, 102, fb.w, 58, Pal.NAVY)
+        Font.wrap("NO INTERNET. NO ACCOUNTS. YOUR DATA STAYS ON THIS PHONE.", fb.w - 16)
+            .forEachIndexed { i, l -> Font.center(fb, l, 114 + i * 8, Pal.HINT) }
     }
 
     companion object { const val VERSION = "1.0" }
@@ -287,13 +279,12 @@ class RoutinesScreen(app: App) : Screen(app) {
     override fun tapRow(i: Int) { if (i == sel) open() else sel = i }
 
     override fun render(fb: Fb) {
-        fb.clear(Pal.NAVY)
-        Scene.header(fb, "ROUTINES")
-        val names = db.routines.mapIndexed { i, r ->
-            (if (i == db.nextRoutine.mod(maxOf(1, db.routines.size))) "${Font.RIGHT} " else "  ") + r.name.uppercase() + " (${r.items.size})"
-        } + "+ NEW ROUTINE"
-        Scene.list(fb, names, sel, 3, 12, fb.w - 7, 15, rowH = 9, hits = app.hits)
-        Scene.footer(fb, "OK EDIT  BACK")
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, "ROUTINES", 8, 10, Pal.GOLD)
+        val names = db.routines.map { it.name.uppercase() + "  " + it.items.size } + "+ NEW ROUTINE"
+        val colors = db.routines.mapIndexed { i, _ -> if (i == db.nextRoutine.mod(maxOf(1, db.routines.size))) Pal.GOLD else Pal.WHITE } + Pal.HINT
+        Scene.list(fb, names, sel, 4, 24, fb.w - 9, 10, rowH = 13, hits = app.hits, colors = colors)
+        if (app.showHints) Scene.hint(fb, "GOLD = NEXT UP")
     }
 }
 
@@ -329,6 +320,18 @@ class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
                 db.nextRoutine = 0
                 app.go(RoutinesScreen(app))
             } else confirmDelete = true
+            Key.STAR -> app.go(MenuScreen(app, routine.name.uppercase(), {
+                val list = routine.items.toMutableList()
+                buildList {
+                    add(MenuEntry("ADD EXERCISE", Key.D5) { pickFor(-1) })
+                    if (sel < list.size) {
+                        add(MenuEntry("REMOVE EXERCISE", Key.D0) { list.removeAt(sel); update(list); sel = sel.coerceAtMost(list.size); app.go(this@RoutineEditScreen) })
+                        if (sel > 0) add(MenuEntry("MOVE UP", Key.D2) { list.add(sel - 1, list.removeAt(sel)); sel--; update(list); app.go(this@RoutineEditScreen) })
+                        if (sel < list.size - 1) add(MenuEntry("MOVE DOWN", Key.D8) { list.add(sel + 1, list.removeAt(sel)); sel++; update(list); app.go(this@RoutineEditScreen) })
+                    }
+                    add(MenuEntry("DELETE ROUTINE") { confirmDelete = true; app.go(this@RoutineEditScreen) })
+                }
+            }, back = { app.go(this) }))
             Key.BACK -> app.go(RoutinesScreen(app))
             else -> {}
         }
@@ -346,11 +349,12 @@ class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
     override fun tapRow(i: Int) { if (i == sel) pickFor(if (i < routine.items.size) i else -1) else sel = i }
 
     override fun render(fb: Fb) {
-        fb.clear(Pal.NAVY)
-        Scene.header(fb, routine.name.uppercase(), "${routine.items.size}")
-        val names = routine.items.map { "${it.sets}x " + (db.exercise(it.exId)?.name?.uppercase() ?: "?") } + "+ ADD EXERCISE"
-        Scene.list(fb, names, sel, 3, 12, fb.w - 7, 12, rowH = 9, hits = app.hits)
-        if (confirmDelete) Scene.footer(fb, "PRESS # AGAIN TO DELETE", "THIS ROUTINE")
-        else Scene.footer(fb, "OK SWAP  ${Font.LEFT}${Font.RIGHT} SETS  0 DEL", "2/8 MOVE  # DELETE ROUTINE")
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, routine.name.uppercase(), 8, 10, Pal.GOLD)
+        val names = routine.items.map { "${it.sets}X  " + (db.exercise(it.exId)?.name?.uppercase() ?: "?") } + "+ ADD EXERCISE"
+        val colors = routine.items.map { Pal.WHITE } + Pal.HINT
+        Scene.list(fb, names, sel, 4, 24, fb.w - 9, 9, rowH = 13, hits = app.hits, colors = colors)
+        if (confirmDelete) Scene.hint(fb, "PRESS # TO DELETE", fb.h - 10)
+        else if (app.showHints) Scene.hint(fb, "OK SWAP  ${Font.LEFT}${Font.RIGHT} SETS  * MORE")
     }
 }

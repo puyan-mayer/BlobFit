@@ -5,17 +5,13 @@ abstract class Screen(val app: App) {
     val now get() = app.now
     open fun enter() {}
     abstract fun key(k: Key)
+    /** A letter from a keyboard that sends real characters. */
+    open fun char(c: Char) {}
     open fun tapRow(i: Int) {}
     open fun tick() {}
     abstract fun render(fb: Fb)
 
     fun hit(x: Int, y: Int, w: Int, h: Int, k: Key) { app.hits += Hit(x, y, w, h, k) }
-
-    /** Button that also registers a touch target. */
-    fun button(fb: Fb, x: Int, y: Int, w: Int, h: Int, label: String, k: Key, selected: Boolean = true) {
-        fb.button(x, y, w, h, label, selected)
-        hit(x, y, w, h, k)
-    }
 
     /** Draws the blob (or the egg) standing on [groundY], centered on [cx]. */
     fun drawBlob(fb: Fb, cx: Int, groundY: Int, scale: Int, pose: Pose, look: Look = app.look()) {
@@ -39,11 +35,49 @@ abstract class Screen(val app: App) {
     fun idlePose(sleepy: Boolean = false): Pose {
         val t = now
         val blink = (t / 120) % 33 == 0L
-        val bob = ((t / 600) % 2).toInt()
         return when {
-            sleepy -> Pose(face = Face.SLEEP, dy = bob)
+            sleepy -> Pose(face = Face.SLEEP, dy = ((t / 900) % 2).toInt())
             app.reactUntil > t -> Pose(Arms.FLEX, face = Face.HAPPY, sweat = true, dy = -((t / 200) % 2).toInt())
-            else -> Pose(face = if (blink) Face.BLINK else Face.NORMAL, dy = 0, squash = if (bob == 1) 0 else 0)
+            else -> Pose(face = if (blink) Face.BLINK else Face.NORMAL)
+        }
+    }
+}
+
+// =====================================================================
+// Generic menu (used for the workout menu, rest options, routine options)
+// =====================================================================
+
+class MenuEntry(val label: String, val hotkey: Key? = null, val run: () -> Unit)
+
+class MenuScreen(app: App, val title: String, val entries: () -> List<MenuEntry>, val back: () -> Unit) : Screen(app) {
+    private var sel = 0
+
+    override fun key(k: Key) {
+        val e = entries()
+        e.firstOrNull { it.hotkey == k }?.let { return it.run() }
+        when (k) {
+            Key.UP -> sel = (sel - 1).mod(e.size)
+            Key.DOWN -> sel = (sel + 1).mod(e.size)
+            Key.OK, Key.RIGHT -> e[sel].run()
+            Key.BACK, Key.STAR, Key.LEFT -> back()
+            else -> {}
+        }
+    }
+
+    override fun tapRow(i: Int) { if (i == sel) entries()[i].run() else sel = i }
+
+    override fun render(fb: Fb) {
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, title, 8, 10, Pal.GOLD)
+        val e = entries()
+        sel = sel.coerceIn(0, e.size - 1)
+        e.forEachIndexed { i, m ->
+            val y = 26 + i * 14
+            if (i == sel) fb.panel(4, y, fb.w - 8, 12, Pal.SOFT_GREEN)
+            val c = if (i == sel) Pal.BLACK else Pal.WHITE
+            m.hotkey?.digit?.takeIf { it >= 0 }?.let { Font.draw(fb, "$it", 9, y + 4, if (i == sel) Pal.BLACK else Pal.GOLD) }
+            Font.draw(fb, m.label, 18, y + 4, c)
+            app.hits += Hit(4, y, fb.w - 8, 12, null, i)
         }
     }
 }
@@ -54,10 +88,11 @@ abstract class Screen(val app: App) {
 
 class HomeScreen(app: App) : Screen(app) {
     override fun key(k: Key) {
+        val active = app.session != null
         when (k) {
-            Key.OK -> app.startRoutine()
-            Key.LEFT -> app.startFree()
-            Key.RIGHT -> if (db.routines.size > 1) { db.nextRoutine = (db.nextRoutine + 1).mod(db.routines.size); app.platform.fx(Fx.CLICK) }
+            Key.OK -> if (active) app.resume() else app.startRoutine()
+            Key.LEFT -> if (!active) app.startFree()
+            Key.RIGHT -> if (!active && db.routines.size > 1) { db.nextRoutine = (db.nextRoutine + 1).mod(db.routines.size); app.platform.fx(Fx.CLICK) }
             Key.STAR -> app.go(SettingsScreen(app))
             Key.POUND -> app.go(StatsScreen(app))
             Key.BACK -> app.platform.exit()
@@ -68,45 +103,42 @@ class HomeScreen(app: App) : Screen(app) {
     override fun render(fb: Fb) {
         val st = app.stats()
         Scene.sky(fb, now)
-        // Top bar: name, level and week progress.
-        Font.drawShadow(fb, Font.fit(db.blobName.uppercase(), 70), 3, 3, Pal.GOLD)
+        // Name, level and the week, quietly at the top.
+        Font.drawShadow(fb, Font.fit(db.blobName.uppercase(), 80), 8, 10, Pal.GOLD)
         val lv = "LV ${st.level}"
-        Font.drawShadow(fb, lv, fb.w - 3 - Font.width(lv), 3, Pal.WHITE)
-        val lvStart = Stats.xpFor(st.level); val lvEnd = Stats.xpFor(st.level + 1)
-        fb.bar(3, 10, fb.w - 6, 3, (st.xp - lvStart).toFloat() / (lvEnd - lvStart), Pal.GOLD)
-        // Week dots.
-        val goal = st.goal
-        val done = st.doneThisWeek
-        Font.draw(fb, "WEEK", 3, 17, Pal.SHADE)
-        for (i in 0 until goal) {
-            val dx = 23 + i * 7
-            if (i < done) fb.fill(dx, 17, 5, 5, Pal.SOFT_GREEN) else fb.rect(dx, 17, 5, 5, Pal.NAVY_LIGHT)
+        Font.draw(fb, lv, fb.w - 8 - Font.width(lv), 10, Pal.SHADE)
+        for (i in 0 until st.goal) {
+            val dx = 8 + i * 6
+            if (i < st.doneThisWeek) fb.fill(dx, 19, 4, 4, Pal.SOFT_GREEN) else fb.rect(dx, 19, 4, 4, Pal.NAVY_LIGHT)
         }
-        if (st.streak > 0) {
-            val s = "${st.streak}W ${Font.STAR}"
-            Font.draw(fb, s, fb.w - 3 - Font.width(s), 17, Pal.GOLD)
+        if (st.streak > 1) {
+            val s = "${st.streak} WEEKS"
+            Font.draw(fb, s, fb.w - 8 - Font.width(s), 19, Pal.HINT)
         }
 
-        // Scene with blob.
-        val groundY = 100
+        val groundY = 108
         Scene.ground(fb, groundY, now)
         drawBlob(fb, 64, groundY, 2, idlePose(st.sleepy))
-        val bubble = when {
-            !app.hatched -> "TRAIN TO HATCH ME"
-            st.sleepy -> "ZZZ..."
-            (now / 4000) % 3 == 0L -> if (done >= goal) "GOAL DONE!" else "LET'S GO!"
-            else -> null
-        }
-        if (bubble != null) Scene.bubble(fb, bubble, 64, 40)
+        if (!app.hatched) Scene.bubble(fb, "TRAIN TO HATCH ME", 64, 50)
+        else if (st.sleepy) Scene.bubble(fb, "ZZZ", 72, 60)
+        hit(0, 30, fb.w, 80, Key.OK)
 
-        // Start button.
-        val label = if (db.routines.isEmpty()) "START FREE" else "START " + db.routines[db.nextRoutine.mod(db.routines.size)].name.uppercase()
-        button(fb, 6, 108, fb.w - 12, 15, Font.fit(label, fb.w - 20), Key.OK)
-        button(fb, 6, 126, 52, 12, "${Font.LEFT} FREE", Key.LEFT, selected = false)
-        if (db.routines.size > 1) button(fb, 62, 126, 52, 12, "SWITCH ${Font.RIGHT}", Key.RIGHT, selected = false)
-        if (app.showHints) Scene.footer(fb, "* SETTINGS   # STATS")
-        else { hit(0, 142, 60, 18, Key.STAR); hit(60, 142, 60, 18, Key.POUND) }
-        if (app.showHints) { hit(0, 145, 60, 15, Key.STAR); hit(60, 145, 60, 15, Key.POUND) }
+        // One clear action.
+        val label = when {
+            app.session != null -> "CONTINUE WORKOUT"
+            db.routines.isEmpty() -> "START FREE WORKOUT"
+            else -> "START " + db.routines[db.nextRoutine.mod(db.routines.size)].name.uppercase()
+        }
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD)
+        Font.draw(fb, Font.fit(label, fb.w - 30), 22, 124, Pal.WHITE)
+        hit(0, 118, fb.w, 16, Key.OK)
+        if (app.session == null) {
+            val alt = if (db.routines.size > 1) "${Font.LEFT} FREE    SWITCH ${Font.RIGHT}" else "${Font.LEFT} FREE WORKOUT"
+            Font.center(fb, alt, 136, Pal.HINT)
+            hit(0, 134, 60, 12, Key.LEFT); hit(60, 134, 60, 12, Key.RIGHT)
+        }
+        if (app.showHints) Scene.hint(fb, "* SETTINGS    # STATS")
+        hit(0, 148, 60, 12, Key.STAR); hit(60, 148, 60, 12, Key.POUND)
     }
 }
 
@@ -141,35 +173,40 @@ class SetScreen(app: App) : Screen(app) {
 
     override fun key(k: Key) {
         val s = app.session ?: return app.go(HomeScreen(app))
-        if (s.item == null) {
+        val item = s.item
+        if (item == null) {
             when (k) {
                 Key.OK, Key.D5 -> app.go(PickerScreen(app, PickMode.ADD))
-                Key.BACK -> app.endIfEmpty().also { if (app.session != null) app.go(PickerScreen(app, PickMode.ADD)) }
-                Key.BACK_LONG -> app.finishWorkout()
-                Key.STAR -> app.go(ActionMenu(app))
+                Key.BACK -> app.endIfEmpty().also { if (app.session != null) app.go(HomeScreen(app)) }
+                Key.STAR -> app.go(app.workoutMenu())
                 else -> {}
             }
             return
         }
         sync()
+        val ex = db.exercise(item.exId) ?: return
         when {
             k == Key.OK -> { commitTyping(); app.confirmSet(w, r) }
-            k == Key.UP || k == Key.DOWN -> { commitTyping(); field = 1 - field }
-            k == Key.LEFT -> { commitTyping(); saveDraft(); app.moveCur(-1) }
-            k == Key.RIGHT -> { commitTyping(); saveDraft(); app.moveCur(1) }
+            k == Key.UP || k == Key.DOWN -> {
+                commitTyping()
+                val d = if (k == Key.UP) 1 else -1
+                if (field == 0) w = (w + d * Progression.increment(ex)).coerceIn(0, 99_900)
+                else r = (r + d).coerceIn(0, 999)
+                saveDraft()
+            }
+            k == Key.LEFT -> { commitTyping(); field = 0 }
+            k == Key.RIGHT -> { commitTyping(); field = 1 }
             k.digit >= 0 -> typeDigit(k.digit)
             k == Key.POUND -> if (field == 0) {
                 if (typing.isEmpty()) typing = Kg.fmt(w)
                 if (!typing.contains('.')) typing += "."
                 applyTyping()
             }
-            k == Key.STAR -> { commitTyping(); saveDraft(); app.go(ActionMenu(app)) }
+            k == Key.STAR -> { commitTyping(); saveDraft(); app.go(app.workoutMenu()) }
             k == Key.BACK -> {
-                if (typing.isNotEmpty()) { typing = typing.dropLast(1); applyTyping(); if (typing.isEmpty()) typing = "" }
-                else if (!app.undoSet()) app.endIfEmpty()
-                else shownEx = null
+                if (typing.isNotEmpty()) { typing = typing.dropLast(1); applyTyping() }
+                else { saveDraft(); app.go(HomeScreen(app)) }
             }
-            k == Key.BACK_LONG -> { app.finishWorkout() }
         }
     }
 
@@ -198,80 +235,57 @@ class SetScreen(app: App) : Screen(app) {
     override fun render(fb: Fb) {
         val s = app.session ?: return
         val item = s.item
-        fb.clear(Pal.NAVY)
+        Scene.sky(fb, now)
         if (item == null) {
-            Scene.sky(fb, now)
-            Scene.header(fb, "FREE WORKOUT")
-            Scene.ground(fb, 96, now)
-            drawBlob(fb, 64, 96, 2, idlePose())
-            Font.center(fb, "PICK AN EXERCISE", 104, Pal.WHITE)
-            button(fb, 10, 114, 100, 15, "OK: PICK", Key.OK)
-            Scene.footer(fb, "BACK EXIT   HOLD BACK END")
+            Font.drawShadow(fb, "FREE WORKOUT", 8, 10, Pal.GOLD)
+            Scene.ground(fb, 100, now)
+            drawBlob(fb, 64, 100, 2, idlePose())
+            Font.draw(fb, "OK", 8, 124, Pal.GOLD)
+            Font.draw(fb, "PICK AN EXERCISE", 22, 124, Pal.WHITE)
+            hit(0, 118, fb.w, 16, Key.OK)
             return
         }
         sync()
         val ex = db.exercise(item.exId)!!
-        // Header.
-        val pos = "${s.cur + 1}/${s.queue.size}"
-        Scene.header(fb, ex.name.uppercase(), pos)
-        Scene.sky(fb, now, 9, 74)
-        hit(0, 0, 30, 20, Key.LEFT); hit(90, 0, 30, 20, Key.RIGHT)
 
-        // Set counter and target.
-        val setNo = item.done + 1
-        val setText = if (item.open) "SET $setNo" else "SET $setNo OF ${item.planned}"
-        Font.drawShadow(fb, setText, 3, 12, Pal.WHITE)
-        if (item.pair > 0) {
-            val partner = s.queue.firstOrNull { it !== item && it.pair == item.pair }
-            val pn = partner?.let { db.exercise(it.exId)?.name?.uppercase() } ?: ""
-            Font.draw(fb, Font.fit("SS+ $pn", 64), 3, 19, Pal.PINK)
-        }
-        val cfg = db.config(ex.id)
-        val tgt = if (cfg.hasRange) "${cfg.repMin}-${cfg.repMax}" else "${cfg.reps}"
-        Font.draw(fb, "GOAL $tgt", fb.w - 3 - Font.width("GOAL $tgt"), 12, Pal.SHADE)
+        // Name and set, nothing else up top.
+        val lines = Font.wrap(ex.name.uppercase(), fb.w - 16).take(2)
+        lines.forEachIndexed { i, l -> Font.drawShadow(fb, l, 8, 8 + i * 7, Pal.GOLD) }
+        val setText = if (item.open) "SET ${item.done + 1}" else "SET ${item.done + 1} OF ${item.planned}"
+        val sy = 10 + lines.size * 7
+        Font.draw(fb, setText, 8, sy, Pal.SHADE)
+        if (item.pair > 0) Font.draw(fb, "SUPERSET", fb.w - 8 - Font.width("SUPERSET"), sy, Pal.PINK)
 
         // Blob doing the exercise.
-        Scene.ground(fb, 74, now, lanternX = 104)
+        val groundY = 82
+        Scene.ground(fb, groundY, now, lanternX = 104)
         val frames = Blob.frames(ex.pattern, ex.equip)
         val pose = if (app.reactUntil > now) Pose(Arms.FLEX, face = Face.HAPPY, sweat = true)
         else frames[((now / 700) % frames.size).toInt()]
-        drawBlob(fb, 52, 74, 2, pose)
-        fb.blit(Blob.badge(ex.equip), 3, 62)
-        if (app.reactUntil > now && app.reactText.isNotEmpty()) Scene.bubble(fb, app.reactText, 60, 28)
+        drawBlob(fb, 56, groundY, 2, pose)
+        if (app.reactUntil > now && app.reactText.isNotEmpty()) Scene.bubble(fb, app.reactText, 64, 36)
 
-        // Fields.
-        fb.fill(0, 75, fb.w, fb.h - 75, Pal.NAVY)
+        // Two steppers on calm ground.
+        fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
         val wText = if (field == 0 && typing.isNotEmpty()) typing else if (ex.bodyweight && w == 0) "BW" else Kg.fmt(w)
         val rText = if (field == 1 && typing.isNotEmpty()) typing else "$r"
-        field(fb, 4, 80, 54, "KG", wText, field == 0, Key.UP)
-        field(fb, 62, 80, 54, if (ex.pattern == Pattern.CARDIO) "MIN" else if (ex.id == "plank") "SEC" else "REPS", rText, field == 1, Key.DOWN)
-        if (app.progressed(item) && item.done == 0) Font.draw(fb, "${Font.UP} LEVEL UP!", 4, 108, Pal.SOFT_GREEN)
-        else {
-            val last = lastTime(ex.id)
-            if (last != null) Font.draw(fb, Font.fit("LAST: $last", 112), 4, 108, Pal.SHADE)
-        }
-
-        button(fb, 6, 116, fb.w - 12, 15, "OK  DONE", Key.OK)
-        if (app.showHints) Scene.footer(fb, "${Font.UP}${Font.DOWN} FIELD  ${Font.LEFT}${Font.RIGHT} EXERCISE", "* MENU  BACK UNDO")
-        else Scene.footer(fb, "* MENU")
-        hit(0, 135, 60, 25, Key.STAR); hit(60, 135, 60, 25, Key.BACK)
+        val unit = when { ex.pattern == Pattern.CARDIO -> "MIN"; ex.id == "plank" -> "SEC"; else -> "REPS" }
+        stepper(fb, 30, 98, "KG", wText, field == 0, 0)
+        stepper(fb, 90, 98, unit, rText, field == 1, 1)
+        if (item.done == 0 && app.progressed(item)) Font.center(fb, "${Font.UP} MORE THAN LAST TIME", 136, Pal.SOFT_GREEN)
+        hit(0, 20, fb.w, 64, Key.OK)
+        if (app.showHints) Scene.hint(fb, "OK DONE   * MENU")
     }
 
-    private fun lastTime(exId: String): String? {
-        val s = app.session ?: return null
-        val wid = db.sets.lastOrNull { it.exId == exId && it.workoutId != s.workoutId }?.workoutId ?: return null
-        return db.sets.filter { it.workoutId == wid && it.exId == exId }
-            .joinToString(" ") { if (it.weight == 0) "${it.reps}" else "${Kg.fmt(it.weight)}x${it.reps}" }
-    }
-
-    private fun field(fb: Fb, x: Int, y: Int, w: Int, label: String, value: String, sel: Boolean, k: Key) {
-        Font.draw(fb, label, x + 1, y, if (sel) Pal.GOLD else Pal.SHADE)
-        fb.panel(x, y + 7, w, 17, if (sel) Pal.WHITE else Pal.NAVY_LIGHT)
-        if (sel) fb.rect(x, y + 7, w, 17, Pal.GOLD)
-        val c = if (sel) Pal.BLACK else Pal.WHITE
-        Font.draw(fb, value, x + (w - Font.width(value, 2)) / 2, y + 11, c, 2)
-        if (sel && typing.isNotEmpty() && (now / 400) % 2 == 0L) fb.fill(x + (w + Font.width(value, 2)) / 2 + 1, y + 11, 1, 10, c)
-        app.hits += Hit(x, y, w, 25, null, if (k == Key.UP) 0 else 1)
+    private fun stepper(fb: Fb, cx: Int, y: Int, label: String, value: String, sel: Boolean, idx: Int) {
+        val c = if (sel) Pal.WHITE else Pal.HINT
+        Font.center(fb, label, y, if (sel) Pal.GOLD else Pal.HINT, cx = cx)
+        if (sel) Scene.chevrons(fb, cx, y + 9, y + 32, Pal.GOLD)
+        Font.center(fb, value, y + 14, c, 2, cx = cx)
+        if (sel && typing.isNotEmpty() && (now / 400) % 2 == 0L) fb.vline(cx + Font.width(value, 2) / 2 + 2, y + 14, 10, c)
+        app.hits += Hit(cx - 28, y, 56, 12, if (sel) Key.UP else null, if (sel) -1 else idx)
+        app.hits += Hit(cx - 28, y + 12, 56, 14, null, idx)
+        app.hits += Hit(cx - 28, y + 26, 56, 12, if (sel) Key.DOWN else null, if (sel) -1 else idx)
     }
 
     override fun tapRow(i: Int) { commitTyping(); field = i }
@@ -289,16 +303,12 @@ class RestScreen(app: App) : Screen(app) {
 
     override fun key(k: Key) {
         val s = app.session ?: return app.go(HomeScreen(app))
+        if (app.restShortcut(k)) return
         when (k) {
-            Key.OK, Key.STAR, Key.BACK -> app.endRest(alarm = false)
+            Key.OK, Key.BACK -> app.endRest(alarm = false)
             Key.LEFT -> app.moveCur(-1)
             Key.RIGHT -> app.moveCur(1)
-            Key.D0 -> app.machineBusy()
-            Key.D5 -> app.go(PickerScreen(app, PickMode.ADD, back = { app.go(RestScreen(app)) }, after = { app.go(RestScreen(app)) }))
-            Key.D7 -> app.toggleSuperset()
-            Key.D4 -> app.adjustRest(-15)
-            Key.D6 -> app.adjustRest(15)
-            Key.BACK_LONG -> app.finishWorkout()
+            Key.STAR -> app.go(app.restMenu())
             else -> {}
         }
         if (app.screen === this && s.restUntil == 0L) app.go(SetScreen(app))
@@ -308,47 +318,30 @@ class RestScreen(app: App) : Screen(app) {
         val s = app.session ?: return
         Scene.sky(fb, now)
         val left = ((s.restUntil - now + 999) / 1000).toInt().coerceAtLeast(0)
-        Scene.header(fb, "REST", "${s.cur + 1}/${s.queue.size}")
-        // Big countdown.
-        val txt = Scene.mmss(left)
-        Font.centerShadow(fb, txt, 14, Pal.WHITE, 3)
-        fb.bar(10, 32, fb.w - 20, 4, if (s.restTotal > 0) left.toFloat() / s.restTotal else 0f, Pal.SOFT_GREEN)
+        Font.draw(fb, "REST", 8, 10, Pal.SHADE)
+        Font.centerShadow(fb, Scene.mmss(left), 24, Pal.WHITE, 3)
+        fb.bar(30, 44, fb.w - 60, 3, if (s.restTotal > 0) left.toFloat() / s.restTotal else 0f, Pal.SOFT_GREEN)
 
-        Scene.ground(fb, 84, now)
+        val groundY = 92
+        Scene.ground(fb, groundY, now)
         val breathing = Pose(face = if ((now / 120) % 30 == 0L) Face.BLINK else Face.NORMAL, squash = ((now / 900) % 2).toInt())
         val pose = if (app.reactUntil > now) Pose(Arms.FLEX, face = Face.HAPPY, sweat = true, dy = -((now / 200) % 2).toInt()) else breathing
-        drawBlob(fb, 64, 84, 1, pose)
-        if (app.reactUntil > now && app.reactText.isNotEmpty()) Scene.bubble(fb, app.reactText, 64, 54)
+        drawBlob(fb, 64, groundY, 1, pose)
+        if (app.reactUntil > now && app.reactText.isNotEmpty()) Scene.bubble(fb, app.reactText, 64, 62)
 
-        // Next up.
-        val item = s.item
-        fb.fill(0, 88, fb.w, 72, Pal.NAVY)
-        if (item != null) {
+        fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
+        s.item?.let { item ->
             val ex = db.exercise(item.exId)
-            Font.draw(fb, "NEXT", 4, 90, Pal.GOLD)
-            Font.draw(fb, Font.fit((ex?.name ?: "").uppercase(), 92), 24, 90, Pal.WHITE)
+            Font.draw(fb, "NEXT", 8, 104, Pal.HINT)
+            Font.draw(fb, Font.fit((ex?.name ?: "").uppercase(), fb.w - 16), 8, 112, Pal.WHITE)
             val (w, r) = app.draft(item)
-            val setTxt = (if (item.open) "SET ${item.done + 1}" else "SET ${item.done + 1}/${item.planned}") +
-                "  " + (if (w == 0) "$r REPS" else "${Kg.fmt(w)}KG x $r") + (if (item.pair > 0) "  SS" else "")
-            Font.draw(fb, Font.fit(setTxt, 112), 4, 97, Pal.SHADE)
-            hit(0, 86, 20, 18, Key.LEFT); hit(100, 86, 20, 18, Key.RIGHT)
+            val txt = (if (w == 0) "$r REPS" else "${Kg.fmt(w)} KG x $r") + "   " +
+                (if (item.open) "SET ${item.done + 1}" else "SET ${item.done + 1}/${item.planned}")
+            Font.draw(fb, txt, 8, 120, Pal.SHADE)
         }
-        // Shortcut grid.
-        val sc = listOf(
-            "0" to "BUSY", "5" to "ADD", "7" to (if ((item?.pair ?: 0) > 0) "UNLINK" else "LINK"),
-            "4" to "-15S", "6" to "+15S", "*" to "SKIP",
-        )
-        val keys = listOf(Key.D0, Key.D5, Key.D7, Key.D4, Key.D6, Key.STAR)
-        sc.forEachIndexed { i, (k, l) ->
-            val cx = 2 + (i % 3) * 39
-            val cy = 106 + (i / 3) * 14
-            fb.panel(cx, cy, 37, 12, Pal.NAVY_LIGHT)
-            Font.draw(fb, k, cx + 3, cy + 4, Pal.GOLD)
-            Font.draw(fb, l, cx + 9, cy + 4, Pal.WHITE)
-            hit(cx, cy, 37, 12, keys[i])
-        }
-        button(fb, 6, 135, fb.w - 12, 13, "OK  NEXT SET", Key.OK)
-        Scene.footer(fb, "${Font.LEFT}${Font.RIGHT} EXERCISE  HOLD BACK END")
+        hit(0, 0, fb.w, 100, Key.OK)
+        hit(0, 100, fb.w, 40, Key.STAR)
+        if (app.showHints) Scene.hint(fb, "OK SKIP   * OPTIONS")
     }
 }
 
@@ -383,7 +376,6 @@ class PickerScreen(
 
     private fun recent(): List<Exercise> {
         val out = LinkedHashSet<String>()
-        // What usually follows the current exercise.
         val cur = app.session?.item?.exId
         if (cur != null) {
             val follows = HashMap<String, Int>()
@@ -445,76 +437,20 @@ class PickerScreen(
     }
 
     override fun render(fb: Fb) {
-        fb.clear(Pal.NAVY)
+        Scene.sky(fb, now)
         val list = items()
-        Scene.header(fb, if (mode == PickMode.SWAP) "SWAP EXERCISE" else "PICK EXERCISE", "${list.size}")
-        // Tabs or search.
         if (keys.isEmpty()) {
-            Font.center(fb, "${Font.LEFT} ${tabs[tab]} ${Font.RIGHT}", 12, Pal.GOLD)
-            for (i in tabs.indices) fb.fill(44 + i * 7, 19, 4, 2, if (i == tab) Pal.GOLD else Pal.NAVY_LIGHT)
-            hit(0, 9, 40, 14, Key.LEFT); hit(80, 9, 40, 14, Key.RIGHT)
+            Font.drawShadow(fb, tabs[tab], 8, 10, Pal.GOLD)
+            for (i in tabs.indices) fb.fill(fb.w - 8 - (tabs.size - i) * 6, 11, 4, 3, if (i == tab) Pal.GOLD else Pal.NAVY_LIGHT)
+            hit(0, 0, 60, 22, Key.LEFT); hit(60, 0, 60, 22, Key.RIGHT)
         } else {
-            fb.panel(4, 10, fb.w - 8, 11, Pal.WHITE)
-            Font.draw(fb, "T9: $keys", 7, 13, Pal.BLACK)
-            Font.draw(fb, "*CLR", fb.w - 24, 13, Pal.BROWN)
+            Font.draw(fb, "SEARCH", 8, 10, Pal.HINT)
+            Font.drawShadow(fb, keys, 40, 10, Pal.GOLD)
         }
         val names = list.map { it.name.uppercase() } + "+ NEW EXERCISE"
-        val colors = list.map { if (it.custom) Pal.PINK else Pal.WHITE } + Pal.SOFT_GREEN
-        Scene.list(fb, names, sel, 3, 24, fb.w - 7, 14, hits = app.hits, colors = colors)
-        if (app.showHints) Scene.footer(fb, "2-9 SEARCH  ${Font.LEFT}${Font.RIGHT} TAB", "OK PICK  BACK CLOSE")
-    }
-}
-
-// =====================================================================
-// Action menu (* on the set screen)
-// =====================================================================
-
-class ActionMenu(app: App) : Screen(app) {
-    private var sel = 0
-    private val entries: List<Pair<String, () -> Unit>> get() {
-        val s = app.session
-        val item = s?.item
-        val l = ArrayList<Pair<String, () -> Unit>>()
-        if (item != null) {
-            l += "MACHINE BUSY" to { app.machineBusy(); app.go(SetScreen(app)) }
-            l += (if (item.pair > 0) "UNLINK SUPERSET" else "SUPERSET WITH NEXT") to { app.toggleSuperset(); app.go(SetScreen(app)) }
-        }
-        l += "ADD EXERCISE" to { app.go(PickerScreen(app, PickMode.ADD)) }
-        if (item != null) {
-            l += "SWAP EXERCISE" to { app.go(PickerScreen(app, PickMode.SWAP)) }
-            l += "EXTRA SET" to { if (!item.open) item.planned++; app.saveSession(); app.go(SetScreen(app)) }
-            if (!item.open && item.planned > item.done + 1) l += "ONE SET LESS" to { item.planned--; app.saveSession(); app.go(SetScreen(app)) }
-            l += "EXERCISE SETUP" to { app.go(ExerciseSetupScreen(app, item.exId) { app.go(SetScreen(app)) }) }
-        }
-        l += "FINISH WORKOUT" to { app.finishWorkout() }
-        return l
-    }
-
-    override fun key(k: Key) {
-        val e = entries
-        when (k) {
-            Key.UP -> sel = (sel - 1).mod(e.size)
-            Key.DOWN -> sel = (sel + 1).mod(e.size)
-            Key.OK -> e[sel].second()
-            Key.BACK, Key.STAR -> app.go(SetScreen(app))
-            else -> {}
-        }
-    }
-
-    override fun tapRow(i: Int) { if (i == sel) entries[i].second() else sel = i }
-
-    override fun render(fb: Fb) {
-        Scene.sky(fb, now)
-        Scene.header(fb, "WORKOUT MENU")
-        val e = entries
-        fb.panel(6, 14, fb.w - 12, e.size * 11 + 4, Pal.BLACK)
-        e.forEachIndexed { i, (label, _) ->
-            val y = 16 + i * 11
-            if (i == sel) fb.panel(8, y, fb.w - 16, 10, Pal.SOFT_GREEN)
-            Font.draw(fb, label, 12, y + 3, if (i == sel) Pal.BLACK else Pal.WHITE)
-            app.hits += Hit(8, y, fb.w - 16, 10, null, i)
-        }
-        Scene.footer(fb, "OK SELECT  BACK CLOSE")
+        val colors = list.map { if (it.custom) Pal.PINK else Pal.WHITE } + Pal.HINT
+        Scene.list(fb, names, sel, 4, 24, fb.w - 9, 10, rowH = 12, hits = app.hits, colors = colors)
+        if (app.showHints) Scene.hint(fb, if (keys.isEmpty()) "${Font.LEFT}${Font.RIGHT} GROUP   2-9 SEARCH" else "BACK DELETE   * CLEAR")
     }
 }
 
@@ -540,8 +476,8 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
     }
 
     override fun render(fb: Fb) {
-        fb.clear(Pal.NAVY)
-        Scene.header(fb, ex.name.uppercase())
+        Scene.sky(fb, now)
+        Font.wrap(ex.name.uppercase(), fb.w - 16).take(2).forEachIndexed { i, l -> Font.drawShadow(fb, l, 8, 10 + i * 7, Pal.GOLD) }
         val rows = listOf(
             "GOAL REPS" to "${cfg.reps}",
             "RANGE MIN" to if (cfg.repMin == 0) "OFF" else "${cfg.repMin}",
@@ -549,17 +485,17 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
             "REST" to Scene.mmss(if (cfg.rest == 0) ex.rest else cfg.rest),
         )
         rows.forEachIndexed { i, (l, v) ->
-            val y = 14 + i * 16
-            if (i == sel) fb.panel(4, y, fb.w - 8, 14, Pal.NAVY_LIGHT)
-            Font.draw(fb, l, 8, y + 5, if (i == sel) Pal.GOLD else Pal.WHITE)
-            val vv = "${Font.LEFT} $v ${Font.RIGHT}"
-            Font.draw(fb, vv, fb.w - 8 - Font.width(vv), y + 5, Pal.WHITE)
+            val y = 30 + i * 16
+            if (i == sel) fb.panel(4, y, fb.w - 8, 13, Pal.SOFT_GREEN)
+            val c = if (i == sel) Pal.BLACK else Pal.WHITE
+            Font.draw(fb, l, 9, y + 4, c)
+            val vv = if (i == sel) "${Font.LEFT} $v ${Font.RIGHT}" else v
+            Font.draw(fb, vv, fb.w - 9 - Font.width(vv), y + 4, if (i == sel) Pal.BLACK else Pal.SHADE)
             app.hits += Hit(4, y, fb.w - 8, 14, null, i)
         }
         val help = if (cfg.hasRange) "REPS RISE FIRST. AT ${cfg.repMax} REPS ON ALL SETS THE WEIGHT GOES UP." else
             "HIT THE GOAL ON ALL SETS AND THE WEIGHT GOES UP +${Kg.fmt(Progression.increment(ex))} KG."
-        Font.wrap(help, fb.w - 12).forEachIndexed { i, l -> Font.draw(fb, l, 6, 84 + i * 7, Pal.SHADE) }
-        Scene.footer(fb, "${Font.LEFT}${Font.RIGHT} CHANGE  OK SAVE")
+        Font.wrap(help, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 104 + i * 8, Pal.HINT) }
     }
 
     override fun tapRow(i: Int) { sel = i }
@@ -620,9 +556,10 @@ class StatsScreen(app: App) : Screen(app) {
     override fun tapRow(i: Int) { sel = i }
 
     override fun render(fb: Fb) {
-        fb.clear(Pal.NAVY)
-        Scene.header(fb, "${Font.LEFT} ${tabs[tab]} ${Font.RIGHT}")
-        hit(0, 0, 60, 10, Key.LEFT); hit(60, 0, 60, 10, Key.RIGHT)
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, tabs[tab], 8, 10, Pal.GOLD)
+        for (i in tabs.indices) fb.fill(fb.w - 8 - (tabs.size - i) * 6, 11, 4, 3, if (i == tab) Pal.GOLD else Pal.NAVY_LIGHT)
+        hit(0, 0, 60, 22, Key.LEFT); hit(60, 0, 60, 22, Key.RIGHT)
         val st = app.stats()
         when (tab) {
             0 -> overview(fb, st)
@@ -632,55 +569,46 @@ class StatsScreen(app: App) : Screen(app) {
     }
 
     private fun overview(fb: Fb, st: Stats) {
-        fb.panel(4, 12, fb.w - 8, 60, Pal.NAVY_LIGHT)
-        Font.draw(fb, "LEVEL", 8, 16, Pal.SHADE)
-        Font.draw(fb, "${st.level}", 8, 23, Pal.GOLD, 2)
+        Font.draw(fb, "LEVEL", 8, 28, Pal.HINT)
+        Font.drawShadow(fb, "${st.level}", 8, 36, Pal.WHITE, 3)
         val lo = Stats.xpFor(st.level); val hi = Stats.xpFor(st.level + 1)
-        fb.bar(36, 24, 76, 5, (st.xp - lo).toFloat() / (hi - lo))
-        Font.draw(fb, "${st.xp - lo}/${hi - lo} XP", 36, 16, Pal.WHITE)
-        Font.draw(fb, "STREAK", 8, 38, Pal.SHADE); Font.draw(fb, "${st.streak} WEEKS", 50, 38, Pal.WHITE)
-        Font.draw(fb, "BEST", 8, 46, Pal.SHADE); Font.draw(fb, "${st.bestStreak} WEEKS", 50, 46, Pal.WHITE)
-        Font.draw(fb, "WORKOUTS", 8, 54, Pal.SHADE); Font.draw(fb, "${st.finished.size}", 50, 54, Pal.WHITE)
-        Font.draw(fb, "THIS WEEK", 8, 62, Pal.SHADE); Font.draw(fb, "${st.doneThisWeek}/${st.goal}", 50, 62, Pal.WHITE)
+        fb.bar(40, 44, fb.w - 48, 4, (st.xp - lo).toFloat() / (hi - lo))
+        Font.draw(fb, "${hi - st.xp} XP TO GO", 40, 36, Pal.SHADE)
 
-        Font.draw(fb, "LAST 12 WEEKS", 4, 78, Pal.GOLD)
+        Font.draw(fb, "WEEKLY STREAK", 8, 66, Pal.HINT)
+        Font.draw(fb, "${st.streak}", 8, 74, Pal.WHITE, 2)
+        Font.draw(fb, "BEST ${st.bestStreak}", 30, 79, Pal.SHADE)
+        Font.draw(fb, "WORKOUTS", 72, 66, Pal.HINT)
+        Font.draw(fb, "${st.finished.size}", 72, 74, Pal.WHITE, 2)
+
+        Font.draw(fb, "LAST 12 WEEKS", 8, 102, Pal.HINT)
         st.grid().forEachIndexed { i, (_, n) ->
-            val x = 4 + i * 9 + 1
-            val y = 86
-            val hit = n >= st.goal
-            if (hit) fb.fill(x, y, 7, 7, Pal.SOFT_GREEN)
-            else if (n > 0) { fb.fill(x, y, 7, 7, Pal.NAVY_LIGHT); fb.fill(x + 2, y + 2, 3, 3, Pal.SOFT_GREEN) }
+            val x = 8 + i * 9
+            val y = 111
+            if (n >= st.goal) fb.fill(x, y, 7, 7, Pal.SOFT_GREEN)
+            else if (n > 0) { fb.rect(x, y, 7, 7, Pal.SOFT_GREEN) }
             else fb.rect(x, y, 7, 7, Pal.NAVY_LIGHT)
         }
-        Font.draw(fb, "BODY", 4, 100, Pal.GOLD)
-        val names = listOf("ARMS (PUSH)" to Group.PUSH, "SHAPE (PULL)" to Group.PULL, "LEGS" to Group.LEGS)
-        val lvls = listOf("WEAK", "NORMAL", "STRONG")
-        names.forEachIndexed { i, (n, g) ->
-            val l = st.body[g] ?: 1
-            Font.draw(fb, n, 4, 108 + i * 8, Pal.SHADE)
-            Font.draw(fb, lvls[l], 70, 108 + i * 8, if (l == 2) Pal.GOLD else if (l == 0) Pal.PINK else Pal.WHITE)
-        }
-        Scene.footer(fb, "${Font.LEFT}${Font.RIGHT} TABS  BACK HOME")
+        if (app.showHints) Scene.hint(fb, "${Font.LEFT}${Font.RIGHT} EXERCISES, TROPHIES")
     }
 
     private fun exercisesTab(fb: Fb, st: Stats) {
         val list = exercises()
         if (list.isEmpty()) { Font.center(fb, "NO SETS YET", 60, Pal.SHADE); return }
         sel = sel.coerceIn(0, list.size - 1)
-        Scene.list(fb, list.map { it.name.uppercase() }, sel, 3, 12, fb.w - 7, 9, hits = app.hits)
+        Scene.list(fb, list.map { it.name.uppercase() }, sel, 4, 24, fb.w - 9, 5, rowH = 12, hits = app.hits)
         val ex = list[sel]
         val sets = db.sets.filter { it.exId == ex.id }
         val lastW = sets.last().workoutId
         val last = sets.filter { it.workoutId == lastW }.maxByOrNull { it.weight }!!
         val best = sets.maxWith(compareBy<SetLog> { it.weight }.thenBy { it.reps })
-        val y = 86
-        fb.panel(3, y, fb.w - 6, 56, Pal.NAVY_LIGHT)
-        Font.draw(fb, "LAST", 7, y + 3, Pal.SHADE); Font.draw(fb, fmtSet(last), 30, y + 3, Pal.WHITE)
-        Font.draw(fb, "BEST", 7, y + 11, Pal.SHADE); Font.draw(fb, fmtSet(best), 30, y + 11, Pal.GOLD)
+        val y = 90
+        Font.draw(fb, "LAST", 8, y, Pal.HINT); Font.draw(fb, fmtSet(last), 32, y, Pal.WHITE)
+        Font.draw(fb, "BEST", 8, y + 9, Pal.HINT); Font.draw(fb, fmtSet(best), 32, y + 9, Pal.GOLD)
         // Sparkline of top weight over 3 months.
         val pts = st.topWeights(ex.id)
-        val gx = 7; val gy = y + 20; val gw = fb.w - 14; val gh = 30
-        fb.fill(gx, gy, gw, gh, Pal.NAVY)
+        val gx = 8; val gy = y + 22; val gw = fb.w - 16; val gh = 36
+        fb.hline(gx, gy + gh, gw, Pal.NAVY_LIGHT)
         if (pts.size >= 2) {
             val minW = pts.minOf { it.second }; val maxW = pts.maxOf { it.second }
             val t0 = pts.first().first; val t1 = pts.last().first
@@ -696,8 +624,7 @@ class StatsScreen(app: App) : Screen(app) {
                 val yy = gy + gh - 2 - if (maxW == minW) (gh - 3) / 2 else ((w - minW).toFloat() / (maxW - minW) * (gh - 4)).toInt()
                 fb.set(x, yy, Pal.GOLD)
             }
-        } else Font.center(fb, "MORE DATA SOON", gy + 12, Pal.NAVY_LIGHT)
-        Scene.footer(fb, "${Font.UP}${Font.DOWN} SELECT  ${Font.LEFT}${Font.RIGHT} TABS")
+        } else Font.center(fb, "MORE DATA SOON", gy + 14, Pal.HINT)
     }
 
     private fun fmtSet(s: SetLog) = if (s.weight == 0) "${s.reps} REPS" else "${Kg.fmt(s.weight)} KG x ${s.reps}"
@@ -720,34 +647,28 @@ class StatsScreen(app: App) : Screen(app) {
         val all = Trophies.all
         sel = sel.coerceIn(0, all.size - 1)
         val got = db.trophies
-        Font.draw(fb, "${got.size} OF ${all.size} UNLOCKED", 4, 12, Pal.SHADE)
-        // Grid of cups, 6 per row.
+        Font.draw(fb, "${got.size}/${all.size}", 8, 19, Pal.HINT)
         all.forEachIndexed { i, t ->
-            val x = 5 + (i % 6) * 19
-            val y = 21 + (i / 6) * 17
+            val x = 12 + (i % 6) * 17
+            val y = 30 + (i / 6) * 16
             val unlocked = t.id in got
-            if (i == sel) fb.rect(x - 2, y - 2, 17, 15, Pal.WHITE)
-            fb.panel(x, y, 13, 11, Pal.NAVY_LIGHT)
-            Scene.cup(fb, x + 2, y + 1, if (unlocked) t.tier.color else Pal.NAVY)
-            if (!unlocked && t.secret) Font.draw(fb, "?", x + 5, y + 3, Pal.SHADE)
-            app.hits += Hit(x - 2, y - 2, 17, 15, null, i)
+            if (i == sel) fb.rect(x - 3, y - 3, 15, 15, Pal.WHITE)
+            Scene.cup(fb, x, y, if (unlocked) t.tier.color else Pal.NAVY_LIGHT)
+            app.hits += Hit(x - 3, y - 3, 15, 15, null, i)
         }
         val t = all[sel]
         val unlocked = t.id in got
-        val y = 76
-        fb.panel(3, y, fb.w - 6, 64, Pal.NAVY_LIGHT)
         val hidden = t.secret && !unlocked
-        Font.draw(fb, if (hidden) "SECRET TROPHY" else t.name.uppercase(), 7, y + 4, if (unlocked) t.tier.color else Pal.WHITE)
-        Font.draw(fb, t.tier.label, 7, y + 12, t.tier.color)
-        if (unlocked) Font.draw(fb, "UNLOCKED", fb.w - 7 - Font.width("UNLOCKED"), y + 12, Pal.SOFT_GREEN)
+        val y = 88
+        Font.drawShadow(fb, if (hidden) "SECRET" else t.name.uppercase(), 8, y, if (unlocked) t.tier.color else Pal.WHITE)
+        Font.draw(fb, t.tier.label, 8, y + 9, if (unlocked) t.tier.color else Pal.HINT)
         val how = if (hidden) "KEEP TRAINING AND FIND OUT." else t.how.uppercase()
-        Font.wrap("HOW: $how", fb.w - 14).take(3).forEachIndexed { i, l -> Font.draw(fb, l, 7, y + 22 + i * 7, Pal.SHADE) }
-        if (!hidden) {
+        Font.wrap(how, fb.w - 16).take(3).forEachIndexed { i, l -> Font.draw(fb, l, 8, y + 22 + i * 8, Pal.SHADE) }
+        if (!hidden && !unlocked) {
             val (c, g) = t.progress(st)
-            fb.bar(7, y + 46, fb.w - 14, 5, c.toFloat() / g, t.tier.color)
-            Font.draw(fb, "${fmtNum(minOf(c, g))} OF ${fmtNum(g)}", 7, y + 54, Pal.WHITE)
+            fb.bar(8, y + 50, fb.w - 40, 4, c.toFloat() / g, t.tier.color)
+            Font.draw(fb, "${fmtNum(minOf(c, g))}/${fmtNum(g)}", fb.w - 28, y + 49, Pal.HINT)
         }
-        Scene.footer(fb, "${Font.UP}${Font.DOWN} SELECT  ${Font.LEFT}${Font.RIGHT} TABS")
     }
 
     private fun fmtNum(n: Long) = if (n >= 10_000) "${n / 1000}K" else "$n"
