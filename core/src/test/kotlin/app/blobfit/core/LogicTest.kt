@@ -17,6 +17,15 @@ class LogicTest {
         assertEquals(3, T9.score("Leg press", "53"))
     }
 
+    @Test fun everyExerciseHasHowTo() {
+        val missing = Library.builtIn.filter { !HowTos.has(it.id) }.map { it.id }
+        assertTrue(missing.isEmpty(), missing.toString())
+        for (e in Library.builtIn) {
+            val lines = Font.wrap(HowTos.get(e).cues.joinToString(" ").uppercase(), 104)
+            assertTrue(lines.size <= 4, "${e.id}: $lines")
+        }
+    }
+
     @Test fun progressionAddsWeightWhenAllRepsHit() {
         val db = Db(MemoryStore(), ZONE)
         val ex = Library.get("bench")!!

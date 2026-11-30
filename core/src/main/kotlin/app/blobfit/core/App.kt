@@ -133,6 +133,10 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
         val s = session
         val item = s?.item
         buildList {
+            val ex = item?.let { db.exercise(it.exId) }
+            val howTo = ex?.let { e -> MenuEntry("HOW TO DO IT") { go(HowToScreen(this@App, listOf(e), 0, "BACK TO SET", onOk = { go(SetScreen(this@App)) }, back = { go(SetScreen(this@App)) })) } }
+            val newToYou = ex != null && db.sets.none { it.exId == ex.id }
+            if (howTo != null && newToYou) add(howTo)
             if (s != null && db.setsOf(s.workoutId).isNotEmpty()) add(MenuEntry("UNDO LAST SET") { undoSet(); go(SetScreen(this@App)) })
             if (item != null && s.queue.size > 1) add(MenuEntry("NEXT EXERCISE") { moveCur(1); go(SetScreen(this@App)) })
             if (item != null) {
@@ -143,6 +147,7 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
             if (item != null) {
                 add(MenuEntry("SWAP EXERCISE") { go(PickerScreen(this@App, PickMode.SWAP)) })
                 if (!item.open) add(MenuEntry("EXTRA SET") { item.planned++; saveSession(); go(SetScreen(this@App)) })
+                if (howTo != null && !newToYou) add(howTo)
                 add(MenuEntry("EXERCISE SETUP") { go(ExerciseSetupScreen(this@App, item.exId) { go(SetScreen(this@App)) }) })
             }
             add(MenuEntry("FINISH WORKOUT") { finishWorkout() })

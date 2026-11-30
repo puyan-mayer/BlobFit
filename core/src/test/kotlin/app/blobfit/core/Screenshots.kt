@@ -128,6 +128,9 @@ fun main(args: Array<String>) {
         shot(app, "picker-recent")
         press(app, clock, Key.RIGHT)
         shot(app, "picker-push")
+        press(app, clock, Key.POUND)
+        shot(app, "howto-bench")
+        press(app, clock, Key.BACK)
         press(app, clock, Key.D2, Key.D6)
         shot(app, "picker-t9")
         press(app, clock, Key.BACK, Key.BACK, Key.BACK)
@@ -179,6 +182,26 @@ fun main(args: Array<String>) {
         press(app, clock, Key.D9, Key.D9)
         clock.advance(1000)
         shot(app, "text-entry")
+    }
+
+    // ---- How-to previews for a few exercise types ----
+    run {
+        val clock = FakeClock(now)
+        val db = Db(MemoryStore(), ZONE)
+        seed(db, now - 86_400_000L, 1)
+        val app = App(db, NoPlatform(), clock)
+        for (id in listOf("lat_pulldown", "rdl", "treadmill", "leg_press")) {
+            app.go(HowToScreen(app, listOf(db.exercise(id)!!), 0, "PICK", onOk = {}, back = {}))
+            shot(app, "howto-$id")
+        }
+        // A new exercise in a workout: the set screen offers the how-to.
+        app.go(HomeScreen(app))
+        press(app, clock, Key.LEFT)
+        app.addExercise(db.exercise("goblet_squat")!!)
+        app.go(SetScreen(app))
+        shot(app, "set-new-exercise")
+        press(app, clock, Key.STAR)
+        shot(app, "menu-how-to")
     }
 
     // ---- Sleepy blob after a missed week ----

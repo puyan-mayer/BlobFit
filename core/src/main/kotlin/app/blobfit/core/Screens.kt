@@ -71,13 +71,15 @@ class MenuScreen(app: App, val title: String, val entries: () -> List<MenuEntry>
         Font.drawShadow(fb, title, 8, 10, Pal.GOLD)
         val e = entries()
         sel = sel.coerceIn(0, e.size - 1)
+        val rowH = if (e.size > 8) 12 else 14
         e.forEachIndexed { i, m ->
-            val y = 26 + i * 14
-            if (i == sel) fb.panel(4, y, fb.w - 8, 12, Pal.SOFT_GREEN)
+            val y = 24 + i * rowH
+            if (i == sel) fb.panel(4, y, fb.w - 8, rowH - 2, Pal.SOFT_GREEN)
             val c = if (i == sel) Pal.BLACK else Pal.WHITE
-            m.hotkey?.digit?.takeIf { it >= 0 }?.let { Font.draw(fb, "$it", 9, y + 4, if (i == sel) Pal.BLACK else Pal.GOLD) }
-            Font.draw(fb, m.label, 18, y + 4, c)
-            app.hits += Hit(4, y, fb.w - 8, 12, null, i)
+            val ty = y + (rowH - 2 - 5) / 2
+            m.hotkey?.digit?.takeIf { it >= 0 }?.let { Font.draw(fb, "$it", 9, ty, if (i == sel) Pal.BLACK else Pal.GOLD) }
+            Font.draw(fb, m.label, 18, ty, c)
+            app.hits += Hit(4, y, fb.w - 8, rowH - 2, null, i)
         }
     }
 }
@@ -272,7 +274,8 @@ class SetScreen(app: App) : Screen(app) {
         val unit = when { ex.pattern == Pattern.CARDIO -> "MIN"; ex.id == "plank" -> "SEC"; else -> "REPS" }
         stepper(fb, 30, 98, "KG", wText, field == 0, 0)
         stepper(fb, 90, 98, unit, rText, field == 1, 1)
-        if (item.done == 0 && app.progressed(item)) Font.center(fb, "${Font.UP} MORE THAN LAST TIME", 136, Pal.SOFT_GREEN)
+        if (item.done == 0 && db.sets.none { it.exId == ex.id }) Font.center(fb, "NEW? * HOW TO", 136, Pal.SOFT_GREEN)
+        else if (item.done == 0 && app.progressed(item)) Font.center(fb, "${Font.UP} MORE THAN LAST TIME", 136, Pal.SOFT_GREEN)
         hit(0, 20, fb.w, 64, Key.OK)
         if (app.showHints) Scene.hint(fb, "OK DONE   * MENU")
     }
@@ -406,6 +409,7 @@ class PickerScreen(
                 val ex = list.getOrNull(sel) ?: return
                 pick(ex)
             }
+            k == Key.POUND -> if (sel < list.size) app.go(HowToScreen(app, list, sel, "PICK", onOk = { pick(it) }, back = { app.go(this) }))
             k == Key.BACK -> if (keys.isNotEmpty()) { keys = keys.dropLast(1); sel = 0 } else close()
             else -> {}
         }
@@ -450,7 +454,7 @@ class PickerScreen(
         val names = list.map { it.name.uppercase() } + "+ NEW EXERCISE"
         val colors = list.map { if (it.custom) Pal.PINK else Pal.WHITE } + Pal.HINT
         Scene.list(fb, names, sel, 4, 24, fb.w - 9, 10, rowH = 12, hits = app.hits, colors = colors)
-        if (app.showHints) Scene.hint(fb, if (keys.isEmpty()) "${Font.LEFT}${Font.RIGHT} GROUP   2-9 SEARCH" else "BACK DELETE   * CLEAR")
+        if (app.showHints) Scene.hint(fb, if (keys.isEmpty()) "2-9 SEARCH   # HOW TO" else "* CLEAR   # HOW TO")
     }
 }
 
