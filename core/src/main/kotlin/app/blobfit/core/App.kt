@@ -81,7 +81,12 @@ class Toast(val text: String, val color: Int, val trophy: Boolean, var until: Lo
 /**
  * The whole app state machine. Pure Kotlin, so it runs and renders on the JVM for tests.
  */
-class App(val db: Db, val platform: Platform, private val clock: () -> Long = System::currentTimeMillis) {
+class App(
+    val db: Db,
+    val platform: Platform,
+    private val clock: () -> Long = System::currentTimeMillis,
+    systemLang: Lang = Lang.EN,
+) {
     var now: Long = clock()
         private set
     var screen: Screen = HomeScreen(this)
@@ -98,10 +103,11 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
     val showHints get() = db.launches <= HINT_LAUNCHES
 
     init {
+        L.lang = Lang.entries.firstOrNull { it.code == db.get("lang") } ?: systemLang
         db.launches = db.launches + 1
         restoreSession()
         screen = when {
-            !db.onboarded -> NameScreen(this, onboarding = true)
+            !db.onboarded -> LanguageScreen(this, onboarding = true)
             session != null -> if (session!!.restUntil > now) RestScreen(this) else SetScreen(this)
             else -> HomeScreen(this)
         }
@@ -129,41 +135,41 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
     }
 
     /** * on the set screen. */
-    fun workoutMenu(): Screen = MenuScreen(this, "WORKOUT", {
+    fun workoutMenu(): Screen = MenuScreen(this, L.workout, {
         val s = session
         val item = s?.item
         buildList {
             val ex = item?.let { db.exercise(it.exId) }
-            val howTo = ex?.let { e -> MenuEntry("HOW TO DO IT") { go(HowToScreen(this@App, listOf(e), 0, "BACK TO SET", onOk = { go(SetScreen(this@App)) }, back = { go(SetScreen(this@App)) })) } }
+            val howTo = ex?.let { e -> MenuEntry(L.howToDoIt) { go(HowToScreen(this@App, listOf(e), 0, L.backToSet, onOk = { go(SetScreen(this@App)) }, back = { go(SetScreen(this@App)) })) } }
             val newToYou = ex != null && db.sets.none { it.exId == ex.id }
             if (howTo != null && newToYou) add(howTo)
-            if (s != null && db.setsOf(s.workoutId).isNotEmpty()) add(MenuEntry("UNDO LAST SET") { undoSet(); go(SetScreen(this@App)) })
-            if (item != null && s.queue.size > 1) add(MenuEntry("NEXT EXERCISE") { moveCur(1); go(SetScreen(this@App)) })
+            if (s != null && db.setsOf(s.workoutId).isNotEmpty()) add(MenuEntry(L.undoLastSet) { undoSet(); go(SetScreen(this@App)) })
+            if (item != null && s.queue.size > 1) add(MenuEntry(L.nextExercise) { moveCur(1); go(SetScreen(this@App)) })
             if (item != null) {
-                add(MenuEntry("MACHINE BUSY", Key.D0) { machineBusy(); go(SetScreen(this@App)) })
-                add(MenuEntry(if (item.pair > 0) "UNLINK SUPERSET" else "SUPERSET WITH NEXT", Key.D7) { toggleSuperset(); go(SetScreen(this@App)) })
+                add(MenuEntry(L.machineBusy, Key.D0) { machineBusy(); go(SetScreen(this@App)) })
+                add(MenuEntry(if (item.pair > 0) L.unlinkSuperset else L.supersetWithNext, Key.D7) { toggleSuperset(); go(SetScreen(this@App)) })
             }
-            add(MenuEntry("ADD EXERCISE", Key.D5) { go(PickerScreen(this@App, PickMode.ADD)) })
+            add(MenuEntry(L.addExercise, Key.D5) { go(PickerScreen(this@App, PickMode.ADD)) })
             if (item != null) {
-                add(MenuEntry("SWAP EXERCISE") { go(PickerScreen(this@App, PickMode.SWAP)) })
-                if (!item.open) add(MenuEntry("EXTRA SET") { item.planned++; saveSession(); go(SetScreen(this@App)) })
+                add(MenuEntry(L.swapExercise) { go(PickerScreen(this@App, PickMode.SWAP)) })
+                if (!item.open) add(MenuEntry(L.extraSet) { item.planned++; saveSession(); go(SetScreen(this@App)) })
                 if (howTo != null && !newToYou) add(howTo)
-                add(MenuEntry("EXERCISE SETUP") { go(ExerciseSetupScreen(this@App, item.exId) { go(SetScreen(this@App)) }) })
+                add(MenuEntry(L.exerciseSetup) { go(ExerciseSetupScreen(this@App, item.exId) { go(SetScreen(this@App)) }) })
             }
-            add(MenuEntry("FINISH WORKOUT") { finishWorkout() })
+            add(MenuEntry(L.finishWorkout) { finishWorkout() })
         }
     }, back = { go(SetScreen(this)) })
 
     /** * on the rest screen. Digits work there directly too. */
-    fun restMenu(): Screen = MenuScreen(this, "REST OPTIONS", {
+    fun restMenu(): Screen = MenuScreen(this, L.restOptions, {
         val item = session?.item
         listOf(
-            MenuEntry("MACHINE BUSY", Key.D0) { machineBusy(); go(RestScreen(this)) },
-            MenuEntry("ADD EXERCISE", Key.D5) { restShortcut(Key.D5) },
-            MenuEntry(if ((item?.pair ?: 0) > 0) "UNLINK SUPERSET" else "SUPERSET WITH NEXT", Key.D7) { toggleSuperset(); go(RestScreen(this)) },
-            MenuEntry("15 S LESS REST", Key.D4) { adjustRest(-15); go(RestScreen(this)) },
-            MenuEntry("15 S MORE REST", Key.D6) { adjustRest(15); go(RestScreen(this)) },
-            MenuEntry("FINISH WORKOUT") { finishWorkout() },
+            MenuEntry(L.machineBusy, Key.D0) { machineBusy(); go(RestScreen(this)) },
+            MenuEntry(L.addExercise, Key.D5) { restShortcut(Key.D5) },
+            MenuEntry(if ((item?.pair ?: 0) > 0) L.unlinkSuperset else L.supersetWithNext, Key.D7) { toggleSuperset(); go(RestScreen(this)) },
+            MenuEntry(L.lessRest, Key.D4) { adjustRest(-15); go(RestScreen(this)) },
+            MenuEntry(L.moreRest, Key.D6) { adjustRest(15); go(RestScreen(this)) },
+            MenuEntry(L.finishWorkout) { finishWorkout() },
         )
     }, back = { go(RestScreen(this)) })
 
@@ -178,6 +184,11 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
             else -> return false
         }
         return true
+    }
+
+    fun setLang(lang: Lang) {
+        L.lang = lang
+        db.put("lang", lang.code)
     }
 
     fun char(c: Char) { now = clock(); screen.char(c) }
@@ -312,17 +323,17 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
 
         reactUntil = now + REACT_MS
         reactText = when {
-            firstEver -> "HELLO!"
-            pr -> "PR!!"
-            item.finished -> "DONE!"
-            else -> REACTIONS[(db.sets.size) % REACTIONS.size]
+            firstEver -> L.hello
+            pr -> L.prBubble
+            item.finished -> L.doneBubble
+            else -> L.reactions[(db.sets.size) % L.reactions.size]
         }
         if (firstEver) { hatchAt = now; platform.fx(Fx.HATCH) }
         else platform.fx(if (pr) Fx.PR else Fx.SET)
-        if (pr && !firstEver) toast("NEW PR: ${Font.fit(ex.name.uppercase(), 60)} ${Kg.fmt(weight)}KG", Pal.GOLD)
+        if (pr && !firstEver) toast(L.newPr(Font.fit(ex.label().uppercase(), 56), Kg.fmt(weight)), Pal.GOLD)
 
         val after = stats()
-        if (after.level > levelBefore) { toast("LEVEL ${after.level}!", Pal.GOLD); platform.fx(Fx.LEVEL_UP) }
+        if (after.level > levelBefore) { toast(L.level(after.level), Pal.GOLD); platform.fx(Fx.LEVEL_UP) }
         checkTrophies(after)
 
         // Superset: jump to the partner without rest.
@@ -403,13 +414,13 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
     fun machineBusy() {
         val s = session ?: return
         val item = s.item ?: return
-        if (s.queue.size < 2) { toast("NOTHING TO SWAP WITH", Pal.PINK); return }
+        if (s.queue.size < 2) { toast(L.nothingToSwap, Pal.PINK); return }
         if (item.pair > 0) s.queue.forEach { if (it.pair == item.pair) it.pair = 0 }
         s.queue.removeAt(s.cur)
         s.queue.add(item)
         if (s.cur >= s.queue.size - 1) s.cur = 0
         if (s.queue[s.cur].finished) nextUnfinished(s.cur).takeIf { it >= 0 }?.let { s.cur = it }
-        toast("MOVED TO END", Pal.SOFT_GREEN)
+        toast(L.movedToEnd, Pal.SOFT_GREEN)
         saveSession()
     }
 
@@ -419,11 +430,11 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
         val item = s.item ?: return
         if (item.pair > 0) {
             s.queue.forEach { if (it.pair == item.pair) it.pair = 0 }
-            toast("SUPERSET OFF", Pal.SOFT_GREEN)
+            toast(L.supersetOff, Pal.SOFT_GREEN)
         } else {
             val nextIdx = (s.cur + 1 until s.queue.size).firstOrNull { !s.queue[it].finished }
                 ?: (0 until s.cur).firstOrNull { !s.queue[it].finished }
-            if (nextIdx == null) { toast("ADD AN EXERCISE FIRST", Pal.PINK); return }
+            if (nextIdx == null) { toast(L.addFirst, Pal.PINK); return }
             val partner = s.queue[nextIdx]
             if (partner.pair > 0) s.queue.forEach { if (it.pair == partner.pair) it.pair = 0 }
             // Keep partners next to each other.
@@ -435,7 +446,7 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
             s.supersets++
             db.putInt("maxSupersets", maxOf(db.int("maxSupersets", 0), s.supersets))
             checkTrophies(stats())
-            toast("SUPERSET: ${Font.fit(db.exercise(partner.exId)?.name?.uppercase() ?: "", 70)}", Pal.SOFT_GREEN)
+            toast(L.supersetWith(Font.fit(db.exercise(partner.exId)?.label()?.uppercase() ?: "", 60)), Pal.SOFT_GREEN)
         }
         saveSession()
     }
@@ -478,7 +489,7 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
         s.drafts[last.exId] = last.weight to last.reps
         s.restUntil = 0
         platform.restAlarm(null)
-        toast("UNDONE", Pal.SOFT_GREEN)
+        toast(L.undone, Pal.SOFT_GREEN)
         saveSession()
         return true
     }
@@ -516,15 +527,15 @@ class App(val db: Db, val platform: Platform, private val clock: () -> Long = Sy
     fun checkTrophies(st: Stats) {
         for (t in Trophies.newlyEarned(db, st)) {
             db.unlockTrophy(t.id, now)
-            toast("${t.tier.label}: ${t.name.uppercase()}", t.tier.color, trophy = true)
+            toast("${L.tier(t.tier)}: ${t.title().uppercase()}", t.tier.color, trophy = true)
             platform.fx(Fx.TROPHY)
         }
     }
 
     fun importBackup(text: String) {
         runCatching { db.importJson(text) }
-            .onSuccess { session = null; toast("BACKUP RESTORED", Pal.SOFT_GREEN); go(HomeScreen(this)) }
-            .onFailure { toast("NOT A BLOBFIT BACKUP", Pal.PINK) }
+            .onSuccess { session = null; toast(L.backupRestored, Pal.SOFT_GREEN); go(HomeScreen(this)) }
+            .onFailure { toast(L.notBackup, Pal.PINK) }
     }
 
     /** True when the app needs frequent redraws (animations or a running timer). */

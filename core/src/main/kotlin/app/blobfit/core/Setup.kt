@@ -58,9 +58,9 @@ class TextEntryScreen(
         val pending = now - lastTime < MULTI_TAP_MS && lastKey >= 0
         if (pending) fb.hline(x - 4, 47, 3, Pal.GOLD) else if ((now / 400) % 2 == 0L) fb.vline(x, 39, 7, Pal.GOLD)
         hint?.let { Font.wrap(it, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 60 + i * 8, Pal.HINT) } }
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, "SAVE", 22, 124, Pal.WHITE)
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.save, 22, 124, Pal.WHITE)
         hit(0, 118, fb.w, 16, Key.OK)
-        if (app.showHints) Scene.hint(fb, "BACK DELETE   0 SPACE")
+        if (app.showHints) Scene.hint(fb, L.textHint)
     }
 
     companion object { const val MULTI_TAP_MS = 900L }
@@ -75,12 +75,42 @@ object Names {
     fun random(seed: Long) = list[(seed % list.size).toInt().let { if (it < 0) -it else it }]
 }
 
+class LanguageScreen(app: App, val onboarding: Boolean) : Screen(app) {
+    private var sel = L.lang.ordinal
+
+    override fun key(k: Key) {
+        when (k) {
+            Key.UP, Key.LEFT -> { sel = (sel - 1).mod(Lang.entries.size); app.setLang(Lang.entries[sel]) }
+            Key.DOWN, Key.RIGHT -> { sel = (sel + 1).mod(Lang.entries.size); app.setLang(Lang.entries[sel]) }
+            Key.OK -> { app.setLang(Lang.entries[sel]); app.go(if (onboarding) NameScreen(app, true) else SettingsScreen(app)) }
+            Key.BACK -> if (!onboarding) app.go(SettingsScreen(app))
+            else -> {}
+        }
+    }
+
+    override fun tapRow(i: Int) { if (i == sel) key(Key.OK) else { sel = i; app.setLang(Lang.entries[i]) } }
+
+    override fun render(fb: Fb) {
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, if (onboarding) "LANGUAGE / SPRACHE" else L.language, 8, 10, Pal.GOLD)
+        Lang.entries.forEachIndexed { i, l ->
+            val y = 34 + i * 18
+            if (i == sel) fb.panel(4, y, fb.w - 8, 14, Pal.SOFT_GREEN)
+            Font.draw(fb, l.label, 10, y + 5, if (i == sel) Pal.BLACK else Pal.WHITE)
+            app.hits += Hit(4, y, fb.w - 8, 14, null, i)
+        }
+        Scene.ground(fb, 120, now, lanternX = 200)
+        Font.draw(fb, "OK", 8, 136, Pal.GOLD); Font.draw(fb, L.next, 22, 136, Pal.WHITE)
+        hit(0, 130, fb.w, 14, Key.OK)
+    }
+}
+
 class NameScreen(app: App, val onboarding: Boolean) : Screen(app) {
     private val entry = TextEntryScreen(
-        app, if (onboarding) "NAME YOUR BLOB" else "BLOB NAME",
+        app, if (onboarding) L.nameYourBlob else L.blobName,
         if (onboarding) Names.random(app.now / 1000) else db.blobName,
         maxLen = 12,
-        hint = if (onboarding) "TYPE A NAME OR PRESS OK TO KEEP THIS ONE." else null,
+        hint = if (onboarding) L.nameHint else null,
         onDone = { name ->
             db.blobName = name.ifBlank { Names.random(app.now) }.replaceFirstChar { it.uppercase() }
             if (onboarding) app.go(GoalScreen(app, true)) else app.go(SettingsScreen(app))
@@ -108,14 +138,14 @@ class GoalScreen(app: App, val onboarding: Boolean) : Screen(app) {
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.drawShadow(fb, if (onboarding) "WEEKLY GOAL" else "WEEKLY GOAL", 8, 10, Pal.GOLD)
+        Font.drawShadow(fb, L.weeklyGoal, 8, 10, Pal.GOLD)
         if (onboarding) Font.draw(fb, "2/3", fb.w - 8 - Font.width("2/3"), 10, Pal.HINT)
         Font.centerShadow(fb, "$goal", 44, Pal.WHITE, 4)
         Scene.chevrons(fb, 60, 34, 74, Pal.GOLD)
-        Font.center(fb, "WORKOUTS A WEEK", 82, Pal.SHADE)
+        Font.center(fb, L.workoutsAWeek, 82, Pal.SHADE)
         hit(0, 20, fb.w, 34, Key.UP); hit(0, 56, fb.w, 34, Key.DOWN)
-        Font.wrap("NO DAILY STREAKS. REST DAYS COUNT.", fb.w - 16).forEachIndexed { i, l -> Font.center(fb, l, 100 + i * 8, Pal.HINT) }
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, "NEXT", 22, 124, Pal.WHITE)
+        Font.wrap(L.noDaily, fb.w - 16).forEachIndexed { i, l -> Font.center(fb, l, 100 + i * 8, Pal.HINT) }
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.next, 22, 124, Pal.WHITE)
         hit(0, 118, fb.w, 16, Key.OK)
     }
 }
@@ -141,29 +171,25 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
             db.nextRoutine = 0
         }
         if (onboarding) { db.onboarded = true; app.go(HomeScreen(app)) }
-        else { app.toast("ROUTINES LOADED", Pal.SOFT_GREEN); app.go(SettingsScreen(app)) }
+        else { app.toast(L.routinesLoaded, Pal.SOFT_GREEN); app.go(SettingsScreen(app)) }
     }
 
     override fun tapRow(i: Int) { if (i == sel) choose() else sel = i }
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.drawShadow(fb, if (onboarding) "STARTER PLAN" else "LOAD TEMPLATE", 8, 10, Pal.GOLD)
+        Font.drawShadow(fb, if (onboarding) L.starterPlan else L.loadTemplate, 8, 10, Pal.GOLD)
         if (onboarding) Font.draw(fb, "3/3", fb.w - 8 - Font.width("3/3"), 10, Pal.HINT)
         opts.forEachIndexed { i, t ->
             val y = 30 + i * 18
             if (i == sel) fb.panel(4, y, fb.w - 8, 14, Pal.SOFT_GREEN)
-            Font.draw(fb, t.label, 10, y + 5, if (i == sel) Pal.BLACK else Pal.WHITE)
+            Font.draw(fb, L.template(t), 10, y + 5, if (i == sel) Pal.BLACK else Pal.WHITE)
             app.hits += Hit(4, y, fb.w - 8, 14, null, i)
         }
-        val desc = when (opts[sel]) {
-            Template.PPL -> "PUSH, PULL, LEGS IN ROTATION."
-            Template.FULL_BODY -> "THREE FULL BODY DAYS, A B C."
-            Template.FREE -> "NO ROUTINES. PICK AS YOU GO."
-        }
+        val desc = L.templateDesc(opts[sel])
         Font.wrap(desc, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 94 + i * 8, Pal.SHADE) }
-        if (!onboarding) Font.draw(fb, "REPLACES YOUR ROUTINES", 8, 110, Pal.PINK)
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, "START", 22, 124, Pal.WHITE)
+        if (!onboarding) Font.draw(fb, L.replacesRoutines, 8, 110, Pal.PINK)
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.start, 22, 124, Pal.WHITE)
     }
 }
 
@@ -176,15 +202,16 @@ class SettingsScreen(app: App) : Screen(app) {
     private var status: String? = null
 
     private val rows: List<Pair<String, String>> get() = listOf(
-        "BLOB NAME" to db.blobName.uppercase(),
-        "WEEKLY GOAL" to "${db.weeklyGoal}",
-        "ROUTINES" to "${db.routines.size}",
-        "LOAD TEMPLATE" to "",
-        "SOUND" to if (db.soundOn) "ON" else "OFF",
-        "KEY HINTS" to if (app.showHints) "ON" else "OFF",
-        "EXPORT DATA" to "",
-        "RESTORE BACKUP" to "",
-        "ABOUT" to "",
+        L.blobName to db.blobName.uppercase(),
+        L.weeklyGoal to "${db.weeklyGoal}",
+        L.routines to "${db.routines.size}",
+        L.loadTemplate to "",
+        L.language to if (L.de) "DE" else "EN",
+        L.sound to if (db.soundOn) L.on else L.off,
+        L.keyHints to if (app.showHints) L.on else L.off,
+        L.exportData to "",
+        L.restoreBackup to "",
+        L.about to "",
     )
 
     override fun key(k: Key) {
@@ -192,7 +219,7 @@ class SettingsScreen(app: App) : Screen(app) {
         when (k) {
             Key.UP -> sel = (sel - 1).mod(n)
             Key.DOWN -> sel = (sel + 1).mod(n)
-            Key.LEFT, Key.RIGHT -> if (sel == 1) db.weeklyGoal = db.weeklyGoal + if (k == Key.LEFT) -1 else 1 else if (sel == 4 || sel == 5) activate()
+            Key.LEFT, Key.RIGHT -> if (sel == 1) db.weeklyGoal = db.weeklyGoal + if (k == Key.LEFT) -1 else 1 else if (sel == 5 || sel == 6) activate() else if (sel == 4) app.setLang(if (L.de) Lang.EN else Lang.DE)
             Key.OK -> activate()
             Key.BACK, Key.STAR -> app.go(HomeScreen(app))
             else -> {}
@@ -205,11 +232,12 @@ class SettingsScreen(app: App) : Screen(app) {
             1 -> app.go(GoalScreen(app, false))
             2 -> app.go(RoutinesScreen(app))
             3 -> app.go(TemplateScreen(app, false))
-            4 -> db.soundOn = !db.soundOn
-            5 -> db.launches = if (app.showHints) App.HINT_LAUNCHES + 1 else 0
-            6 -> status = app.platform.export(db.exportJson(), db.exportCsv())
-            7 -> app.platform.requestImport()
-            8 -> app.go(AboutScreen(app))
+            4 -> app.go(LanguageScreen(app, false))
+            5 -> db.soundOn = !db.soundOn
+            6 -> db.launches = if (app.showHints) App.HINT_LAUNCHES + 1 else 0
+            7 -> status = app.platform.export(db.exportJson(), db.exportCsv())
+            8 -> app.platform.requestImport()
+            9 -> app.go(AboutScreen(app))
         }
     }
 
@@ -217,7 +245,7 @@ class SettingsScreen(app: App) : Screen(app) {
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.drawShadow(fb, "SETTINGS", 8, 10, Pal.GOLD)
+        Font.drawShadow(fb, L.settings, 8, 10, Pal.GOLD)
         rows.forEachIndexed { i, (l, v) ->
             val y = 24 + i * 13
             if (i == sel) fb.panel(4, y, fb.w - 8, 11, Pal.SOFT_GREEN)
@@ -239,7 +267,7 @@ class AboutScreen(app: App) : Screen(app) {
         Scene.ground(fb, 100, now)
         drawBlob(fb, 64, 100, 2, Pose(Arms.FLEX, face = Face.HAPPY))
         fb.fill(0, 102, fb.w, 58, Pal.NAVY)
-        Font.wrap("NO INTERNET. NO ACCOUNTS. YOUR DATA STAYS ON THIS PHONE.", fb.w - 16)
+        Font.wrap(L.aboutText, fb.w - 16)
             .forEachIndexed { i, l -> Font.center(fb, l, 114 + i * 8, Pal.HINT) }
     }
 
@@ -266,7 +294,7 @@ class RoutinesScreen(app: App) : Screen(app) {
 
     private fun open() {
         if (sel == db.routines.size) {
-            app.go(TextEntryScreen(app, "NEW ROUTINE", "", 14, onDone = { name ->
+            app.go(TextEntryScreen(app, L.newRoutineTitle, "", 14, onDone = { name ->
                 if (name.isNotBlank()) {
                     val r = Routine("r${db.newId()}", name.trim().replaceFirstChar { it.uppercase() }, emptyList())
                     db.setRoutines(db.routines + r)
@@ -280,11 +308,11 @@ class RoutinesScreen(app: App) : Screen(app) {
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.drawShadow(fb, "ROUTINES", 8, 10, Pal.GOLD)
-        val names = db.routines.map { it.name.uppercase() + "  " + it.items.size } + "+ NEW ROUTINE"
+        Font.drawShadow(fb, L.routines, 8, 10, Pal.GOLD)
+        val names = db.routines.map { L.routineName(it.id, it.name).uppercase() + "  " + it.items.size } + L.newRoutine
         val colors = db.routines.mapIndexed { i, _ -> if (i == db.nextRoutine.mod(maxOf(1, db.routines.size))) Pal.GOLD else Pal.WHITE } + Pal.HINT
         Scene.list(fb, names, sel, 4, 24, fb.w - 9, 10, rowH = 13, hits = app.hits, colors = colors)
-        if (app.showHints) Scene.hint(fb, "GOLD = NEXT UP")
+        if (app.showHints) Scene.hint(fb, L.goldNext)
     }
 }
 
@@ -320,16 +348,16 @@ class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
                 db.nextRoutine = 0
                 app.go(RoutinesScreen(app))
             } else confirmDelete = true
-            Key.STAR -> app.go(MenuScreen(app, routine.name.uppercase(), {
+            Key.STAR -> app.go(MenuScreen(app, L.routineName(routine.id, routine.name).uppercase(), {
                 val list = routine.items.toMutableList()
                 buildList {
-                    add(MenuEntry("ADD EXERCISE", Key.D5) { pickFor(-1) })
+                    add(MenuEntry(L.addExercise, Key.D5) { pickFor(-1) })
                     if (sel < list.size) {
-                        add(MenuEntry("REMOVE EXERCISE", Key.D0) { list.removeAt(sel); update(list); sel = sel.coerceAtMost(list.size); app.go(this@RoutineEditScreen) })
-                        if (sel > 0) add(MenuEntry("MOVE UP", Key.D2) { list.add(sel - 1, list.removeAt(sel)); sel--; update(list); app.go(this@RoutineEditScreen) })
-                        if (sel < list.size - 1) add(MenuEntry("MOVE DOWN", Key.D8) { list.add(sel + 1, list.removeAt(sel)); sel++; update(list); app.go(this@RoutineEditScreen) })
+                        add(MenuEntry(L.removeExercise, Key.D0) { list.removeAt(sel); update(list); sel = sel.coerceAtMost(list.size); app.go(this@RoutineEditScreen) })
+                        if (sel > 0) add(MenuEntry(L.moveUp, Key.D2) { list.add(sel - 1, list.removeAt(sel)); sel--; update(list); app.go(this@RoutineEditScreen) })
+                        if (sel < list.size - 1) add(MenuEntry(L.moveDown, Key.D8) { list.add(sel + 1, list.removeAt(sel)); sel++; update(list); app.go(this@RoutineEditScreen) })
                     }
-                    add(MenuEntry("DELETE ROUTINE") { confirmDelete = true; app.go(this@RoutineEditScreen) })
+                    add(MenuEntry(L.deleteRoutine) { confirmDelete = true; app.go(this@RoutineEditScreen) })
                 }
             }, back = { app.go(this) }))
             Key.BACK -> app.go(RoutinesScreen(app))
@@ -350,11 +378,11 @@ class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.drawShadow(fb, routine.name.uppercase(), 8, 10, Pal.GOLD)
-        val names = routine.items.map { "${it.sets}X  " + (db.exercise(it.exId)?.name?.uppercase() ?: "?") } + "+ ADD EXERCISE"
+        Font.drawShadow(fb, L.routineName(routine.id, routine.name).uppercase(), 8, 10, Pal.GOLD)
+        val names = routine.items.map { "${it.sets}X  " + (db.exercise(it.exId)?.label()?.uppercase() ?: "?") } + L.addExerciseRow
         val colors = routine.items.map { Pal.WHITE } + Pal.HINT
         Scene.list(fb, names, sel, 4, 24, fb.w - 9, 9, rowH = 13, hits = app.hits, colors = colors)
-        if (confirmDelete) Scene.hint(fb, "PRESS # TO DELETE", fb.h - 10)
-        else if (app.showHints) Scene.hint(fb, "OK SWAP  ${Font.LEFT}${Font.RIGHT} SETS  * MORE")
+        if (confirmDelete) Scene.hint(fb, L.pressToDelete, fb.h - 10)
+        else if (app.showHints) Scene.hint(fb, L.routineHint)
     }
 }

@@ -65,13 +65,18 @@ fun main(args: Array<String>) {
     val dir = File(args.firstOrNull() ?: "build/screens")
     dir.mkdirs()
     dir.listFiles()?.forEach { it.delete() }
+    renderAll(dir, Lang.DE, "de-")
+    renderAll(dir, Lang.EN, "")
+}
+
+fun renderAll(dir: File, lang: Lang, prefix: String) {
     val fb = Fb()
     val now = at(2026, 11, 30, 18, 0)
 
     fun shot(app: App, name: String, keepToast: Boolean = false) {
         if (!keepToast) app.clearToasts()
         app.tick(); app.render(fb)
-        savePng(fb, File(dir, "$name.png"))
+        savePng(fb, File(dir, "$prefix$name.png"))
     }
 
     fun press(app: App, clock: FakeClock, vararg keys: Key) { for (k in keys) { app.key(k); clock.advance(50) } }
@@ -79,7 +84,9 @@ fun main(args: Array<String>) {
     // ---- Onboarding and first run ----
     run {
         val clock = FakeClock(now)
-        val app = App(Db(MemoryStore(), ZONE), NoPlatform(), clock)
+        val app = App(Db(MemoryStore(), ZONE), NoPlatform(), clock, lang)
+        shot(app, "onboard-0-language")
+        press(app, clock, Key.OK)
         shot(app, "onboard-1-name")
         press(app, clock, Key.OK)
         shot(app, "onboard-2-goal")
@@ -102,7 +109,7 @@ fun main(args: Array<String>) {
         val clock = FakeClock(now)
         val db = Db(MemoryStore(), ZONE)
         seed(db, now - 86_400_000L, 7)
-        val app = App(db, NoPlatform(), clock)
+        val app = App(db, NoPlatform(), clock, lang)
         db.launches = 1
         clock.advance(8000)
         shot(app, "home")
@@ -171,7 +178,7 @@ fun main(args: Array<String>) {
         val clock = FakeClock(now)
         val db = Db(MemoryStore(), ZONE)
         seed(db, now - 86_400_000L, 2)
-        val app = App(db, NoPlatform(), clock)
+        val app = App(db, NoPlatform(), clock, lang)
         press(app, clock, Key.LEFT)
         press(app, clock, Key.UP)
         press(app, clock, Key.OK)
@@ -189,7 +196,7 @@ fun main(args: Array<String>) {
         val clock = FakeClock(now)
         val db = Db(MemoryStore(), ZONE)
         seed(db, now - 86_400_000L, 1)
-        val app = App(db, NoPlatform(), clock)
+        val app = App(db, NoPlatform(), clock, lang)
         for (id in listOf("lat_pulldown", "rdl", "treadmill", "leg_press")) {
             app.go(HowToScreen(app, listOf(db.exercise(id)!!), 0, "PICK", onOk = {}, back = {}))
             shot(app, "howto-$id")
@@ -209,11 +216,12 @@ fun main(args: Array<String>) {
         val clock = FakeClock(now)
         val db = Db(MemoryStore(), ZONE)
         seed(db, now - 8 * 86_400_000L, 3, perWeek = 1)
-        val app = App(db, NoPlatform(), clock)
+        val app = App(db, NoPlatform(), clock, lang)
         clock.advance(1000)
         shot(app, "home-sleepy")
     }
 
+    if (lang != Lang.EN) return
     // ---- Component and sprite sheets ----
     val sheet = Fb(120, 160)
     sheet.clear(Pal.NAVY)
@@ -278,7 +286,7 @@ fun main(args: Array<String>) {
     val font = Fb(120, 52)
     font.clear(Pal.NAVY)
     Font.draw(font, "ABCDEFGHIJKLMNOPQRSTU", 3, 3, Pal.WHITE)
-    Font.draw(font, "VWXYZ 0123456789", 3, 11, Pal.WHITE)
+    Font.draw(font, "VWXYZ ÄÖÜ 0123456789", 3, 11, Pal.WHITE)
     Font.draw(font, ".,:;!?-+=/*#()'\"%<>_&", 3, 19, Pal.WHITE)
     Font.draw(font, "${Font.UP}${Font.DOWN}${Font.LEFT}${Font.RIGHT} ${Font.HEART}${Font.STAR}${Font.DOT}", 3, 27, Pal.GOLD)
     Font.draw(font, "62.5", 3, 36, Pal.GOLD, 2)

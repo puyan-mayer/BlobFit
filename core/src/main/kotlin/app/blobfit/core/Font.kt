@@ -45,6 +45,9 @@ object Font {
         g('X', "#.#", "#.#", ".#.", "#.#", "#.#")
         g('Y', "#.#", "#.#", ".#.", ".#.", ".#.")
         g('Z', "###", "..#", ".#.", "#..", "###")
+        g('Ä', "#.#", ".#.", "#.#", "###", "#.#")
+        g('Ö', "#.#", ".#.", "#.#", "#.#", ".#.")
+        g('Ü', "#.#", "...", "#.#", "#.#", "###")
         g('0', "###", "#.#", "#.#", "#.#", "###")
         g('1', ".#.", "##.", ".#.", ".#.", "###")
         g('2', "##.", "..#", ".#.", "#..", "###")
@@ -88,14 +91,18 @@ object Font {
 
     private fun glyph(c: Char): Array<String> = glyphs[c.uppercaseChar()] ?: glyphs['?']!!
 
-    fun width(s: String, scale: Int = 1): Int {
+    private fun norm(s: String) = if (s.indexOf('ß') >= 0) s.replace("ß", "SS") else s
+
+    fun width(str: String, scale: Int = 1): Int {
+        val s = norm(str)
         if (s.isEmpty()) return 0
         var w = 0
         for (c in s) w += glyph(c)[0].length + 1
         return (w - 1) * scale
     }
 
-    fun draw(fb: Fb, s: String, x: Int, y: Int, c: Int, scale: Int = 1): Int {
+    fun draw(fb: Fb, str: String, x: Int, y: Int, c: Int, scale: Int = 1): Int {
+        val s = norm(str)
         var cx = x
         for (ch in s) {
             val g = glyph(ch)

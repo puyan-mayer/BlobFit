@@ -107,39 +107,39 @@ class HomeScreen(app: App) : Screen(app) {
         Scene.sky(fb, now)
         // Name, level and the week, quietly at the top.
         Font.drawShadow(fb, Font.fit(db.blobName.uppercase(), 80), 8, 10, Pal.GOLD)
-        val lv = "LV ${st.level}"
+        val lv = "${L.lv} ${st.level}"
         Font.draw(fb, lv, fb.w - 8 - Font.width(lv), 10, Pal.SHADE)
         for (i in 0 until st.goal) {
             val dx = 8 + i * 6
             if (i < st.doneThisWeek) fb.fill(dx, 19, 4, 4, Pal.SOFT_GREEN) else fb.rect(dx, 19, 4, 4, Pal.NAVY_LIGHT)
         }
         if (st.streak > 1) {
-            val s = "${st.streak} WEEKS"
+            val s = "${st.streak} ${L.weeks}"
             Font.draw(fb, s, fb.w - 8 - Font.width(s), 19, Pal.HINT)
         }
 
         val groundY = 108
         Scene.ground(fb, groundY, now)
         drawBlob(fb, 64, groundY, 2, idlePose(st.sleepy))
-        if (!app.hatched) Scene.bubble(fb, "TRAIN TO HATCH ME", 64, 50)
+        if (!app.hatched) Scene.bubble(fb, L.hatchMe, 64, 50)
         else if (st.sleepy) Scene.bubble(fb, "ZZZ", 72, 60)
         hit(0, 30, fb.w, 80, Key.OK)
 
         // One clear action.
         val label = when {
-            app.session != null -> "CONTINUE WORKOUT"
-            db.routines.isEmpty() -> "START FREE WORKOUT"
-            else -> "START " + db.routines[db.nextRoutine.mod(db.routines.size)].name.uppercase()
+            app.session != null -> L.continueWorkout
+            db.routines.isEmpty() -> L.startFree
+            else -> L.startRoutine(db.routines[db.nextRoutine.mod(db.routines.size)].let { L.routineName(it.id, it.name) }.uppercase())
         }
         Font.draw(fb, "OK", 8, 124, Pal.GOLD)
         Font.draw(fb, Font.fit(label, fb.w - 30), 22, 124, Pal.WHITE)
         hit(0, 118, fb.w, 16, Key.OK)
         if (app.session == null) {
-            val alt = if (db.routines.size > 1) "${Font.LEFT} FREE    SWITCH ${Font.RIGHT}" else "${Font.LEFT} FREE WORKOUT"
+            val alt = if (db.routines.size > 1) L.freeSwitch else L.freeOnly
             Font.center(fb, alt, 136, Pal.HINT)
             hit(0, 134, 60, 12, Key.LEFT); hit(60, 134, 60, 12, Key.RIGHT)
         }
-        if (app.showHints) Scene.hint(fb, "* SETTINGS    # STATS")
+        if (app.showHints) Scene.hint(fb, L.homeHint)
         hit(0, 148, 60, 12, Key.STAR); hit(60, 148, 60, 12, Key.POUND)
     }
 }
@@ -239,11 +239,11 @@ class SetScreen(app: App) : Screen(app) {
         val item = s.item
         Scene.sky(fb, now)
         if (item == null) {
-            Font.drawShadow(fb, "FREE WORKOUT", 8, 10, Pal.GOLD)
+            Font.drawShadow(fb, L.freeWorkout, 8, 10, Pal.GOLD)
             Scene.ground(fb, 100, now)
             drawBlob(fb, 64, 100, 2, idlePose())
             Font.draw(fb, "OK", 8, 124, Pal.GOLD)
-            Font.draw(fb, "PICK AN EXERCISE", 22, 124, Pal.WHITE)
+            Font.draw(fb, L.pickExercise, 22, 124, Pal.WHITE)
             hit(0, 118, fb.w, 16, Key.OK)
             return
         }
@@ -251,12 +251,12 @@ class SetScreen(app: App) : Screen(app) {
         val ex = db.exercise(item.exId)!!
 
         // Name and set, nothing else up top.
-        val lines = Font.wrap(ex.name.uppercase(), fb.w - 16).take(2)
+        val lines = Font.wrap(ex.label().uppercase(), fb.w - 16).take(2)
         lines.forEachIndexed { i, l -> Font.drawShadow(fb, l, 8, 8 + i * 7, Pal.GOLD) }
-        val setText = if (item.open) "SET ${item.done + 1}" else "SET ${item.done + 1} OF ${item.planned}"
+        val setText = if (item.open) L.set(item.done + 1) else L.setOf(item.done + 1, item.planned)
         val sy = 10 + lines.size * 7
         Font.draw(fb, setText, 8, sy, Pal.SHADE)
-        if (item.pair > 0) Font.draw(fb, "SUPERSET", fb.w - 8 - Font.width("SUPERSET"), sy, Pal.PINK)
+        if (item.pair > 0) Font.draw(fb, L.superset, fb.w - 8 - Font.width(L.superset), sy, Pal.PINK)
 
         // Blob doing the exercise.
         val groundY = 82
@@ -271,13 +271,13 @@ class SetScreen(app: App) : Screen(app) {
         fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
         val wText = if (field == 0 && typing.isNotEmpty()) typing else if (ex.bodyweight && w == 0) "BW" else Kg.fmt(w)
         val rText = if (field == 1 && typing.isNotEmpty()) typing else "$r"
-        val unit = when { ex.pattern == Pattern.CARDIO -> "MIN"; ex.id == "plank" -> "SEC"; else -> "REPS" }
+        val unit = when { ex.pattern == Pattern.CARDIO -> L.min; ex.id == "plank" -> L.sec; else -> L.reps }
         stepper(fb, 30, 98, "KG", wText, field == 0, 0)
         stepper(fb, 90, 98, unit, rText, field == 1, 1)
-        if (item.done == 0 && db.sets.none { it.exId == ex.id }) Font.center(fb, "NEW? * HOW TO", 136, Pal.SOFT_GREEN)
-        else if (item.done == 0 && app.progressed(item)) Font.center(fb, "${Font.UP} MORE THAN LAST TIME", 136, Pal.SOFT_GREEN)
+        if (item.done == 0 && db.sets.none { it.exId == ex.id }) Font.center(fb, L.newHowTo, 136, Pal.SOFT_GREEN)
+        else if (item.done == 0 && app.progressed(item)) Font.center(fb, L.moreThanLast, 136, Pal.SOFT_GREEN)
         hit(0, 20, fb.w, 64, Key.OK)
-        if (app.showHints) Scene.hint(fb, "OK DONE   * MENU")
+        if (app.showHints) Scene.hint(fb, L.setHint)
     }
 
     private fun stepper(fb: Fb, cx: Int, y: Int, label: String, value: String, sel: Boolean, idx: Int) {
@@ -321,7 +321,7 @@ class RestScreen(app: App) : Screen(app) {
         val s = app.session ?: return
         Scene.sky(fb, now)
         val left = ((s.restUntil - now + 999) / 1000).toInt().coerceAtLeast(0)
-        Font.draw(fb, "REST", 8, 10, Pal.SHADE)
+        Font.draw(fb, L.rest, 8, 10, Pal.SHADE)
         Font.centerShadow(fb, Scene.mmss(left), 24, Pal.WHITE, 3)
         fb.bar(30, 44, fb.w - 60, 3, if (s.restTotal > 0) left.toFloat() / s.restTotal else 0f, Pal.SOFT_GREEN)
 
@@ -335,16 +335,16 @@ class RestScreen(app: App) : Screen(app) {
         fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
         s.item?.let { item ->
             val ex = db.exercise(item.exId)
-            Font.draw(fb, "NEXT", 8, 104, Pal.HINT)
-            Font.draw(fb, Font.fit((ex?.name ?: "").uppercase(), fb.w - 16), 8, 112, Pal.WHITE)
+            Font.draw(fb, L.nextUp, 8, 104, Pal.HINT)
+            Font.draw(fb, Font.fit((ex?.label() ?: "").uppercase(), fb.w - 16), 8, 112, Pal.WHITE)
             val (w, r) = app.draft(item)
-            val txt = (if (w == 0) "$r REPS" else "${Kg.fmt(w)} KG x $r") + "   " +
-                (if (item.open) "SET ${item.done + 1}" else "SET ${item.done + 1}/${item.planned}")
+            val txt = (if (w == 0) L.repsOnly(r) else "${Kg.fmt(w)} KG x $r") + "   " +
+                (if (item.open) L.set(item.done + 1) else L.setShort(item.done + 1, item.planned))
             Font.draw(fb, txt, 8, 120, Pal.SHADE)
         }
         hit(0, 0, fb.w, 100, Key.OK)
         hit(0, 100, fb.w, 40, Key.STAR)
-        if (app.showHints) Scene.hint(fb, "OK SKIP   * OPTIONS")
+        if (app.showHints) Scene.hint(fb, L.restHint)
     }
 }
 
@@ -364,17 +364,17 @@ class PickerScreen(
     private var tab = 0
     private var keys = ""
     private var sel = 0
-    private val tabs = listOf("RECENT", "PUSH", "PULL", "LEGS", "CORE")
+    private val tabs get() = L.tabs
 
     private fun items(): List<Exercise> {
         val all = db.allExercises()
         if (keys.isNotEmpty()) {
-            return all.map { it to T9.score(it.name, keys) }.filter { it.second > 0 }
-                .sortedWith(compareByDescending<Pair<Exercise, Int>> { it.second }.thenBy { it.first.name }).map { it.first }
+            return all.map { it to maxOf(T9.score(it.name, keys), T9.score(it.label(), keys)) }.filter { it.second > 0 }
+                .sortedWith(compareByDescending<Pair<Exercise, Int>> { it.second }.thenBy { it.first.label() }).map { it.first }
         }
         if (tab == 0) return recent()
         val g = Group.entries[tab - 1]
-        return all.filter { it.group == g }
+        return all.filter { it.group == g }.sortedBy { it.label() }
     }
 
     private fun recent(): List<Exercise> {
@@ -409,7 +409,7 @@ class PickerScreen(
                 val ex = list.getOrNull(sel) ?: return
                 pick(ex)
             }
-            k == Key.POUND -> if (sel < list.size) app.go(HowToScreen(app, list, sel, "PICK", onOk = { pick(it) }, back = { app.go(this) }))
+            k == Key.POUND -> if (sel < list.size) app.go(HowToScreen(app, list, sel, L.pick, onOk = { pick(it) }, back = { app.go(this) }))
             k == Key.BACK -> if (keys.isNotEmpty()) { keys = keys.dropLast(1); sel = 0 } else close()
             else -> {}
         }
@@ -430,7 +430,7 @@ class PickerScreen(
 
     private fun newCustom() {
         val g = if (tab in 1..4) Group.entries[tab - 1] else Group.PUSH
-        app.go(TextEntryScreen(app, "NEW EXERCISE", "", onDone = { name ->
+        app.go(TextEntryScreen(app, L.newExerciseTitle, "", onDone = { name ->
             if (name.isBlank()) app.go(this) else pick(db.addCustom(name.trim().replaceFirstChar { it.uppercase() }, g))
         }, onCancel = { app.go(this) }))
     }
@@ -448,13 +448,13 @@ class PickerScreen(
             for (i in tabs.indices) fb.fill(fb.w - 8 - (tabs.size - i) * 6, 11, 4, 3, if (i == tab) Pal.GOLD else Pal.NAVY_LIGHT)
             hit(0, 0, 60, 22, Key.LEFT); hit(60, 0, 60, 22, Key.RIGHT)
         } else {
-            Font.draw(fb, "SEARCH", 8, 10, Pal.HINT)
-            Font.drawShadow(fb, keys, 40, 10, Pal.GOLD)
+            Font.draw(fb, L.search, 8, 10, Pal.HINT)
+            Font.drawShadow(fb, keys, 12 + Font.width(L.search), 10, Pal.GOLD)
         }
-        val names = list.map { it.name.uppercase() } + "+ NEW EXERCISE"
+        val names = list.map { it.label().uppercase() } + L.newExercise
         val colors = list.map { if (it.custom) Pal.PINK else Pal.WHITE } + Pal.HINT
         Scene.list(fb, names, sel, 4, 24, fb.w - 9, 10, rowH = 12, hits = app.hits, colors = colors)
-        if (app.showHints) Scene.hint(fb, if (keys.isEmpty()) "2-9 SEARCH   # HOW TO" else "* CLEAR   # HOW TO")
+        if (app.showHints) Scene.hint(fb, if (keys.isEmpty()) L.pickerHint else L.pickerSearchHint)
     }
 }
 
@@ -481,12 +481,12 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.wrap(ex.name.uppercase(), fb.w - 16).take(2).forEachIndexed { i, l -> Font.drawShadow(fb, l, 8, 10 + i * 7, Pal.GOLD) }
+        Font.wrap(ex.label().uppercase(), fb.w - 16).take(2).forEachIndexed { i, l -> Font.drawShadow(fb, l, 8, 10 + i * 7, Pal.GOLD) }
         val rows = listOf(
-            "GOAL REPS" to "${cfg.reps}",
-            "RANGE MIN" to if (cfg.repMin == 0) "OFF" else "${cfg.repMin}",
-            "RANGE MAX" to if (cfg.repMax == 0) "OFF" else "${cfg.repMax}",
-            "REST" to Scene.mmss(if (cfg.rest == 0) ex.rest else cfg.rest),
+            L.goalReps to "${cfg.reps}",
+            L.rangeMin to if (cfg.repMin == 0) L.off else "${cfg.repMin}",
+            L.rangeMax to if (cfg.repMax == 0) L.off else "${cfg.repMax}",
+            L.rest to Scene.mmss(if (cfg.rest == 0) ex.rest else cfg.rest),
         )
         rows.forEachIndexed { i, (l, v) ->
             val y = 30 + i * 16
@@ -497,8 +497,7 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
             Font.draw(fb, vv, fb.w - 9 - Font.width(vv), y + 4, if (i == sel) Pal.BLACK else Pal.SHADE)
             app.hits += Hit(4, y, fb.w - 8, 14, null, i)
         }
-        val help = if (cfg.hasRange) "REPS RISE FIRST. AT ${cfg.repMax} REPS ON ALL SETS THE WEIGHT GOES UP." else
-            "HIT THE GOAL ON ALL SETS AND THE WEIGHT GOES UP +${Kg.fmt(Progression.increment(ex))} KG."
+        val help = if (cfg.hasRange) L.rangeHelp(cfg.repMax) else L.goalHelp(Kg.fmt(Progression.increment(ex)))
         Font.wrap(help, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 104 + i * 8, Pal.HINT) }
     }
 
@@ -519,17 +518,17 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.centerShadow(fb, "WORKOUT", 10, Pal.GOLD, 2)
-        Font.centerShadow(fb, "DONE!", 23, Pal.GOLD, 2)
+        Font.centerShadow(fb, L.summary1, 10, Pal.GOLD, 2)
+        Font.centerShadow(fb, L.summary2, 23, Pal.GOLD, 2)
         Scene.ground(fb, 92, now)
         drawBlob(fb, 64, 92, 2, Pose(Arms.FLEX, face = Face.HAPPY, sweat = true, dy = -((now / 250) % 2).toInt()))
         fb.fill(0, 96, fb.w, 64, Pal.NAVY)
         Font.centerShadow(fb, "+${sum.xp} XP", 100, Pal.WHITE, 2)
-        val line = "${sum.sets} SET${if (sum.sets == 1) "" else "S"}  ${if (sum.volumeKg >= 1000) "%.1f T".format(sum.volumeKg / 1000.0) else "${sum.volumeKg} KG"}"
+        val line = "${L.sets(sum.sets)}  ${if (sum.volumeKg >= 1000) "%.1f T".format(sum.volumeKg / 1000.0) else "${sum.volumeKg} KG"}"
         Font.center(fb, line, 116, Pal.SHADE)
-        if (sum.prs > 0) Font.center(fb, "${sum.prs} NEW PR${if (sum.prs > 1) "S" else ""}!", 125, Pal.PINK)
-        if (sum.levelUp) Font.center(fb, "LEVEL ${sum.level}!", 134, Pal.GOLD)
-        Font.center(fb, "SEE YOU NEXT TIME", 150, Pal.NAVY_LIGHT)
+        if (sum.prs > 0) Font.center(fb, L.newPrs(sum.prs), 125, Pal.PINK)
+        if (sum.levelUp) Font.center(fb, L.level(sum.level), 134, Pal.GOLD)
+        Font.center(fb, L.seeYou, 150, Pal.NAVY_LIGHT)
     }
 
     companion object { const val DURATION = 2500L }
@@ -542,7 +541,7 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
 class StatsScreen(app: App) : Screen(app) {
     private var tab = 0
     private var sel = 0
-    private val tabs = listOf("STATS", "EXERCISES", "TROPHIES")
+    private val tabs get() = L.statTabs
 
     override fun key(k: Key) {
         when (k) {
@@ -555,7 +554,7 @@ class StatsScreen(app: App) : Screen(app) {
         }
     }
 
-    private fun exercises() = db.sets.map { it.exId }.distinct().mapNotNull { db.exercise(it) }.sortedBy { it.name }
+    private fun exercises() = db.sets.map { it.exId }.distinct().mapNotNull { db.exercise(it) }.sortedBy { it.label() }
     private fun count() = when (tab) { 1 -> exercises().size; 2 -> Trophies.all.size; else -> 0 }
     override fun tapRow(i: Int) { sel = i }
 
@@ -577,15 +576,15 @@ class StatsScreen(app: App) : Screen(app) {
         Font.drawShadow(fb, "${st.level}", 8, 36, Pal.WHITE, 3)
         val lo = Stats.xpFor(st.level); val hi = Stats.xpFor(st.level + 1)
         fb.bar(40, 44, fb.w - 48, 4, (st.xp - lo).toFloat() / (hi - lo))
-        Font.draw(fb, "${hi - st.xp} XP TO GO", 40, 36, Pal.SHADE)
+        Font.draw(fb, L.xpToGo(hi - st.xp), 40, 36, Pal.SHADE)
 
-        Font.draw(fb, "WEEKLY STREAK", 8, 66, Pal.HINT)
+        Font.draw(fb, L.weeklyStreak, 8, 66, Pal.HINT)
         Font.draw(fb, "${st.streak}", 8, 74, Pal.WHITE, 2)
-        Font.draw(fb, "BEST ${st.bestStreak}", 30, 79, Pal.SHADE)
-        Font.draw(fb, "WORKOUTS", 72, 66, Pal.HINT)
+        Font.draw(fb, L.best(st.bestStreak), 30, 79, Pal.SHADE)
+        Font.draw(fb, L.workouts, 72, 66, Pal.HINT)
         Font.draw(fb, "${st.finished.size}", 72, 74, Pal.WHITE, 2)
 
-        Font.draw(fb, "LAST 12 WEEKS", 8, 102, Pal.HINT)
+        Font.draw(fb, L.last12, 8, 102, Pal.HINT)
         st.grid().forEachIndexed { i, (_, n) ->
             val x = 8 + i * 9
             val y = 111
@@ -593,22 +592,22 @@ class StatsScreen(app: App) : Screen(app) {
             else if (n > 0) { fb.rect(x, y, 7, 7, Pal.SOFT_GREEN) }
             else fb.rect(x, y, 7, 7, Pal.NAVY_LIGHT)
         }
-        if (app.showHints) Scene.hint(fb, "${Font.LEFT}${Font.RIGHT} EXERCISES, TROPHIES")
+        if (app.showHints) Scene.hint(fb, L.statsHint)
     }
 
     private fun exercisesTab(fb: Fb, st: Stats) {
         val list = exercises()
-        if (list.isEmpty()) { Font.center(fb, "NO SETS YET", 60, Pal.SHADE); return }
+        if (list.isEmpty()) { Font.center(fb, L.noSets, 60, Pal.SHADE); return }
         sel = sel.coerceIn(0, list.size - 1)
-        Scene.list(fb, list.map { it.name.uppercase() }, sel, 4, 24, fb.w - 9, 5, rowH = 12, hits = app.hits)
+        Scene.list(fb, list.map { it.label().uppercase() }, sel, 4, 24, fb.w - 9, 5, rowH = 12, hits = app.hits)
         val ex = list[sel]
         val sets = db.sets.filter { it.exId == ex.id }
         val lastW = sets.last().workoutId
         val last = sets.filter { it.workoutId == lastW }.maxByOrNull { it.weight }!!
         val best = sets.maxWith(compareBy<SetLog> { it.weight }.thenBy { it.reps })
         val y = 90
-        Font.draw(fb, "LAST", 8, y, Pal.HINT); Font.draw(fb, fmtSet(last), 32, y, Pal.WHITE)
-        Font.draw(fb, "BEST", 8, y + 9, Pal.HINT); Font.draw(fb, fmtSet(best), 32, y + 9, Pal.GOLD)
+        Font.draw(fb, L.last, 8, y, Pal.HINT); Font.draw(fb, fmtSet(last), 48, y, Pal.WHITE)
+        Font.draw(fb, L.bestWord, 8, y + 9, Pal.HINT); Font.draw(fb, fmtSet(best), 48, y + 9, Pal.GOLD)
         // Sparkline of top weight over 3 months.
         val pts = st.topWeights(ex.id)
         val gx = 8; val gy = y + 22; val gw = fb.w - 16; val gh = 36
@@ -628,10 +627,10 @@ class StatsScreen(app: App) : Screen(app) {
                 val yy = gy + gh - 2 - if (maxW == minW) (gh - 3) / 2 else ((w - minW).toFloat() / (maxW - minW) * (gh - 4)).toInt()
                 fb.set(x, yy, Pal.GOLD)
             }
-        } else Font.center(fb, "MORE DATA SOON", gy + 14, Pal.HINT)
+        } else Font.center(fb, L.moreData, gy + 14, Pal.HINT)
     }
 
-    private fun fmtSet(s: SetLog) = if (s.weight == 0) "${s.reps} REPS" else "${Kg.fmt(s.weight)} KG x ${s.reps}"
+    private fun fmtSet(s: SetLog) = if (s.weight == 0) L.repsOnly(s.reps) else "${Kg.fmt(s.weight)} KG x ${s.reps}"
 
     private fun line(fb: Fb, x0: Int, y0: Int, x1: Int, y1: Int, c: Int) {
         var x = x0; var y = y0
@@ -664,9 +663,9 @@ class StatsScreen(app: App) : Screen(app) {
         val unlocked = t.id in got
         val hidden = t.secret && !unlocked
         val y = 88
-        Font.drawShadow(fb, if (hidden) "SECRET" else t.name.uppercase(), 8, y, if (unlocked) t.tier.color else Pal.WHITE)
-        Font.draw(fb, t.tier.label, 8, y + 9, if (unlocked) t.tier.color else Pal.HINT)
-        val how = if (hidden) "KEEP TRAINING AND FIND OUT." else t.how.uppercase()
+        Font.drawShadow(fb, if (hidden) L.secret else t.title().uppercase(), 8, y, if (unlocked) t.tier.color else Pal.WHITE)
+        Font.draw(fb, L.tier(t.tier), 8, y + 9, if (unlocked) t.tier.color else Pal.HINT)
+        val how = if (hidden) L.keepTraining else t.howText().uppercase()
         Font.wrap(how, fb.w - 16).take(3).forEachIndexed { i, l -> Font.draw(fb, l, 8, y + 22 + i * 8, Pal.SHADE) }
         if (!hidden && !unlocked) {
             val (c, g) = t.progress(st)

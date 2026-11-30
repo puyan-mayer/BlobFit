@@ -26,6 +26,20 @@ class LogicTest {
         }
     }
 
+    @Test fun germanTextsComplete() {
+        val missing = Library.builtIn.filter { !GermanExercises.has(it.id) }.map { it.id }
+        assertTrue(missing.isEmpty(), missing.toString())
+        assertTrue(Trophies.all.all { trophyHasGerman(it.id) })
+        L.lang = Lang.DE
+        try {
+            for (e in Library.builtIn) {
+                val lines = Font.wrap(HowTos.cueText(e).uppercase(), 104)
+                assertTrue(lines.size <= 4, "${e.id}: $lines")
+            }
+            assertEquals(3, T9.score(Library.get("bench")!!.label(), "22"))
+        } finally { L.lang = Lang.EN }
+    }
+
     @Test fun progressionAddsWeightWhenAllRepsHit() {
         val db = Db(MemoryStore(), ZONE)
         val ex = Library.get("bench")!!

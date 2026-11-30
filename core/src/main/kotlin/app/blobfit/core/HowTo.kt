@@ -109,10 +109,12 @@ object HowTos {
         when (ex.group) {
             Group.PUSH -> setOf(Muscle.CHEST); Group.PULL -> setOf(Muscle.BACK)
             Group.LEGS -> setOf(Muscle.QUADS); Group.CORE -> setOf(Muscle.ABS)
-        }, emptySet(), listOf("Your own exercise."),
+        }, emptySet(), listOf(if (L.de) "Deine eigene Übung." else "Your own exercise."),
     )
 
     fun has(id: String) = id in map
+
+    fun cueText(ex: Exercise): String = (if (L.de) GermanExercises.cue(ex.id) else null) ?: get(ex).cues.joinToString(" ")
 
     fun label(m: Muscle) = when (m) {
         Muscle.LOWER_BACK -> "LOWER BACK"; Muscle.HEART -> "HEART AND LUNGS"; else -> m.name
@@ -200,9 +202,9 @@ class HowToScreen(
         val ex = list[index]
         val how = HowTos.get(ex)
         Scene.sky(fb, now)
-        val lines = Font.wrap(ex.name.uppercase(), fb.w - 16).take(2)
+        val lines = Font.wrap(ex.label().uppercase(), fb.w - 16).take(2)
         lines.forEachIndexed { i, l -> Font.drawShadow(fb, l, 8, 8 + i * 7, Pal.GOLD) }
-        val sub = "${ex.group.label}  ${ex.equip.name}"
+        val sub = "${L.group(ex.group)}  ${L.equip(ex.equip)}"
         Font.draw(fb, sub, 8, 10 + lines.size * 7, Pal.HINT)
 
         val groundY = 86
@@ -213,11 +215,11 @@ class HowToScreen(
         BodyMap.draw(fb, 88, 25, front, how, 2)
 
         fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
-        val works = how.primary.joinToString(", ") { HowTos.label(it) }
-        val worksLines = Font.wrap("WORKS $works", fb.w - 16).take(2)
+        val works = how.primary.joinToString(", ") { L.muscle(it) }
+        val worksLines = Font.wrap("${L.works} $works", fb.w - 16).take(2)
         worksLines.forEachIndexed { i, l -> Font.draw(fb, l, 8, 93 + i * 7, Pal.GOLD) }
         val cueY = 93 + worksLines.size * 7 + 5
-        Font.wrap(how.cues.joinToString(" ").uppercase(), fb.w - 16).take(4)
+        Font.wrap(HowTos.cueText(ex).uppercase(), fb.w - 16).take(4)
             .forEachIndexed { i, l -> Font.draw(fb, l, 8, cueY + i * 8, Pal.WHITE) }
         Font.draw(fb, "OK", 8, 148, Pal.GOLD); Font.draw(fb, okLabel, 22, 148, Pal.WHITE)
         if (list.size > 1) Font.draw(fb, "${Font.UP}${Font.DOWN}", fb.w - 8 - Font.width("${Font.UP}${Font.DOWN}"), 148, Pal.HINT)

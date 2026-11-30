@@ -208,6 +208,7 @@ object T9 {
     private val map: Map<Char, Char> = buildMap {
         val keys = listOf("2" to "abc", "3" to "def", "4" to "ghi", "5" to "jkl", "6" to "mno", "7" to "pqrs", "8" to "tuv", "9" to "wxyz")
         for ((d, letters) in keys) for (c in letters) put(c, d[0])
+        put('ä', '2'); put('ö', '6'); put('ü', '8'); put('ß', '7')
     }
 
     fun digits(s: String): String = s.lowercase().mapNotNull { if (it.isDigit()) it else map[it] }.joinToString("")
