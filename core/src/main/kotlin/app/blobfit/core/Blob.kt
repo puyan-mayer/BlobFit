@@ -49,7 +49,7 @@ object Blob {
     }
 
     /** Extra room around the 32x32 body so big plates fit: PAD on the sides and on top. */
-    const val PAD = 8
+    const val PAD = 12
 
     private fun build(look: Look, p: Pose): Sprite {
         val (body, hands) = buildBody(look, p)
@@ -223,18 +223,20 @@ object Blob {
             Item.BAR -> {
                 val plates = barPlates[lv]
                 val shape = HashMap<Pair<Int, Int>, Int>()
-                // A very heavy bar droops past the hands.
-                fun droop(d: Int) = if (lv == 5) (d * d + 8) / 20 else 0
-                val reach = 3 + plates.size * 2 + 1
+                // A very heavy bar bends: it slopes down from the hands to the sleeves,
+                // and the whole plate stack hangs there, upright and centered on the bar.
+                val gap = if (lv == 5) 6 else 3
+                val drop = if (lv == 5) 3 else 0
+                val reach = gap + plates.size * 2 + 1
+                fun off(d: Int) = if (d >= gap) drop else d * drop / gap
                 for (x in l - reach..r + reach) {
                     val d = when { x < l -> l - x; x > r -> x - r; else -> 0 }
-                    shape[x to y + droop(d)] = Pal.SHADE
+                    shape[x to y + off(d)] = Pal.SHADE
                 }
                 plates.forEachIndexed { i, h ->
                     val c = plateColors[i]
-                    val dy = droop(4 + i * 2)
-                    for (d in listOf(3 + i * 2, 4 + i * 2)) {
-                        for (yy in y - h..y + h) { shape[(l - d) to (yy + dy)] = c; shape[(r + d) to (yy + dy)] = c }
+                    for (d in listOf(gap + i * 2, gap + 1 + i * 2)) {
+                        for (yy in y - h..y + h) { shape[(l - d) to (yy + drop)] = c; shape[(r + d) to (yy + drop)] = c }
                     }
                 }
                 stamp(s, shape)

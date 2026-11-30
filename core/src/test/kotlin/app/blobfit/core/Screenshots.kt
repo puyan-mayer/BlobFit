@@ -250,13 +250,13 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
     for (c in 0..2) eggs.blit(Blob.egg(c), c * 33, 2)
     savePng(eggs, File(dir, "sprite-egg.png"), 4)
 
-    val poses = Fb(2 * 100, 5 * 42)
+    val poses = Fb(2 * 116, 5 * 46)
     poses.clear(Pal.NAVY)
     Pattern.entries.forEachIndexed { i, p ->
         val eq = when (p) { Pattern.PRESS, Pattern.SQUAT, Pattern.HINGE -> Equip.BARBELL; Pattern.ROW, Pattern.PULL -> Equip.CABLE; Pattern.CARDIO -> Equip.MACHINE; Pattern.CORE -> Equip.BODYWEIGHT; else -> Equip.DUMBBELL }
         Blob.frames(p, eq).forEachIndexed { f, pose ->
             val spr = Blob.sprite(Look(), pose)
-            poses.blit(spr, (i % 2) * 100 + f * 48 + (48 - spr.w) / 2, (i / 2) * 42 + 41 - spr.h)
+            poses.blit(spr, (i % 2) * 116 + f * 56 + (56 - spr.w) / 2, (i / 2) * 46 + 45 - spr.h)
         }
     }
     savePng(poses, File(dir, "sprite-poses.png"), 4)
@@ -267,14 +267,14 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         Triple(Pattern.CURL, Equip.DUMBBELL, intArrayOf(0, 4, 10, 16, 26, 40)),
         Triple(Pattern.RAISE, Equip.KETTLEBELL, intArrayOf(0, 6, 12, 20, 28, 40)),
     )
-    val loads = Fb(6 * 50, rows.size * 50)
+    val loads = Fb(6 * 60, rows.size * 54)
     loads.clear(Pal.NAVY)
     rows.forEachIndexed { r, (pat, eq, kgs) ->
         kgs.forEachIndexed { c, kg ->
             val pose = Blob.frames(pat, eq, kg * 100)[0]
             val spr = Blob.sprite(Look(), pose)
-            loads.blit(spr, c * 50 + 1 + (48 - spr.w) / 2, r * 50 + 41 - spr.h)
-            Font.center(loads, "$kg KG", r * 50 + 43, Pal.GOLD, cx = c * 50 + 25)
+            loads.blit(spr, c * 60 + (60 - spr.w) / 2, r * 54 + 45 - spr.h)
+            Font.center(loads, "$kg KG", r * 54 + 47, Pal.GOLD, cx = c * 60 + 30)
         }
     }
     savePng(loads, File(dir, "sprite-loads.png"), 4)
