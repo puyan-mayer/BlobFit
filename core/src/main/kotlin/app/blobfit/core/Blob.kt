@@ -16,6 +16,8 @@ data class Pose(
     val dx: Int = 0,
     val face: Face = Face.NORMAL,
     val sweat: Boolean = false,
+    /** How heavy the held item looks: 0 empty bar up to 5 bending bar. */
+    val load: Int = 2,
 )
 
 /**
@@ -46,7 +48,19 @@ object Blob {
         }
     }
 
+    /** Extra room around the 32x32 body so big plates fit: PAD on the sides and on top. */
+    const val PAD = 8
+
     private fun build(look: Look, p: Pose): Sprite {
+        val (body, hands) = buildBody(look, p)
+        if (p.item == Item.NONE) return body
+        val out = Sprite(SIZE + 2 * PAD, SIZE + PAD)
+        for (y in 0 until SIZE) for (x in 0 until SIZE) out[x + PAD, y + PAD] = body[x, y]
+        drawItem(out, p.item, p.load, intArrayOf(hands[0] + PAD, hands[1] + PAD, hands[2] + PAD))
+        return out
+    }
+
+    private fun buildBody(look: Look, p: Pose): Pair<Sprite, IntArray> {
         val out = Sprite(SIZE, SIZE)
         val legH = intArrayOf(2, 4, 5)[look.legs]
         val ground = 31
@@ -104,16 +118,13 @@ object Blob {
         val hands = drawArms(arms, look.arms, p.arms, leftX, rightX, shoulderY, cx.toInt())
         composite(out, arms.outline())
 
-        // Held item.
-        drawItem(out, p.item, hands)
-
         if (p.sweat) {
             val sx = (cx + rx * 0.6f).toInt() + 2
             val sy = (cy - ry).toInt() + 1
             out[sx, sy] = Pal.WHITE; out[sx, sy + 1] = 0xFF8EC9F0.toInt(); out[sx - 1, sy + 2] = 0xFF8EC9F0.toInt()
             out[sx, sy + 2] = 0xFF8EC9F0.toInt(); out[sx + 1, sy + 2] = 0xFF8EC9F0.toInt(); out[sx, sy + 3] = 0xFF8EC9F0.toInt()
         }
-        return out
+        return out to hands
     }
 
     private fun composite(dst: Sprite, src: Sprite) {
@@ -200,29 +211,65 @@ object Blob {
         }
     }
 
-    private fun drawItem(s: Sprite, item: Item, hands: IntArray) {
+    /** Plate sizes (half height) from the inside out, per load level. */
+    private val barPlates = arrayOf(intArrayOf(), intArrayOf(2), intArrayOf(3), intArrayOf(4, 2), intArrayOf(5, 4, 2), intArrayOf(6, 5, 4, 2))
+    private val plateColors = intArrayOf(Pal.BROWN, Pal.DARK_GREEN, Pal.BROWN, Pal.GOLD)
+
+    private fun drawItem(s: Sprite, item: Item, load: Int, hands: IntArray) {
         val (l, r, y) = Triple(hands[0], hands[1], hands[2])
+        val lv = load.coerceIn(0, 5)
         when (item) {
             Item.NONE -> {}
             Item.BAR -> {
+                val plates = barPlates[lv]
                 val shape = HashMap<Pair<Int, Int>, Int>()
-                for (x in l - 4..r + 4) shape[x to y] = Pal.SHADE
-                for (yy in y - 3..y + 3) for (x in listOf(l - 5, l - 4, r + 4, r + 5)) shape[x to yy] = Pal.BROWN
+                // A very heavy bar droops past the hands.
+                fun droop(d: Int) = if (lv == 5) (d * d + 8) / 20 else 0
+                val reach = 3 + plates.size * 2 + 1
+                for (x in l - reach..r + reach) {
+                    val d = when { x < l -> l - x; x > r -> x - r; else -> 0 }
+                    shape[x to y + droop(d)] = Pal.SHADE
+                }
+                plates.forEachIndexed { i, h ->
+                    val c = plateColors[i]
+                    val dy = droop(4 + i * 2)
+                    for (d in listOf(3 + i * 2, 4 + i * 2)) {
+                        for (yy in y - h..y + h) { shape[(l - d) to (yy + dy)] = c; shape[(r + d) to (yy + dy)] = c }
+                    }
+                }
                 stamp(s, shape)
             }
             Item.DB -> for (hx in listOf(l, r)) {
                 val shape = HashMap<Pair<Int, Int>, Int>()
-                for (yy in y - 2..y + 2) for (x in listOf(hx - 3, hx - 2, hx + 2, hx + 3)) shape[x to yy] = Pal.BROWN
+                val h = intArrayOf(0, 1, 2, 2, 3, 4)[lv]
+                val thick = intArrayOf(1, 2, 2, 3, 3, 3)[lv]
                 for (x in hx - 1..hx + 1) shape[x to y] = Pal.SHADE
+                for (k in 0 until thick) for (yy in y - h..y + h) {
+                    shape[(hx - 2 - k) to yy] = Pal.BROWN; shape[(hx + 2 + k) to yy] = Pal.BROWN
+                }
                 stamp(s, shape)
             }
             Item.KB -> {
                 val mx = (l + r) / 2
-                s.fill(mx - 3, y + 1, 7, 6, Pal.BLACK)
-                s.fill(mx - 2, y + 2, 5, 4, Pal.BROWN)
+                val w = intArrayOf(3, 5, 7, 7, 9, 11)[lv]
+                val h = intArrayOf(3, 4, 6, 7, 8, 9)[lv]
+                s.fill(mx - w / 2 - 1, y + 1, w + 2, h, Pal.BLACK)
+                s.fill(mx - w / 2, y + 2, w, h - 2, Pal.BROWN)
                 s[mx - 1, y] = Pal.BLACK; s[mx + 1, y] = Pal.BLACK
             }
         }
+    }
+
+    /** Load level 0 to 5 for a weight in hundredths of a kg, scaled for the kind of item. */
+    fun loadFor(item: Item, weight: Int): Int {
+        val kg = weight / 100.0
+        val steps = when (item) {
+            Item.DB -> doubleArrayOf(6.0, 12.0, 20.0, 32.0)
+            Item.KB -> doubleArrayOf(8.0, 16.0, 24.0, 32.0)
+            else -> doubleArrayOf(20.0, 40.0, 60.0, 100.0)
+        }
+        if (kg <= 0.0) return 0
+        return 1 + steps.count { kg >= it }
     }
 
     /** Draws pixels with a 1px black outline around them. */
@@ -235,7 +282,21 @@ object Blob {
     }
 
     /** Animation frames for an exercise movement pattern. */
-    fun frames(pattern: Pattern, equip: Equip): List<Pose> {
+    fun frames(pattern: Pattern, equip: Equip, weight: Int = -1): List<Pose> {
+        val base = framesFor(pattern, equip)
+        // A pull-up bar never carries plates.
+        if (equip == Equip.BODYWEIGHT) return base.map { it.copy(load = 0) }
+        if (weight < 0) return base
+        return base.map { p ->
+            if (p.item == Item.NONE) p
+            else {
+                val lv = loadFor(p.item, weight)
+                p.copy(load = lv, sweat = p.sweat || (lv == 5 && p.face == Face.EFFORT))
+            }
+        }
+    }
+
+    private fun framesFor(pattern: Pattern, equip: Equip): List<Pose> {
         val held = when (equip) {
             Equip.BARBELL -> Item.BAR
             Equip.DUMBBELL -> Item.DB

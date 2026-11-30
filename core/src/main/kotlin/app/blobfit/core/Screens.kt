@@ -29,7 +29,10 @@ abstract class Screen(val app: App) {
             fb.blit(Blob.egg(if (since < 450) 1 else 2), x, y, scale)
             return
         }
-        fb.blit(Blob.sprite(look, pose), x, y + pose.dy * scale, scale)
+        val spr = Blob.sprite(look, pose)
+        val sx = cx - spr.w * scale / 2
+        val sy = groundY - spr.h * scale + scale
+        fb.blit(spr, sx, sy + pose.dy * scale, scale)
     }
 
     fun idlePose(sleepy: Boolean = false): Pose {
@@ -152,6 +155,10 @@ class SetScreen(app: App) : Screen(app) {
     private var field = 0 // 0 weight, 1 reps
     private var typing = ""
     private var w = 0
+
+    /** The weight the blob should be holding: what is being typed, else the stepper value. */
+    private fun liveWeight(): Int =
+        if (field == 0 && typing.isNotEmpty()) ((typing.toDoubleOrNull() ?: 0.0) * 100).toInt() else w
     private var r = 0
     private var shownEx: String? = null
     private var shownDone = -1
@@ -261,7 +268,7 @@ class SetScreen(app: App) : Screen(app) {
         // Blob doing the exercise.
         val groundY = 82
         Scene.ground(fb, groundY, now, lanternX = 104)
-        val frames = Blob.frames(ex.pattern, ex.equip)
+        val frames = Blob.frames(ex.pattern, ex.equip, liveWeight())
         val pose = if (app.reactUntil > now) Pose(Arms.FLEX, face = Face.HAPPY, sweat = true)
         else frames[((now / 700) % frames.size).toInt()]
         drawBlob(fb, 56, groundY, 2, pose)

@@ -123,6 +123,12 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "set-reps")
         press(app, clock, Key.LEFT, Key.UP)
         shot(app, "set-stepper")
+        press(app, clock, Key.D0)
+        shot(app, "set-weight-0")
+        press(app, clock, Key.BACK, Key.D1, Key.D2, Key.D0)
+        clock.advance(700)
+        shot(app, "set-weight-120")
+        press(app, clock, Key.BACK, Key.BACK, Key.BACK)
         press(app, clock, Key.OK)
         clock.advance(400)
         shot(app, "rest-reaction")
@@ -244,15 +250,34 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
     for (c in 0..2) eggs.blit(Blob.egg(c), c * 33, 2)
     savePng(eggs, File(dir, "sprite-egg.png"), 4)
 
-    val poses = Fb(130, 5 * 34)
+    val poses = Fb(2 * 100, 5 * 42)
     poses.clear(Pal.NAVY)
     Pattern.entries.forEachIndexed { i, p ->
         val eq = when (p) { Pattern.PRESS, Pattern.SQUAT, Pattern.HINGE -> Equip.BARBELL; Pattern.ROW, Pattern.PULL -> Equip.CABLE; Pattern.CARDIO -> Equip.MACHINE; Pattern.CORE -> Equip.BODYWEIGHT; else -> Equip.DUMBBELL }
         Blob.frames(p, eq).forEachIndexed { f, pose ->
-            poses.blit(Blob.sprite(Look(), pose), (i % 2) * 66 + f * 32, (i / 2) * 34 + 1)
+            val spr = Blob.sprite(Look(), pose)
+            poses.blit(spr, (i % 2) * 100 + f * 48 + (48 - spr.w) / 2, (i / 2) * 42 + 41 - spr.h)
         }
     }
     savePng(poses, File(dir, "sprite-poses.png"), 4)
+
+    // Load levels: barbell, dumbbell and kettlebell at growing weights.
+    val rows = listOf(
+        Triple(Pattern.PRESS, Equip.BARBELL, intArrayOf(0, 15, 30, 50, 80, 120)),
+        Triple(Pattern.CURL, Equip.DUMBBELL, intArrayOf(0, 4, 10, 16, 26, 40)),
+        Triple(Pattern.RAISE, Equip.KETTLEBELL, intArrayOf(0, 6, 12, 20, 28, 40)),
+    )
+    val loads = Fb(6 * 50, rows.size * 50)
+    loads.clear(Pal.NAVY)
+    rows.forEachIndexed { r, (pat, eq, kgs) ->
+        kgs.forEachIndexed { c, kg ->
+            val pose = Blob.frames(pat, eq, kg * 100)[0]
+            val spr = Blob.sprite(Look(), pose)
+            loads.blit(spr, c * 50 + 1 + (48 - spr.w) / 2, r * 50 + 41 - spr.h)
+            Font.center(loads, "$kg KG", r * 50 + 43, Pal.GOLD, cx = c * 50 + 25)
+        }
+    }
+    savePng(loads, File(dir, "sprite-loads.png"), 4)
 
     val badges = Fb(Equip.entries.size * 14 + 2, 12)
     badges.clear(Pal.NAVY)
