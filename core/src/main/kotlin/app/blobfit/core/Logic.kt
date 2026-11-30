@@ -127,12 +127,8 @@ class Stats(val db: Db, val now: Long) {
                 val groups = db.setsOf(wo.id).groupingBy { db.exercise(it.exId)?.group }.eachCount()
                 for (g in pts.keys) if ((groups[g] ?: 0) >= 2) gains[g] = (gains[g] ?: 0) + 1
             }
+            // Growth only goes up. A missed week makes the blob tired (see sleepy), never chubby or weaker.
             for (g in pts.keys) pts[g] = (pts[g]!! + minOf(3, gains[g] ?: 0)).coerceAtMost(MAX_POINTS)
-            if (w != thisWeek && ws.size < goal) {
-                for (g in pts.keys) if ((gains[g] ?: 0) == 0) {
-                    pts[g] = when (lvl(pts[g]!!)) { 2 -> 3; 1 -> 0; else -> 0 }
-                }
-            }
         }
         return pts.mapValues { lvl(it.value) }
     }

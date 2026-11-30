@@ -138,6 +138,10 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
     var soundOn: Boolean
         get() = kv["sound"] != "0"
         set(v) = setFlag("sound", v)
+    /** Hour the blob goes to sleep (wakes at 7). */
+    var bedtime: Int
+        get() = int("bedtime", 22).coerceIn(18, 26) % 24
+        set(v) = putInt("bedtime", v)
     var launches: Int
         get() = int("launches", 0)
         set(v) = putInt("launches", v)

@@ -136,7 +136,39 @@ object L {
     val seeYou get() = t("SEE YOU NEXT TIME", "BIS ZUM NÄCHSTEN MAL")
 
     // Stats
-    val statTabs get() = listOf(t("STATS", "STATISTIK"), t("EXERCISES", "ÜBUNGEN"), t("TROPHIES", "TROPHÄEN"))
+    val statTabs get() = listOf(t("STATS", "STATISTIK"), t("EXERCISES", "ÜBUNGEN"), t("TROPHIES", "TROPHÄEN"), "BLOBDEX")
+
+    // Growth
+    fun stage(s: Stage) = when (s) {
+        Stage.EGG -> t("EGG", "EI"); Stage.BABY -> "BABY"; Stage.KID -> t("KID", "KIND")
+        Stage.TEEN -> "TEEN"; Stage.ADULT -> t("ADULT", "ERWACHSEN")
+    }
+    fun form(f: Form) = when (f) {
+        Form.BALANCED -> t("BALANCED", "AUSGEGLICHEN"); Form.PUSH -> "PUSH"; Form.PULL -> "PULL"
+        Form.LEGS -> t("LEGS", "BEINE"); Form.CARDIO -> "CARDIO"; Form.GOLDEN -> t("GOLDEN", "GOLDEN")
+        Form.NIGHT_OWL -> t("NIGHT OWL", "NACHTEULE"); Form.EARLY_BIRD -> t("EARLY BIRD", "FRÜHAUFSTEHER")
+        Form.ELDER -> t("ELDER", "WEISER")
+    }
+    fun formHint(f: Form) = when (f) {
+        Form.GOLDEN -> t("TRAIN PUSH, PULL AND LEGS IN 20 WEEKS.", "PUSH, PULL UND BEINE IN 20 WOCHEN.")
+        Form.NIGHT_OWL -> t("25 WORKOUTS AFTER 20:00.", "25 TRAININGS NACH 20:00.")
+        Form.EARLY_BIRD -> t("25 WORKOUTS BEFORE 08:00.", "25 TRAININGS VOR 08:00.")
+        Form.ELDER -> t("HIT YOUR GOAL IN 52 WEEKS.", "52 WOCHEN MIT ERREICHTEM ZIEL.")
+        else -> t("TRAIN AND SEE.", "TRAINIER UND SIEH.")
+    }
+    fun wish(g: Group) = when (g) {
+        Group.LEGS -> t("LEGS TODAY?", "HEUTE BEINE?"); Group.PUSH -> t("SOME PUSH?", "BISSCHEN PUSH?")
+        Group.PULL -> t("PULL DAY?", "PULL-TAG?"); Group.CORE -> t("CORE?", "CORE?")
+    }
+    val restWish get() = t("GOAL MET. REST!", "ZIEL ERREICHT. PAUSE!")
+    val napBubble get() = t("NAP ${Font.HEART}", "NICKERCHEN ${Font.HEART}")
+    val dexNow get() = t("NOW", "JETZT")
+    val dexSecrets get() = t("SECRET FORMS", "GEHEIME FORMEN")
+    val aboutMore get() = t("${Font.DOWN} HOW I GROW", "${Font.DOWN} SO WACHSE ICH")
+    val growTitle get() = t("HOW I GROW", "SO WACHSE ICH")
+    val growRules get() = t(
+        "BABY AT THE FIRST SET. KID AT 4 WORKOUTS, TEEN AT 12, ADULT AT 30. MY FORM COMES FROM WHAT YOU TRAINED IN THE LAST 8 WEEKS. AS AN ADULT I CHANGE ONLY IF A NEW PATTERN HOLDS 4 WEEKS. I NEVER GET SICK OR SHRINK BACK.",
+        "BABY BEIM ERSTEN SATZ. KIND BEI 4 TRAININGS, TEEN BEI 12, ERWACHSEN BEI 30. MEINE FORM KOMMT VON DEINEM TRAINING DER LETZTEN 8 WOCHEN. ERWACHSEN ÄNDERE ICH MICH NUR, WENN EIN NEUES MUSTER 4 WOCHEN HÄLT. ICH WERDE NIE KRANK.")
     val levelWord get() = "LEVEL"
     fun xpToGo(n: Int) = t("$n XP TO GO", "NOCH $n XP")
     val weeklyStreak get() = t("WEEKLY STREAK", "WOCHENSERIE")

@@ -39,7 +39,8 @@ abstract class Screen(val app: App) {
         val t = now
         val blink = (t / 120) % 33 == 0L
         return when {
-            sleepy -> Pose(face = Face.SLEEP, dy = ((t / 900) % 2).toInt())
+            // Missed a week: tired, not chubby.
+            sleepy -> Pose(face = if (blink) Face.SLEEP else Face.SLEEPY, squash = ((t / 1200) % 2).toInt())
             app.reactUntil > t -> Pose(Arms.FLEX, face = Face.HAPPY, sweat = true, dy = -((t / 200) % 2).toInt())
             else -> Pose(face = if (blink) Face.BLINK else Face.NORMAL)
         }
@@ -92,6 +93,28 @@ class MenuScreen(app: App, val title: String, val entries: () -> List<MenuEntry>
 // =====================================================================
 
 class HomeScreen(app: App) : Screen(app) {
+    companion object {
+        /** At night the blob sleeps for a moment after opening, then wakes up. */
+        const val WAKE_MS = 1500L
+        /** The wish bubble shows for this long after opening. */
+        const val WISH_MS = 6000L
+    }
+
+    /** A soft twinkle on the body part trained in the last 48 hours. Placeholder until real sprites. */
+    private fun recoveryGlow(fb: Fb, groups: Set<Group>, groundY: Int) {
+        if (groups.isEmpty()) return
+        val phase = ((now / 350) % 4).toInt()
+        val spots = buildList {
+            if (Group.PUSH in groups) { add(30 to groundY - 30); add(97 to groundY - 30) }
+            if (Group.PULL in groups) { add(44 to groundY - 52); add(83 to groundY - 52) }
+            if (Group.LEGS in groups) { add(48 to groundY - 6); add(79 to groundY - 6) }
+        }
+        spots.forEachIndexed { i, (x, y) ->
+            if ((i + phase) % 4 == 0) { fb.fill(x, y - 2, 1, 5, Pal.GOLD); fb.fill(x - 2, y, 5, 1, Pal.GOLD); fb.set(x, y, Pal.WHITE) }
+            else if ((i + phase) % 4 == 1) fb.set(x, y, Pal.GOLD)
+        }
+    }
+
     override fun key(k: Key) {
         val active = app.session != null
         when (k) {
@@ -112,20 +135,41 @@ class HomeScreen(app: App) : Screen(app) {
         Font.drawShadow(fb, Font.fit(db.blobName.uppercase(), 80), 8, 10, Pal.GOLD)
         val lv = "${L.lv} ${st.level}"
         Font.draw(fb, lv, fb.w - 8 - Font.width(lv), 10, Pal.SHADE)
-        for (i in 0 until st.goal) {
-            val dx = 8 + i * 6
-            if (i < st.doneThisWeek) fb.fill(dx, 19, 4, 4, Pal.SOFT_GREEN) else fb.rect(dx, 19, 4, 4, Pal.NAVY_LIGHT)
-        }
-        if (st.streak > 1) {
-            val s = "${st.streak} ${L.weeks}"
-            Font.draw(fb, s, fb.w - 8 - Font.width(s), 19, Pal.HINT)
+        val evo = Evolution(db, now)
+        // Weekly goal as hearts, one per workout. Consistency stars on the right.
+        for (i in 0 until evo.heartSlots) Font.draw(fb, "${Font.HEART}", 8 + i * 7, 19, if (i < evo.hearts) Pal.PINK else Pal.NAVY_LIGHT)
+        if (app.hatched) for (i in 0 until 4) Font.draw(fb, "${Font.STAR}", fb.w - 8 - (4 - i) * 7 + 1, 19, if (i < evo.stars) Pal.GOLD else Pal.NAVY_LIGHT)
+        if (app.hatched) {
+            val f = evo.form
+            val tag = L.stage(evo.stage) + (if (f != null) " ${Font.DOT} " + L.form(f) else "")
+            Font.draw(fb, tag, 8, 28, if (f?.secret == true) Pal.GOLD else Pal.HINT)
         }
 
         val groundY = 108
         Scene.ground(fb, groundY, now)
-        drawBlob(fb, 64, groundY, 2, idlePose(st.sleepy))
-        if (!app.hatched) Scene.bubble(fb, L.hatchMe, 64, 50)
-        else if (st.sleepy) Scene.bubble(fb, "ZZZ", 72, 60)
+        val night = evo.asleepAt(now)
+        val sinceOpen = now - app.launchAt
+        val active = app.session != null
+        val pose = when {
+            !app.hatched || app.reactUntil > now -> idlePose(st.sleepy)
+            night && sinceOpen < WAKE_MS -> Pose(face = Face.SLEEP, dy = ((now / 900) % 2).toInt())
+            night -> Pose(face = Face.SLEEPY)
+            !active && evo.restDay && sinceOpen > WISH_MS -> Pose(face = Face.SLEEP, squash = ((now / 900) % 2).toInt())
+            else -> idlePose(st.sleepy)
+        }
+        drawBlob(fb, 64, groundY, 2, pose)
+        if (app.hatched) recoveryGlow(fb, evo.recovering, groundY)
+        val bubble = when {
+            !app.hatched -> L.hatchMe
+            night && sinceOpen < WAKE_MS -> "ZZZ"
+            night -> null
+            active -> null
+            sinceOpen < WISH_MS -> evo.wish?.let { L.wish(it) } ?: L.restWish
+            evo.restDay -> L.napBubble
+            st.sleepy -> "..."
+            else -> null
+        }
+        if (bubble != null) Scene.bubble(fb, bubble, 64, 50)
         hit(0, 30, fb.w, 80, Key.OK)
 
         // One clear action.
@@ -570,8 +614,8 @@ class StatsScreen(app: App) : Screen(app) {
 
     override fun key(k: Key) {
         when (k) {
-            Key.LEFT -> { tab = (tab - 1).mod(3); sel = 0 }
-            Key.RIGHT -> { tab = (tab + 1).mod(3); sel = 0 }
+            Key.LEFT -> { tab = (tab - 1).mod(tabs.size); sel = 0 }
+            Key.RIGHT -> { tab = (tab + 1).mod(tabs.size); sel = 0 }
             Key.UP -> sel = maxOf(0, sel - 1)
             Key.DOWN -> sel = minOf(count() - 1, sel + 1).coerceAtLeast(0)
             Key.BACK, Key.POUND, Key.OK -> app.go(HomeScreen(app))
@@ -580,7 +624,7 @@ class StatsScreen(app: App) : Screen(app) {
     }
 
     private fun exercises() = db.sets.map { it.exId }.distinct().mapNotNull { db.exercise(it) }.sortedBy { it.label() }
-    private fun count() = when (tab) { 1 -> exercises().size; 2 -> Trophies.all.size; else -> 0 }
+    private fun count() = when (tab) { 1 -> exercises().size; 2 -> Trophies.all.size; 3 -> Form.entries.count { it.secret }; else -> 0 }
     override fun tapRow(i: Int) { sel = i }
 
     override fun render(fb: Fb) {
@@ -592,7 +636,8 @@ class StatsScreen(app: App) : Screen(app) {
         when (tab) {
             0 -> overview(fb, st)
             1 -> exercisesTab(fb, st)
-            else -> trophiesTab(fb, st)
+            2 -> trophiesTab(fb, st)
+            else -> blobdexTab(fb)
         }
     }
 
@@ -697,6 +742,46 @@ class StatsScreen(app: App) : Screen(app) {
             fb.bar(8, y + 50, fb.w - 40, 4, c.toFloat() / g, t.tier.color)
             Font.draw(fb, "${fmtNum(minOf(c, g))}/${fmtNum(g)}", fb.w - 28, y + 49, Pal.HINT)
         }
+    }
+
+    /** Every stage and form reached, with dates. Secret forms show as silhouettes with a hint. */
+    private fun blobdexTab(fb: Fb) {
+        val evo = Evolution(db, now)
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yy").withZone(db.zone)
+        val rows = evo.dex.reversed().take(5)
+        if (rows.isEmpty()) Font.draw(fb, L.hatchMe, 8, 30, Pal.HINT)
+        rows.forEachIndexed { i, e ->
+            val y = 26 + i * 10
+            val name = L.stage(e.stage) + (e.form?.let { " ${Font.DOT} " + L.form(it) } ?: "")
+            Font.draw(fb, Font.fit(name, 80), 8, y, if (i == 0) Pal.GOLD else if (e.form?.secret == true) Pal.GOLD else Pal.WHITE)
+            val d = if (i == 0) L.dexNow else fmt.format(java.time.Instant.ofEpochMilli(e.time))
+            Font.draw(fb, d, fb.w - 8 - Font.width(d), y, Pal.HINT)
+        }
+        Font.draw(fb, L.dexSecrets, 8, 82, Pal.SHADE)
+        val secrets = Form.entries.filter { it.secret }
+        sel = sel.coerceIn(0, secrets.size - 1)
+        secrets.forEachIndexed { i, f ->
+            val x = 4 + i * 29
+            val got = f in evo.formsReached
+            if (i == sel) fb.rect(x - 1, 89, 30, 33, Pal.WHITE)
+            // Silhouette in flat navy until unlocked. Real form sprites come from the animation spec.
+            val spr = Blob.sprite(Look(), Pose(face = Face.HAPPY))
+            for (yy in 0 until spr.h) for (xx in 0 until spr.w) {
+                val c = spr[xx, yy]
+                if (c == Pal.CLEAR) continue
+                val col = when {
+                    !got -> if (c == Pal.BLACK) Pal.NAVY_LIGHT else Pal.NAVY
+                    (f == Form.GOLDEN || f == Form.ELDER) && c == Pal.WHITE -> Pal.GOLD
+                    else -> c
+                }
+                fb.set(x - 2 + xx, 89 + yy, col)
+            }
+            app.hits += Hit(x - 1, 89, 30, 33, null, i)
+        }
+        val f = secrets[sel]
+        val got = f in evo.formsReached
+        Font.draw(fb, if (got) L.form(f) else "???", 8, 126, if (got) Pal.GOLD else Pal.WHITE)
+        Font.wrap(L.formHint(f), fb.w - 16).take(2).forEachIndexed { i, l -> Font.draw(fb, l, 8, 136 + i * 8, Pal.HINT) }
     }
 
     private fun fmtNum(n: Long) = if (n >= 10_000) "${n / 1000}K" else "$n"

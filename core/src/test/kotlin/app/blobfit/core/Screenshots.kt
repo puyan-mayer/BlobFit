@@ -111,7 +111,9 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         seed(db, now - 86_400_000L, 7)
         val app = App(db, NoPlatform(), clock, lang)
         db.launches = 1
-        clock.advance(8000)
+        clock.advance(1500)
+        shot(app, "home-wish")
+        clock.advance(6620)
         shot(app, "home")
         app.toast("SILVER: FOUR IN A ROW", Tier.SILVER.color, trophy = true)
         shot(app, "toast-trophy", keepToast = true)
@@ -169,6 +171,8 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "stats-exercises")
         press(app, clock, Key.RIGHT, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN)
         shot(app, "stats-trophies")
+        press(app, clock, Key.RIGHT, Key.RIGHT)
+        shot(app, "stats-blobdex")
         press(app, clock, Key.BACK, Key.STAR)
         shot(app, "settings")
         press(app, clock, Key.DOWN, Key.DOWN, Key.OK)
@@ -177,6 +181,8 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "routine-edit")
         press(app, clock, Key.BACK, Key.BACK, Key.UP, Key.OK)
         shot(app, "about")
+        press(app, clock, Key.DOWN)
+        shot(app, "about-grow")
     }
 
     // ---- Free workout and custom exercise ----
@@ -223,8 +229,31 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         val db = Db(MemoryStore(), ZONE)
         seed(db, now - 8 * 86_400_000L, 3, perWeek = 1)
         val app = App(db, NoPlatform(), clock, lang)
-        clock.advance(1000)
+        clock.advance(8000)
         shot(app, "home-sleepy")
+    }
+
+    // ---- Night: asleep when opened, then awake and drowsy ----
+    run {
+        val night = at(2026, 11, 30, 23, 30)
+        val clock = FakeClock(night)
+        val db = Db(MemoryStore(), ZONE)
+        seed(db, night - 86_400_000L, 7)
+        val app = App(db, NoPlatform(), clock, lang)
+        clock.advance(500)
+        shot(app, "home-night")
+    }
+
+    // ---- Adult with a form, a few years of training ----
+    run {
+        val clock = FakeClock(now)
+        val db = Db(MemoryStore(), ZONE)
+        seed(db, now - 3 * 86_400_000L, 14, perWeek = 3)
+        val app = App(db, NoPlatform(), clock, lang)
+        clock.advance(8000)
+        shot(app, "home-adult")
+        press(app, clock, Key.POUND, Key.LEFT)
+        shot(app, "stats-blobdex-adult")
     }
 
     if (lang != Lang.EN) return

@@ -35,9 +35,9 @@ object Blob {
             val dx = (x - cx) / rx
             val dy = (y - cy) / ry
             return when (shape) {
-                0 -> { // droopy pear: wider at the bottom
-                    val widen = 1f + 0.3f * dy
-                    (dx / widen) * (dx / widen) + dy * dy <= 1f
+                0 -> { // small and soft: a slimmer round, never chubby
+                    val narrow = 1.12f
+                    (dx * narrow) * (dx * narrow) + dy * dy <= 1f
                 }
                 2 -> { // V-mochi: wide shoulders, narrower base
                     val widen = 1f - 0.28f * dy
@@ -72,7 +72,7 @@ object Blob {
         val bottom = ground - legH + 2 + (if (p.squash > 0) 1 else 0)
         val cy = bottom - ry + p.dy.coerceAtLeast(0) * 0f
         val cx = 16f + p.dx
-        val body = BodyShape(cx, cy + (if (look.shape == 0) 1f else 0f), rx, ry, look.shape)
+        val body = BodyShape(cx, cy, rx, ry, look.shape)
 
         // Legs layer.
         val legs = Sprite(SIZE, SIZE)
@@ -106,7 +106,7 @@ object Blob {
 
         // Face.
         val ex = cx.toInt()
-        val ey = (cy - ry * 0.15f).toInt() + (if (look.shape == 0) 2 else 0)
+        val ey = (cy - ry * 0.15f).toInt()
         val eyeDx = intArrayOf(4, 4, 4)[look.shape]
         drawFace(out, ex, ey, eyeDx, p.face, look.shape)
 

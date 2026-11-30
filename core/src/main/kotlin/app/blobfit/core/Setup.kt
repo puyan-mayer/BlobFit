@@ -259,16 +259,30 @@ class SettingsScreen(app: App) : Screen(app) {
 }
 
 class AboutScreen(app: App) : Screen(app) {
-    override fun key(k: Key) { if (k == Key.BACK || k == Key.OK) app.go(SettingsScreen(app)) }
+    private var page = 0
+    override fun key(k: Key) {
+        when (k) {
+            Key.DOWN, Key.RIGHT -> page = 1
+            Key.UP, Key.LEFT -> page = 0
+            Key.BACK, Key.OK -> if (page == 1) page = 0 else app.go(SettingsScreen(app))
+            else -> {}
+        }
+    }
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
+        if (page == 1) {
+            Font.drawShadow(fb, L.growTitle, 8, 10, Pal.GOLD)
+            Font.wrap(L.growRules, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 26 + i * 9, Pal.SHADE) }
+            return
+        }
         Font.centerShadow(fb, "BLOBFIT", 18, Pal.GOLD, 2)
         Font.center(fb, "T9 GYM BUDDY  $VERSION", 34, Pal.SHADE)
         Scene.ground(fb, 100, now)
         drawBlob(fb, 64, 100, 2, Pose(Arms.FLEX, face = Face.HAPPY))
         fb.fill(0, 102, fb.w, 58, Pal.NAVY)
         Font.wrap(L.aboutText, fb.w - 16)
-            .forEachIndexed { i, l -> Font.center(fb, l, 114 + i * 8, Pal.HINT) }
+            .forEachIndexed { i, l -> Font.center(fb, l, 110 + i * 8, Pal.HINT) }
+        Font.center(fb, L.aboutMore, 146, Pal.SHADE)
     }
 
     companion object { const val VERSION = "1.0" }

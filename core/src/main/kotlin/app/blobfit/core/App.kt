@@ -102,6 +102,9 @@ class App(
     /** Show footer key hints for the first few app starts. */
     val showHints get() = db.launches <= HINT_LAUNCHES
 
+    /** When the app was opened: the blob wakes up and makes a wish right after. */
+    val launchAt = clock()
+
     init {
         L.lang = Lang.entries.firstOrNull { it.code == db.get("lang") } ?: systemLang
         db.launches = db.launches + 1
