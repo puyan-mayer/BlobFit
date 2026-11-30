@@ -1,0 +1,479 @@
+package app.blobfit.core
+
+enum class Key {
+    UP, DOWN, LEFT, RIGHT, OK, BACK, BACK_LONG, STAR, POUND,
+    D0, D1, D2, D3, D4, D5, D6, D7, D8, D9;
+
+    val digit: Int get() = if (ordinal >= D0.ordinal) ordinal - D0.ordinal else -1
+
+    companion object {
+        fun digit(d: Int) = entries[D0.ordinal + d]
+    }
+}
+
+/** Sound and vibration events. The platform decides what to play based on the phone's sound mode. */
+enum class Fx { CLICK, SET, SWITCH, REST_OVER, PR, TROPHY, LEVEL_UP, HATCH, ERROR }
+
+/** Everything the core needs from Android. */
+interface Platform {
+    fun fx(fx: Fx)
+    /** Close the app (after the workout summary). */
+    fun exit()
+    /** Save JSON and CSV exports. Returns a short status line to show. */
+    fun export(json: String, csv: String): String
+    /** Ask the user to pick a JSON backup file; the result arrives via [App.importBackup]. */
+    fun requestImport()
+    /** Keep the CPU awake until [untilMs] (rest timer), or release when null. */
+    fun restAlarm(untilMs: Long?)
+}
+
+class NoPlatform : Platform {
+    val events = ArrayList<Fx>()
+    var exited = false
+    override fun fx(fx: Fx) { events += fx }
+    override fun exit() { exited = true }
+    override fun export(json: String, csv: String) = "SAVED"
+    override fun requestImport() {}
+    override fun restAlarm(untilMs: Long?) {}
+}
+
+/** One exercise in the workout queue. pair > 0 links two items into a superset. */
+class QItem(var exId: String, var planned: Int, var done: Int = 0, var pair: Int = 0) {
+    /** Free workout items have no fixed number of sets. */
+    val open get() = planned <= 0
+    val finished get() = !open && done >= planned
+}
+
+class Session(
+    val workoutId: Long,
+    val routineId: String?,
+    val queue: MutableList<QItem>,
+    var cur: Int = 0,
+    var restUntil: Long = 0,
+    var restTotal: Int = 0,
+    var supersets: Int = 0,
+    var lastActive: Long = 0,
+) {
+    val free get() = routineId == null
+    val item: QItem? get() = queue.getOrNull(cur)
+    /** Unsaved edits per exercise on the set screen. */
+    val drafts = HashMap<String, Pair<Int, Int>>()
+
+    fun toJson(): String = Json.write(mapOf(
+        "w" to workoutId, "r" to routineId, "cur" to cur, "ru" to restUntil, "rt" to restTotal,
+        "ss" to supersets, "la" to lastActive,
+        "q" to queue.map { mapOf("ex" to it.exId, "p" to it.planned, "d" to it.done, "pair" to it.pair) },
+    ))
+
+    companion object {
+        fun fromJson(s: String): Session? = runCatching {
+            val m = Json.parse(s).obj()
+            Session(m.long("w"), m.str("r"),
+                m["q"].list().map { val o = it.obj(); QItem(o.str("ex")!!, o.int("p"), o.int("d"), o.int("pair")) }.toMutableList(),
+                m.int("cur"), m.long("ru"), m.int("rt"), m.int("ss"), m.long("la"))
+        }.getOrNull()
+    }
+}
+
+/** Short message shown at the top for about a second. */
+class Toast(val text: String, val color: Int, val trophy: Boolean, var until: Long = 0)
+
+/**
+ * The whole app state machine. Pure Kotlin, so it runs and renders on the JVM for tests.
+ */
+class App(val db: Db, val platform: Platform, private val clock: () -> Long = System::currentTimeMillis) {
+    var now: Long = clock()
+        private set
+    var screen: Screen = HomeScreen(this)
+        private set
+    var session: Session? = null
+        private set
+    val hits = ArrayList<Hit>()
+    private val toasts = ArrayDeque<Toast>()
+    /** Reaction animation after a confirmed set, until this time. */
+    var reactUntil = 0L
+    var reactText = ""
+    var hatchAt = 0L
+    /** Show footer key hints for the first few app starts. */
+    val showHints get() = db.launches <= HINT_LAUNCHES
+
+    init {
+        db.launches = db.launches + 1
+        restoreSession()
+        screen = when {
+            !db.onboarded -> NameScreen(this, onboarding = true)
+            session != null -> if (session!!.restUntil > now) RestScreen(this) else SetScreen(this)
+            else -> HomeScreen(this)
+        }
+    }
+
+    private fun restoreSession() {
+        val s = db.get("session")?.let { Session.fromJson(it) } ?: return
+        val w = db.workouts.firstOrNull { it.id == s.workoutId }
+        if (w == null || w.end != null) { db.put("session", null); return }
+        // A workout left alone for 6 hours is closed quietly.
+        if (now - maxOf(s.lastActive, w.start) > 6 * 3_600_000L) {
+            session = s
+            finishWorkout(quiet = true)
+            return
+        }
+        session = s
+    }
+
+    fun go(s: Screen) { screen = s; s.enter() }
+
+    fun key(k: Key) {
+        now = clock()
+        screen.key(k)
+    }
+
+    /** Tap at logical pixel coordinates. */
+    fun tap(x: Int, y: Int) {
+        now = clock()
+        val h = hits.lastOrNull { it.contains(x, y) } ?: return
+        if (h.row >= 0) screen.tapRow(h.row) else h.key?.let { screen.key(it) }
+    }
+
+    /** Called often by the platform. Returns true while something is animating. */
+    fun tick(): Boolean {
+        now = clock()
+        screen.tick()
+        return true
+    }
+
+    fun render(fb: Fb) {
+        hits.clear()
+        fb.noClip()
+        screen.render(fb)
+        drawToast(fb)
+    }
+
+    // ---- toasts ----
+    fun toast(text: String, color: Int = Pal.GOLD, trophy: Boolean = false) { toasts.addLast(Toast(text, color, trophy)) }
+
+    private fun drawToast(fb: Fb) {
+        val t = toasts.firstOrNull() ?: return
+        if (t.until == 0L) t.until = now + TOAST_MS
+        if (now > t.until) { toasts.removeFirst(); return drawToast(fb) }
+        fb.fill(4, 3, fb.w - 8, 15, Pal.BLACK)
+        fb.rect(4, 3, fb.w - 8, 15, t.color)
+        if (t.trophy) Scene.cup(fb, 8, 6, t.color)
+        val x = if (t.trophy) 20 else 8
+        val lines = Font.wrap(t.text, fb.w - x - 8).take(2)
+        if (lines.size == 1) Font.draw(fb, lines[0], x, 8, Pal.WHITE)
+        else lines.forEachIndexed { i, l -> Font.draw(fb, l, x, 5 + i * 6, Pal.WHITE) }
+    }
+
+    val toastShowing get() = toasts.isNotEmpty()
+    fun clearToasts() = toasts.clear()
+
+    // ---- blob look ----
+    fun stats() = Stats(db, now)
+
+    fun look(st: Stats = stats()): Look {
+        val b = st.body
+        return Look(arms = b[Group.PUSH] ?: 1, shape = b[Group.PULL] ?: 1, legs = b[Group.LEGS] ?: 1)
+    }
+
+    val hatched get() = db.sets.isNotEmpty()
+
+    // ---- workouts ----
+    fun startRoutine() {
+        if (db.routines.isEmpty()) return startFree()
+        val idx = db.nextRoutine.mod(db.routines.size)
+        val r = db.routines[idx]
+        val q = r.items.filter { db.exercise(it.exId) != null }.map { QItem(it.exId, it.sets.coerceAtLeast(1)) }.toMutableList()
+        if (q.isEmpty()) return startFree()
+        begin(r.id, q)
+        go(SetScreen(this))
+    }
+
+    fun startFree() {
+        begin(null, ArrayList())
+        go(PickerScreen(this, PickMode.ADD, back = { endIfEmpty() }))
+    }
+
+    private fun begin(routineId: String?, q: MutableList<QItem>) {
+        val w = Workout(db.newId(), now, null, routineId)
+        db.addWorkout(w)
+        session = Session(w.id, routineId, q, lastActive = now)
+        saveSession()
+    }
+
+    /** Leaves a workout that has no sets yet without a trace. */
+    fun endIfEmpty() {
+        val s = session ?: return go(HomeScreen(this))
+        if (db.setsOf(s.workoutId).isEmpty()) {
+            db.deleteWorkout(s.workoutId)
+            session = null
+            db.put("session", null)
+            platform.restAlarm(null)
+            go(HomeScreen(this))
+        } else go(SetScreen(this))
+    }
+
+    fun saveSession() {
+        val s = session ?: return
+        s.lastActive = now
+        db.put("session", s.toJson())
+    }
+
+    /** Values to show for the current set. */
+    fun draft(item: QItem): Pair<Int, Int> {
+        val s = session!!
+        s.drafts[item.exId]?.let { return it }
+        val ex = db.exercise(item.exId) ?: return 0 to 10
+        val sug = Progression.suggest(db, ex, excludeWorkout = s.workoutId)
+        val inSession = db.sets.lastOrNull { it.workoutId == s.workoutId && it.exId == item.exId }
+        return if (inSession != null) inSession.weight to sug.reps else sug.weight to sug.reps
+    }
+
+    fun progressed(item: QItem): Boolean {
+        val s = session ?: return false
+        if (db.sets.any { it.workoutId == s.workoutId && it.exId == item.exId }) return false
+        val ex = db.exercise(item.exId) ?: return false
+        return Progression.suggest(db, ex, excludeWorkout = s.workoutId).progressed
+    }
+
+    /** Confirms a set with the given values and moves on. */
+    fun confirmSet(weight: Int, reps: Int) {
+        val s = session ?: return
+        val item = s.item ?: return
+        if (reps <= 0) { platform.fx(Fx.ERROR); return }
+        val ex = db.exercise(item.exId) ?: return
+        val before = stats()
+        val levelBefore = before.level
+        val firstEver = db.sets.isEmpty()
+        val pr = Progression.isPr(db, ex.id, weight, reps)
+        if (db.sets.none { it.exId == ex.id } && ex.id !in db.exConfig) db.setConfig(ex.id, ExConfig(reps = reps))
+        db.addSet(SetLog(db.newId(), s.workoutId, ex.id, weight, reps, now, pr))
+        item.done++
+        s.drafts.remove(item.exId)
+
+        reactUntil = now + REACT_MS
+        reactText = when {
+            firstEver -> "HELLO!"
+            pr -> "PR!!"
+            item.finished -> "DONE!"
+            else -> REACTIONS[(db.sets.size) % REACTIONS.size]
+        }
+        if (firstEver) { hatchAt = now; platform.fx(Fx.HATCH) }
+        else platform.fx(if (pr) Fx.PR else Fx.SET)
+        if (pr && !firstEver) toast("NEW PR: ${Font.fit(ex.name.uppercase(), 60)} ${Kg.fmt(weight)}KG", Pal.GOLD)
+
+        val after = stats()
+        if (after.level > levelBefore) { toast("LEVEL ${after.level}!", Pal.GOLD); platform.fx(Fx.LEVEL_UP) }
+        checkTrophies(after)
+
+        // Superset: jump to the partner without rest.
+        if (item.pair > 0) {
+            val partnerIdx = s.queue.indexOfFirst { it !== item && it.pair == item.pair }
+            val partner = s.queue.getOrNull(partnerIdx)
+            if (partner != null && !partner.finished && !item.finished) {
+                s.cur = partnerIdx
+                platform.fx(Fx.SWITCH)
+                saveSession()
+                go(SetScreen(this))
+                return
+            }
+            if (partner != null && !partner.finished) {
+                s.cur = partnerIdx
+                s.queue.forEach { if (it.pair == item.pair) it.pair = 0 }
+                startRest(ex)
+                return
+            }
+            // Pair finished.
+            s.queue.forEach { if (it.pair == item.pair) it.pair = 0 }
+        }
+
+        if (item.finished) {
+            val next = nextUnfinished(s.cur)
+            if (next < 0) { finishWorkout(); return }
+            s.cur = next
+        }
+        startRest(ex)
+    }
+
+    private fun startRest(ex: Exercise) {
+        val s = session!!
+        s.restTotal = db.restFor(ex)
+        s.restUntil = now + s.restTotal * 1000L
+        platform.restAlarm(s.restUntil)
+        saveSession()
+        go(RestScreen(this))
+    }
+
+    fun adjustRest(deltaSec: Int) {
+        val s = session ?: return
+        s.restUntil = maxOf(now, s.restUntil + deltaSec * 1000L)
+        s.restTotal = maxOf(15, s.restTotal + deltaSec)
+        platform.restAlarm(s.restUntil)
+        saveSession()
+    }
+
+    fun endRest(alarm: Boolean) {
+        val s = session ?: return
+        s.restUntil = 0
+        platform.restAlarm(null)
+        if (alarm) platform.fx(Fx.REST_OVER)
+        saveSession()
+        go(SetScreen(this))
+    }
+
+    fun nextUnfinished(from: Int): Int {
+        val s = session ?: return -1
+        val n = s.queue.size
+        for (i in 1..n) {
+            val j = (from + i) % n
+            if (!s.queue[j].finished) return j
+        }
+        return -1
+    }
+
+    /** Move to the previous or next exercise in the queue. */
+    fun moveCur(dir: Int) {
+        val s = session ?: return
+        if (s.queue.size < 2) return
+        s.cur = (s.cur + dir).mod(s.queue.size)
+        platform.fx(Fx.CLICK)
+        saveSession()
+    }
+
+    /** Machine busy: move the current exercise to the end of the queue. */
+    fun machineBusy() {
+        val s = session ?: return
+        val item = s.item ?: return
+        if (s.queue.size < 2) { toast("NOTHING TO SWAP WITH", Pal.PINK); return }
+        if (item.pair > 0) s.queue.forEach { if (it.pair == item.pair) it.pair = 0 }
+        s.queue.removeAt(s.cur)
+        s.queue.add(item)
+        if (s.cur >= s.queue.size - 1) s.cur = 0
+        if (s.queue[s.cur].finished) nextUnfinished(s.cur).takeIf { it >= 0 }?.let { s.cur = it }
+        toast("MOVED TO END", Pal.SOFT_GREEN)
+        saveSession()
+    }
+
+    /** Link the current exercise with the next one, or unlink an existing pair. */
+    fun toggleSuperset() {
+        val s = session ?: return
+        val item = s.item ?: return
+        if (item.pair > 0) {
+            s.queue.forEach { if (it.pair == item.pair) it.pair = 0 }
+            toast("SUPERSET OFF", Pal.SOFT_GREEN)
+        } else {
+            val nextIdx = (s.cur + 1 until s.queue.size).firstOrNull { !s.queue[it].finished }
+                ?: (0 until s.cur).firstOrNull { !s.queue[it].finished }
+            if (nextIdx == null) { toast("ADD AN EXERCISE FIRST", Pal.PINK); return }
+            val partner = s.queue[nextIdx]
+            if (partner.pair > 0) s.queue.forEach { if (it.pair == partner.pair) it.pair = 0 }
+            // Keep partners next to each other.
+            s.queue.removeAt(nextIdx)
+            val at = s.queue.indexOf(item) + 1
+            s.queue.add(at, partner)
+            val id = (s.queue.maxOf { it.pair }) + 1
+            item.pair = id; partner.pair = id
+            s.supersets++
+            db.putInt("maxSupersets", maxOf(db.int("maxSupersets", 0), s.supersets))
+            checkTrophies(stats())
+            toast("SUPERSET: ${Font.fit(db.exercise(partner.exId)?.name?.uppercase() ?: "", 70)}", Pal.SOFT_GREEN)
+        }
+        saveSession()
+    }
+
+    fun addExercise(ex: Exercise) {
+        val s = session ?: return
+        val existing = s.queue.indexOfFirst { it.exId == ex.id }
+        if (existing >= 0) {
+            val it = s.queue[existing]
+            if (it.finished) it.planned = it.done + if (s.free) 0 else 1
+            s.cur = existing
+        } else {
+            val at = if (s.queue.isEmpty()) 0 else minOf(s.cur + 1, s.queue.size)
+            s.queue.add(at, QItem(ex.id, if (s.free) 0 else 3))
+            s.cur = at
+        }
+        saveSession()
+    }
+
+    fun swapExercise(ex: Exercise) {
+        val s = session ?: return
+        val item = s.item ?: return addExercise(ex)
+        if (item.done > 0) {
+            // Keep logged sets, add the new one with the remaining sets.
+            val remaining = if (item.open) 0 else (item.planned - item.done).coerceAtLeast(1)
+            item.planned = item.done
+            s.queue.add(s.cur + 1, QItem(ex.id, remaining))
+            s.cur += 1
+        } else item.exId = ex.id
+        saveSession()
+    }
+
+    /** Removes the last confirmed set of this workout. */
+    fun undoSet(): Boolean {
+        val s = session ?: return false
+        val last = db.sets.lastOrNull { it.workoutId == s.workoutId } ?: return false
+        db.deleteSet(last.id)
+        val idx = s.queue.indexOfFirst { it.exId == last.exId && it.done > 0 }
+        if (idx >= 0) { s.queue[idx].done--; s.cur = idx }
+        s.drafts[last.exId] = last.weight to last.reps
+        s.restUntil = 0
+        platform.restAlarm(null)
+        toast("UNDONE", Pal.SOFT_GREEN)
+        saveSession()
+        return true
+    }
+
+    class Summary(val xp: Int, val sets: Int, val prs: Int, val volumeKg: Long, val level: Int, val levelUp: Boolean)
+
+    fun finishWorkout(quiet: Boolean = false) {
+        val s = session ?: return
+        val sets = db.setsOf(s.workoutId)
+        platform.restAlarm(null)
+        if (sets.isEmpty()) {
+            db.deleteWorkout(s.workoutId)
+            session = null
+            db.put("session", null)
+            if (!quiet) go(HomeScreen(this))
+            return
+        }
+        val before = stats()
+        val xpBefore = before.xp - sets.size * Stats.XP_SET - sets.count { it.pr } * Stats.XP_PR
+        val w = db.workouts.first { it.id == s.workoutId }
+        db.updateWorkout(w.copy(end = maxOf(now, sets.maxOf { it.time })))
+        if (s.routineId != null && db.routines.isNotEmpty()) {
+            val idx = db.routines.indexOfFirst { it.id == s.routineId }
+            if (idx >= 0) db.nextRoutine = (idx + 1) % db.routines.size
+        }
+        session = null
+        db.put("session", null)
+        val after = stats()
+        val levelUp = after.level > Stats.levelFor(xpBefore)
+        checkTrophies(after)
+        if (quiet) return
+        go(SummaryScreen(this, Summary(after.xp - xpBefore, sets.size, sets.count { it.pr }, after.volume(s.workoutId), after.level, levelUp)))
+    }
+
+    fun checkTrophies(st: Stats) {
+        for (t in Trophies.newlyEarned(db, st)) {
+            db.unlockTrophy(t.id, now)
+            toast("${t.tier.label}: ${t.name.uppercase()}", t.tier.color, trophy = true)
+            platform.fx(Fx.TROPHY)
+        }
+    }
+
+    fun importBackup(text: String) {
+        runCatching { db.importJson(text) }
+            .onSuccess { session = null; toast("BACKUP RESTORED", Pal.SOFT_GREEN); go(HomeScreen(this)) }
+            .onFailure { toast("NOT A BLOBFIT BACKUP", Pal.PINK) }
+    }
+
+    /** True when the app needs frequent redraws (animations or a running timer). */
+    val busy get() = true
+
+    companion object {
+        const val TOAST_MS = 1300L
+        const val REACT_MS = 1600L
+        const val HINT_LAUNCHES = 6
+        val REACTIONS = listOf("*HUFF*", "ONE MORE!", "NICE!", "*PUFF*", "STRONG!", "YEAH!", "*SWEAT*")
+    }
+}

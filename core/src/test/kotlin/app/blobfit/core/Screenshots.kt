@@ -1,0 +1,254 @@
+package app.blobfit.core
+
+import java.awt.image.BufferedImage
+import java.io.File
+import java.time.LocalDateTime
+import java.time.ZoneId
+import javax.imageio.ImageIO
+
+/** Test clock that we can move forward by hand. */
+class FakeClock(var t: Long) : () -> Long {
+    override fun invoke() = t
+    fun advance(ms: Long) { t += ms }
+}
+
+fun savePng(fb: Fb, file: File, scale: Int = 3) {
+    val img = BufferedImage(fb.w * scale, fb.h * scale, BufferedImage.TYPE_INT_ARGB)
+    for (y in 0 until fb.h * scale) for (x in 0 until fb.w * scale) img.setRGB(x, y, fb.px[(y / scale) * fb.w + x / scale])
+    file.parentFile.mkdirs()
+    ImageIO.write(img, "png", file)
+}
+
+val ZONE: ZoneId = ZoneId.of("Europe/Berlin")
+fun at(y: Int, m: Int, d: Int, h: Int, min: Int = 0) = LocalDateTime.of(y, m, d, h, min).atZone(ZONE).toInstant().toEpochMilli()
+
+/** Fills a database with [weeks] weeks of Push/Pull/Legs history ending before [end]. */
+fun seed(db: Db, end: Long, weeks: Int, perWeek: Int = 3, skipLastWeek: Boolean = false) {
+    db.onboarded = true
+    db.blobName = "Mochi"
+    db.weeklyGoal = 3
+    db.setRoutines(Templates.routines(Template.PPL))
+    val base = mapOf(
+        "bench" to 4000, "db_shoulder_press" to 1400, "db_incline" to 1600, "lateral_raise" to 600, "pushdown" to 2000,
+        "lat_pulldown" to 4000, "cable_row" to 4000, "face_pull" to 1500, "db_curl" to 1000, "hammer_curl" to 1000,
+        "leg_press" to 8000, "rdl" to 4000, "leg_curl" to 3000, "leg_ext" to 3000, "calf_raise" to 4000,
+    )
+    val day = 86_400_000L
+    var routine = 0
+    val start = end - weeks * 7 * day
+    for (w in 0 until weeks) {
+        if (skipLastWeek && w == weeks - 1) continue
+        for (k in 0 until perWeek) {
+            val t0 = start + w * 7 * day + k * 2 * day + 18 * 3_600_000L
+            val r = db.routines[routine % 3]; routine++
+            val wo = Workout(db.newId(), t0, null, r.id)
+            db.addWorkout(wo)
+            var t = t0
+            for (item in r.items) {
+                val ex = db.exercise(item.exId)!!
+                val weight = (base[ex.id] ?: 2000) + (w / 2) * Progression.increment(ex)
+                repeat(item.sets) { i ->
+                    t += 150_000
+                    val reps = if (i == 2 && w % 2 == 0) 9 else 10
+                    val pr = Progression.isPr(db, ex.id, weight, reps)
+                    db.addSet(SetLog(db.newId(), wo.id, ex.id, weight, reps, t, pr))
+                }
+            }
+            db.updateWorkout(wo.copy(end = t + 60_000))
+        }
+        db.nextRoutine = routine % 3
+    }
+}
+
+/** Renders every screen to PNG so the UI can be reviewed without a phone. */
+fun main(args: Array<String>) {
+    val dir = File(args.firstOrNull() ?: "build/screens")
+    dir.mkdirs()
+    dir.listFiles()?.forEach { it.delete() }
+    val fb = Fb()
+    val now = at(2026, 11, 30, 18, 0)
+
+    fun shot(app: App, name: String, keepToast: Boolean = false) {
+        if (!keepToast) app.clearToasts()
+        app.tick(); app.render(fb)
+        savePng(fb, File(dir, "$name.png"))
+    }
+
+    fun press(app: App, clock: FakeClock, vararg keys: Key) { for (k in keys) { app.key(k); clock.advance(50) } }
+
+    // ---- Onboarding and first run ----
+    run {
+        val clock = FakeClock(now)
+        val app = App(Db(MemoryStore(), ZONE), NoPlatform(), clock)
+        shot(app, "onboard-1-name")
+        press(app, clock, Key.OK)
+        shot(app, "onboard-2-goal")
+        press(app, clock, Key.OK)
+        shot(app, "onboard-3-template")
+        press(app, clock, Key.OK)
+        clock.advance(4000)
+        shot(app, "home-egg")
+        // First set hatches the egg.
+        press(app, clock, Key.OK)
+        shot(app, "set-first-time")
+        press(app, clock, Key.D4, Key.D0, Key.OK)
+        clock.advance(300)
+        app.screen.let { }
+        shot(app, "hatch")
+    }
+
+    // ---- Trained blob: home, workout, stats ----
+    run {
+        val clock = FakeClock(now)
+        val db = Db(MemoryStore(), ZONE)
+        seed(db, now - 86_400_000L, 7)
+        val app = App(db, NoPlatform(), clock)
+        db.launches = 1
+        clock.advance(8000)
+        shot(app, "home")
+        app.toast("SILVER: FOUR IN A ROW", Tier.SILVER.color, trophy = true)
+        shot(app, "toast-trophy", keepToast = true)
+        app.clearToasts()
+
+        press(app, clock, Key.OK)
+        shot(app, "set")
+        press(app, clock, Key.D6, Key.D2, Key.POUND, Key.D5)
+        shot(app, "set-typing")
+        press(app, clock, Key.OK)
+        clock.advance(400)
+        shot(app, "rest-reaction")
+        clock.advance(25_000)
+        shot(app, "rest")
+        press(app, clock, Key.D5)
+        shot(app, "picker-recent")
+        press(app, clock, Key.RIGHT)
+        shot(app, "picker-push")
+        press(app, clock, Key.D2, Key.D6)
+        shot(app, "picker-t9")
+        press(app, clock, Key.BACK, Key.BACK, Key.BACK)
+        // Superset with the next exercise.
+        press(app, clock, Key.D7)
+        press(app, clock, Key.OK)
+        shot(app, "set-superset")
+        press(app, clock, Key.STAR)
+        shot(app, "action-menu")
+        press(app, clock, Key.UP, Key.UP)
+        press(app, clock, Key.OK)
+        shot(app, "exercise-setup")
+        press(app, clock, Key.BACK)
+        press(app, clock, Key.BACK_LONG)
+        clock.advance(500)
+        shot(app, "summary")
+        clock.advance(3000); app.tick()
+        press(app, clock, Key.POUND)
+        shot(app, "stats")
+        press(app, clock, Key.RIGHT, Key.DOWN, Key.DOWN)
+        shot(app, "stats-exercises")
+        press(app, clock, Key.RIGHT, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN)
+        shot(app, "stats-trophies")
+        press(app, clock, Key.BACK, Key.STAR)
+        shot(app, "settings")
+        press(app, clock, Key.DOWN, Key.DOWN, Key.OK)
+        shot(app, "routines")
+        press(app, clock, Key.OK)
+        shot(app, "routine-edit")
+        press(app, clock, Key.BACK, Key.BACK, Key.UP, Key.OK)
+        shot(app, "about")
+    }
+
+    // ---- Free workout and custom exercise ----
+    run {
+        val clock = FakeClock(now)
+        val db = Db(MemoryStore(), ZONE)
+        seed(db, now - 86_400_000L, 2)
+        val app = App(db, NoPlatform(), clock)
+        press(app, clock, Key.LEFT)
+        press(app, clock, Key.UP)
+        press(app, clock, Key.OK)
+        clock.advance(1000)
+        shot(app, "text-entry")
+    }
+
+    // ---- Sleepy blob after a missed week ----
+    run {
+        val clock = FakeClock(now)
+        val db = Db(MemoryStore(), ZONE)
+        seed(db, now - 8 * 86_400_000L, 3, perWeek = 1)
+        val app = App(db, NoPlatform(), clock)
+        clock.advance(1000)
+        shot(app, "home-sleepy")
+    }
+
+    // ---- Component and sprite sheets ----
+    val sheet = Fb(120, 160)
+    sheet.clear(Pal.NAVY)
+    for (a in 0..2) {
+        sheet.blit(Blob.sprite(Look(a, 1, 1), Pose()), 4 + a * 38, 2)
+        sheet.blit(Blob.sprite(Look(1, a, 1), Pose()), 4 + a * 38, 38)
+        sheet.blit(Blob.sprite(Look(1, 1, a), Pose()), 4 + a * 38, 74)
+        sheet.blit(Blob.sprite(Look(a, a, a), Pose(Arms.FLEX, face = Face.HAPPY, sweat = a == 2)), 4 + a * 38, 110)
+    }
+    savePng(sheet, File(dir, "sprite-body-levels.png"), 4)
+
+    val faces = Fb(160, 40)
+    faces.clear(Pal.NAVY)
+    Face.entries.forEachIndexed { i, f -> faces.blit(Blob.sprite(Look(), Pose(face = f)), i * 32 - 4, 4) }
+    faces.blit(Blob.egg(0), 0, 4).let { }
+    savePng(faces, File(dir, "sprite-faces.png"), 4)
+
+    val eggs = Fb(100, 36)
+    eggs.clear(Pal.NAVY)
+    for (c in 0..2) eggs.blit(Blob.egg(c), c * 33, 2)
+    savePng(eggs, File(dir, "sprite-egg.png"), 4)
+
+    val poses = Fb(130, 5 * 34)
+    poses.clear(Pal.NAVY)
+    Pattern.entries.forEachIndexed { i, p ->
+        val eq = when (p) { Pattern.PRESS, Pattern.SQUAT, Pattern.HINGE -> Equip.BARBELL; Pattern.ROW, Pattern.PULL -> Equip.CABLE; Pattern.CARDIO -> Equip.MACHINE; Pattern.CORE -> Equip.BODYWEIGHT; else -> Equip.DUMBBELL }
+        Blob.frames(p, eq).forEachIndexed { f, pose ->
+            poses.blit(Blob.sprite(Look(), pose), (i % 2) * 66 + f * 32, (i / 2) * 34 + 1)
+        }
+    }
+    savePng(poses, File(dir, "sprite-poses.png"), 4)
+
+    val badges = Fb(Equip.entries.size * 14 + 2, 12)
+    badges.clear(Pal.NAVY)
+    Equip.entries.forEachIndexed { i, e -> badges.blit(Blob.badge(e), 2 + i * 14, 1) }
+    savePng(badges, File(dir, "sprite-badges.png"), 6)
+
+    // Components.
+    val comp = Fb(120, 160)
+    comp.clear(Pal.NAVY)
+    comp.button(4, 4, 112, 15, "PRIMARY BUTTON")
+    comp.button(4, 22, 54, 12, "SECONDARY", selected = false)
+    comp.button(62, 22, 54, 12, "${Font.LEFT} FREE", selected = false)
+    Font.draw(comp, "KG", 5, 38, Pal.GOLD)
+    comp.panel(4, 45, 54, 17, Pal.WHITE); comp.rect(4, 45, 54, 17, Pal.GOLD)
+    Font.draw(comp, "42.5", 4 + (54 - Font.width("42.5", 2)) / 2, 49, Pal.BLACK, 2)
+    Font.draw(comp, "REPS", 63, 38, Pal.SHADE)
+    comp.panel(62, 45, 54, 17, Pal.NAVY_LIGHT)
+    Font.draw(comp, "10", 62 + (54 - Font.width("10", 2)) / 2, 49, Pal.WHITE, 2)
+    comp.panel(4, 68, 112, 10, Pal.SOFT_GREEN); Font.draw(comp, "SELECTED ROW", 7, 71, Pal.BLACK)
+    Font.draw(comp, "LIST ROW", 7, 81, Pal.WHITE)
+    comp.bar(4, 92, 112, 5, 0.6f, Pal.GOLD)
+    comp.bar(4, 99, 112, 4, 0.35f, Pal.SOFT_GREEN)
+    Scene.bubble(comp, "ONE MORE!", 30, 120)
+    Scene.cup(comp, 70, 108, Tier.BRONZE.color); Scene.cup(comp, 81, 108, Tier.SILVER.color)
+    Scene.cup(comp, 92, 108, Tier.GOLD.color); Scene.cup(comp, 103, 108, Tier.PLATINUM.color)
+    comp.panel(4, 124, 37, 12, Pal.NAVY_LIGHT); Font.draw(comp, "0", 7, 128, Pal.GOLD); Font.draw(comp, "BUSY", 13, 128, Pal.WHITE)
+    Scene.footer(comp, "* MENU  BACK UNDO")
+    savePng(comp, File(dir, "components.png"), 4)
+
+    // Font specimen.
+    val font = Fb(120, 52)
+    font.clear(Pal.NAVY)
+    Font.draw(font, "ABCDEFGHIJKLMNOPQRSTU", 3, 3, Pal.WHITE)
+    Font.draw(font, "VWXYZ 0123456789", 3, 11, Pal.WHITE)
+    Font.draw(font, ".,:;!?-+=/*#()'\"%<>_&", 3, 19, Pal.WHITE)
+    Font.draw(font, "${Font.UP}${Font.DOWN}${Font.LEFT}${Font.RIGHT} ${Font.HEART}${Font.STAR}${Font.DOT}", 3, 27, Pal.GOLD)
+    Font.draw(font, "62.5", 3, 36, Pal.GOLD, 2)
+    Font.draw(font, "1:30", 50, 36, Pal.WHITE, 2)
+    savePng(font, File(dir, "font.png"), 5)
+
+    println("Wrote ${dir.listFiles()!!.size} images to $dir")
+}
