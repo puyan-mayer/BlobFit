@@ -13,37 +13,58 @@ abstract class Screen(val app: App) {
 
     fun hit(x: Int, y: Int, w: Int, h: Int, k: Key) { app.hits += Hit(x, y, w, h, k) }
 
-    /** Draws the blob (or the egg) standing on [groundY], centered on [cx]. */
+    /** Draws a still blob standing on [groundY], centered on [cx]. */
     fun drawBlob(fb: Fb, cx: Int, groundY: Int, scale: Int, pose: Pose, look: Look = app.look()) {
-        val t = now
-        val size = Blob.SIZE * scale
-        val x = cx - size / 2
-        val y = groundY - size + scale
-        if (!app.hatched) {
-            val wobble = if ((t / 300) % 6 == 0L) scale else 0
-            fb.blit(Blob.egg(0), x + wobble, y, scale)
-            return
-        }
-        val since = t - app.hatchAt
-        if (app.hatchAt > 0 && since < 900) {
-            fb.blit(Blob.egg(if (since < 450) 1 else 2), x, y, scale)
-            return
-        }
         val spr = Blob.sprite(look, pose)
-        val sx = cx - spr.w * scale / 2
-        val sy = groundY - spr.h * scale + scale
-        fb.blit(spr, sx, sy + pose.dy * scale, scale)
+        fb.blit(spr, cx - spr.w * scale / 2, groundY - spr.h * scale + scale + pose.dy * scale, scale)
     }
 
-    fun idlePose(sleepy: Boolean = false): Pose {
-        val t = now
-        val blink = (t / 120) % 33 == 0L
-        return when {
-            // Missed a week: tired, not chubby.
-            sleepy -> Pose(face = if (blink) Face.SLEEP else Face.SLEEPY, squash = ((t / 1200) % 2).toInt())
-            app.reactUntil > t -> Pose(Arms.FLEX, face = Face.HAPPY, sweat = true, dy = -((t / 200) % 2).toInt())
-            else -> Pose(face = if (blink) Face.BLINK else Face.NORMAL)
+    /** The one-shot (reaction, hatch, celebration) that is playing right now, if any. */
+    fun shot(): Player? = app.oneShot?.takeIf { !it.done(now) }
+
+    /** Draws loop [id] started at [since]. Returns the head's screen y. */
+    fun drawLoop(fb: Fb, id: String, since: Long, cx: Int, groundY: Int, scale: Int, ctx: AnimCtx = app.blobCtx()): Int {
+        val a = Anims[id]
+        return Anims.draw(fb, a, a.index(now - since), cx, groundY, scale, ctx)
+    }
+
+    /** Draws the running one-shot, otherwise loop [id]. Returns the head's screen y. */
+    fun drawAnim(fb: Fb, id: String, since: Long, cx: Int, groundY: Int, scale: Int, ctx: AnimCtx = app.blobCtx()): Int {
+        val p = shot() ?: return drawLoop(fb, id, since, cx, groundY, scale, ctx)
+        return Anims.draw(fb, p.anim, p.index(now), cx, groundY, scale, app.oneShotCtx)
+    }
+
+    /** The demo for an exercise and what the blob holds. [weight] in hundredths of a kg, -1 for the default. */
+    fun demoOf(ex: Exercise, weight: Int): Pair<Anim, AnimCtx> {
+        val item = Anims.itemFor(ex.equip, ex.pattern)
+        // Machines, cables and bars for pull ups show a plain bar: the stack is not on screen.
+        val kg = when {
+            ex.equip == Equip.MACHINE || ex.equip == Equip.CABLE || ex.equip == Equip.BODYWEIGHT -> 20
+            weight < 0 -> 60
+            else -> weight / 100
         }
+        var a = Anims.demoFor(ex.pattern, ex.equip, ex.id)
+        if (a.id == "demo_press" && item == Item.BAR && kg >= 100) a = Anims["demo_press_heavy"]
+        return a to app.blobCtx().copy(item = item, kg = kg)
+    }
+
+    /** The one-shot if one runs, else the exercise demo: 3 reps, then it holds the start pose ([loop] keeps going). */
+    fun drawDemo(fb: Fb, ex: Exercise, weight: Int, since: Long, cx: Int, groundY: Int, scale: Int, loop: Boolean = false): Int {
+        shot()?.let { return Anims.draw(fb, it.anim, it.index(now), cx, groundY, scale, app.oneShotCtx) }
+        val (a, ctx) = demoOf(ex, weight)
+        val t = now - since
+        val idx = if (loop || a.id == "demo_cardio" || t < a.total * 3L) a.index(t) else 0
+        return Anims.draw(fb, a, idx, cx, groundY, scale, ctx)
+    }
+
+    /** Idle, with the strong-arms flex fidget mixed in when the arms are strong. Returns the head's screen y. */
+    fun drawIdle(fb: Fb, since: Long, cx: Int, groundY: Int, scale: Int, ctx: AnimCtx = app.blobCtx()): Int {
+        val idle = Anims["idle"]
+        if (ctx.look.arms < 2) return Anims.draw(fb, idle, idle.index(now - since), cx, groundY, scale, ctx)
+        val flex = Anims["idle_strong"]
+        val t = Math.floorMod(now - since, (idle.total + flex.total).toLong())
+        return if (t < idle.total) Anims.draw(fb, idle, idle.index(t), cx, groundY, scale, ctx)
+        else Anims.draw(fb, flex, flex.index(t - idle.total), cx, groundY, scale, ctx)
     }
 }
 
@@ -100,24 +121,36 @@ class HomeScreen(app: App) : Screen(app) {
         const val WISH_MS = 6000L
     }
 
-    /** A soft twinkle on the body part trained in the last 48 hours. Placeholder until real sprites. */
-    private fun recoveryGlow(fb: Fb, groups: Set<Group>, groundY: Int) {
-        if (groups.isEmpty()) return
-        val phase = ((now / 350) % 4).toInt()
-        val spots = buildList {
-            if (Group.PUSH in groups) { add(30 to groundY - 30); add(97 to groundY - 30) }
-            if (Group.PULL in groups) { add(44 to groundY - 52); add(83 to groundY - 52) }
-            if (Group.LEGS in groups) { add(48 to groundY - 6); add(79 to groundY - 6) }
-        }
-        spots.forEachIndexed { i, (x, y) ->
-            if ((i + phase) % 4 == 0) { fb.fill(x, y - 2, 1, 5, Pal.GOLD); fb.fill(x - 2, y, 5, 1, Pal.GOLD); fb.set(x, y, Pal.WHITE) }
-            else if ((i + phase) % 4 == 1) fb.set(x, y, Pal.GOLD)
-        }
+    private var since = 0L
+    /** At night the blob dozes until the first key. */
+    private var woke = false
+    private var heyUntil = 0L
+
+    private var entered = false
+
+    override fun enter() {
+        entered = true
+        since = now
+        val st = app.stats()
+        // First Home view after 8 or more days away: once per app start.
+        if (app.hatched && !app.welcomed && st.daysAway >= 8) { app.welcomed = true; app.play("welcome_back") }
+        app.welcomed = true
+    }
+
+    /** Key 0 pokes the blob. Every 10th poke in a row it says HEY!. */
+    private fun poke() {
+        if (!app.hatched) return
+        app.pokes++
+        app.play("poke")
+        if (app.pokes % 10 == 0) heyUntil = now + 600
     }
 
     override fun key(k: Key) {
         val active = app.session != null
+        woke = true
+        if (k != Key.D0) app.pokes = 0
         when (k) {
+            Key.D0 -> poke()
             Key.OK -> if (active) app.resume() else app.startRoutine()
             Key.LEFT -> if (!active) app.startFree()
             Key.RIGHT -> if (!active && db.routines.size > 1) { db.nextRoutine = (db.nextRoutine + 1).mod(db.routines.size); app.platform.fx(Fx.CLICK) }
@@ -129,6 +162,7 @@ class HomeScreen(app: App) : Screen(app) {
     }
 
     override fun render(fb: Fb) {
+        if (!entered) enter()
         val st = app.stats()
         Scene.sky(fb, now)
         // Name, level and the week, quietly at the top.
@@ -150,26 +184,43 @@ class HomeScreen(app: App) : Screen(app) {
         val night = evo.asleepAt(now)
         val sinceOpen = now - app.launchAt
         val active = app.session != null
-        val pose = when {
-            !app.hatched || app.reactUntil > now -> idlePose(st.sleepy)
-            night && sinceOpen < WAKE_MS -> Pose(face = Face.SLEEP, dy = ((now / 900) % 2).toInt())
-            night -> Pose(face = Face.SLEEPY)
-            !active && evo.restDay && sinceOpen > WISH_MS -> Pose(face = Face.SLEEP, squash = ((now / 900) % 2).toInt())
-            else -> idlePose(st.sleepy)
+        val dozing = night && !woke && app.hatched
+        val ctx = app.blobCtx().let { c ->
+            // Body parts trained in the last 48 hours glow softly.
+            val g = when {
+                Group.PUSH in evo.recovering -> GlowPart.ARMS
+                Group.LEGS in evo.recovering -> GlowPart.LEGS
+                Group.PULL in evo.recovering -> GlowPart.POSTURE
+                else -> null
+            }
+            if (g != null && !dozing) c.copy(glow = g, glowPhase = ((now / 500) % 2).toInt()) else c
         }
-        drawBlob(fb, 64, groundY, 2, pose)
-        if (app.hatched) recoveryGlow(fb, evo.recovering, groundY)
+        val look = ctx.look
+        val headY = when {
+            !app.hatched -> drawAnim(fb, "egg_idle", since, 64, groundY, 2, ctx)
+            dozing -> drawAnim(fb, "doze_night", since, 64, groundY, 2, ctx)
+            night -> drawAnim(fb, "mood_sleepy", since, 64, groundY, 2, ctx)
+            !active && evo.restDay && sinceOpen > WISH_MS -> drawAnim(fb, "rest_day", since, 64, groundY, 2, ctx)
+            st.tired -> drawAnim(fb, "mood_tired", since, 64, groundY, 2, ctx)
+            st.sleepy -> drawAnim(fb, "mood_sleepy", since, 64, groundY, 2, ctx)
+            look.shape == 0 -> drawAnim(fb, "mood_slouch", since, 64, groundY, 2, ctx)
+            shot() != null -> drawAnim(fb, "idle", since, 64, groundY, 2, ctx)
+            else -> drawIdle(fb, since, 64, groundY, 2, ctx)
+        }
+        val busy = shot() != null
         val bubble = when {
+            now < heyUntil -> L.hey
+            busy -> null
             !app.hatched -> L.hatchMe
-            night && sinceOpen < WAKE_MS -> "ZZZ"
+            dozing -> null
             night -> null
             active -> null
             sinceOpen < WISH_MS -> evo.wish?.let { L.wish(it) } ?: L.restWish
             evo.restDay -> L.napBubble
-            st.sleepy -> "..."
+            st.sleepy || st.tired -> "..."
             else -> null
         }
-        if (bubble != null) Scene.bubble(fb, bubble, 64, 50)
+        if (bubble != null) Scene.bubble(fb, bubble, 64, minOf(50, headY - 4))
         hit(0, 30, fb.w, 80, Key.OK)
 
         // One clear action.
@@ -204,6 +255,9 @@ class SetScreen(app: App) : Screen(app) {
     private fun liveWeight(): Int =
         if (field == 0 && typing.isNotEmpty()) ((typing.toDoubleOrNull() ?: 0.0) * 100).toInt() else w
     private var r = 0
+    /** The demo restarts when the screen opens or a value changes. */
+    private var demoSince = 0L
+    private var demoKey = ""
     private var shownEx: String? = null
     private var shownDone = -1
 
@@ -292,7 +346,7 @@ class SetScreen(app: App) : Screen(app) {
         if (item == null) {
             Font.drawShadow(fb, L.freeWorkout, 8, 10, Pal.GOLD)
             Scene.ground(fb, 100, now)
-            drawBlob(fb, 64, 100, 2, idlePose())
+            drawAnim(fb, "idle", 0, 64, 100, 2)
             Font.draw(fb, "OK", 8, 124, Pal.GOLD)
             Font.draw(fb, L.pickExercise, 22, 124, Pal.WHITE)
             hit(0, 118, fb.w, 16, Key.OK)
@@ -312,11 +366,9 @@ class SetScreen(app: App) : Screen(app) {
         // Blob doing the exercise.
         val groundY = 82
         Scene.ground(fb, groundY, now, lanternX = 104)
-        val frames = Blob.frames(ex.pattern, ex.equip, liveWeight())
-        val pose = if (app.reactUntil > now) Pose(Arms.FLEX, face = Face.HAPPY, sweat = true)
-        else frames[((now / 700) % frames.size).toInt()]
-        drawBlob(fb, 56, groundY, 2, pose)
-        if (app.reactUntil > now && app.reactText.isNotEmpty()) Scene.bubble(fb, app.reactText, 64, 36)
+        val key = "${ex.id}/$field/${liveWeight()}/$r/${item.done}"
+        if (key != demoKey) { demoKey = key; demoSince = now }
+        drawDemo(fb, ex, liveWeight(), demoSince, 56, groundY, 2)
 
         // Two steppers on calm ground.
         fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
@@ -383,10 +435,7 @@ class RestScreen(app: App) : Screen(app) {
 
         val groundY = 92
         Scene.ground(fb, groundY, now)
-        val breathing = Pose(face = if ((now / 120) % 30 == 0L) Face.BLINK else Face.NORMAL, squash = ((now / 900) % 2).toInt())
-        val pose = if (app.reactUntil > now) Pose(Arms.FLEX, face = Face.HAPPY, sweat = true, dy = -((now / 200) % 2).toInt()) else breathing
-        drawBlob(fb, 64, groundY, 1, pose)
-        if (app.reactUntil > now && app.reactText.isNotEmpty()) Scene.bubble(fb, app.reactText, 64, 62)
+        drawAnim(fb, "idle", 0, 64, groundY, 1)
 
         fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
         s.item?.let { item ->
@@ -579,28 +628,63 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
 
 class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
     private var start = 0L
+    private var endAt = 0L
     private var closed = false
-    override fun enter() { start = now; app.platform.fx(if (sum.levelUp) Fx.LEVEL_UP else Fx.TROPHY) }
-    override fun tick() { if (!closed && now - start > DURATION && !app.toastShowing) close() }
-    override fun key(k: Key) { if (now - start > 400) close() }
+    /** The blob as it was before this workout; later animations change it step by step. */
+    private val before = AnimCtx(look = sum.lookBefore, stage = sum.stageBefore ?: sum.stageAfter, form = sum.form)
+    private val done = before.copy(
+        xp = sum.xp, pips = sum.weekDone, pipTotal = sum.goal, goalHit = sum.weekDone == sum.goal, stamp = L.doneStamp,
+    )
+
+    override fun enter() {
+        start = now
+        // The one bigger moment, then each change gets its own beat.
+        app.play("workout_done", done)
+        if (sum.levelUp) app.queue("level_up", before.copy(text = "${L.lv} ${sum.level}"))
+        val a = sum.lookBefore; val b = sum.lookAfter
+        if (b != a) {
+            val part = when { b.arms != a.arms -> GlowPart.ARMS; b.legs != a.legs -> GlowPart.LEGS; else -> GlowPart.POSTURE }
+            app.queue("glow_up", before.copy(look = b, oldLook = a, glow = part))
+        }
+        val old = sum.stageBefore
+        if (old != null && old != sum.stageAfter) {
+            val after = before.copy(look = b, stage = sum.stageAfter, oldStage = old)
+            if (sum.stageAfter == LifeStage.ADULT) app.queue("evolve_adult", after.copy(bubble = "${sum.formName}!"))
+            else app.queue("stage_up", after.copy(bubble = "${L.stage(Stage.valueOf(sum.stageAfter.name))}!"))
+        }
+    }
+
+    override fun tick() {
+        if (closed) return
+        if (app.shotRunning) { endAt = 0; return }
+        if (endAt == 0L) endAt = now
+        if (now - endAt > CLOSE_MS && !app.toastShowing) close()
+    }
+
+    override fun key(k: Key) { if (now - start > 400 && !app.shotRunning) close() }
     private fun close() { closed = true; app.go(HomeScreen(app)); app.platform.exit() }
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.centerShadow(fb, L.summary1, 10, Pal.GOLD, 2)
-        Font.centerShadow(fb, L.summary2, 23, Pal.GOLD, 2)
-        Scene.ground(fb, 92, now)
-        drawBlob(fb, 64, 92, 2, Pose(Arms.FLEX, face = Face.HAPPY, sweat = true, dy = -((now / 250) % 2).toInt()))
-        fb.fill(0, 96, fb.w, 64, Pal.NAVY)
-        Font.centerShadow(fb, "+${sum.xp} XP", 100, Pal.WHITE, 2)
+        Scene.ground(fb, 100, now)
+        val p = app.oneShot
+        if (p != null) {
+            // The XP bar, dots and stamp stay up while level up and growth play.
+            if (p.anim.id != "workout_done") {
+                val wd = Anims["workout_done"]
+                Anims.drawEffects(fb, wd, wd.frames.lastIndex, 60, 100, 2, done, 0, setOf("pips", "xp", "stamp"))
+            }
+            Anims.draw(fb, p.anim, p.index(now), 60, 100, 2, app.oneShotCtx)
+        } else drawBlob(fb, 60, 100, 2, Pose(Arms.FLEX, face = Face.HAPPY), sum.lookAfter)
+        fb.fill(0, 120, fb.w, 40, Pal.NAVY)
         val line = "${L.sets(sum.sets)}  ${if (sum.volumeKg >= 1000) "%.1f T".format(sum.volumeKg / 1000.0) else "${sum.volumeKg} KG"}"
-        Font.center(fb, line, 116, Pal.SHADE)
-        if (sum.prs > 0) Font.center(fb, L.newPrs(sum.prs), 125, Pal.PINK)
-        if (sum.levelUp) Font.center(fb, L.level(sum.level), 134, Pal.GOLD)
-        Font.center(fb, L.seeYou, 150, Pal.NAVY_LIGHT)
+        Font.center(fb, line, 124, Pal.SHADE)
+        if (sum.prs > 0) Font.center(fb, L.newPrs(sum.prs), 133, Pal.PINK)
+        if (sum.levelUp) Font.center(fb, L.level(sum.level), 142, Pal.GOLD)
+        Font.center(fb, L.seeYou, 152, Pal.NAVY_LIGHT)
     }
 
-    companion object { const val DURATION = 2500L }
+    companion object { const val CLOSE_MS = 600L }
 }
 
 // =====================================================================
@@ -764,17 +848,15 @@ class StatsScreen(app: App) : Screen(app) {
             val x = 4 + i * 29
             val got = f in evo.formsReached
             if (i == sel) fb.rect(x - 1, 89, 30, 33, Pal.WHITE)
-            // Silhouette in flat navy until unlocked. Real form sprites come from the animation spec.
-            val spr = Blob.sprite(Look(), Pose(face = Face.HAPPY))
+            // The adult form's own sprite; an unknown shape in flat navy until it is reached.
+            val pose = Pose(face = Face.HAPPY, stage = LifeStage.ADULT, form = if (got) f.body else BodyForm.UNKNOWN)
+            val spr = Blob.sprite(Look(), pose)
             for (yy in 0 until spr.h) for (xx in 0 until spr.w) {
                 val c = spr[xx, yy]
                 if (c == Pal.CLEAR) continue
-                val col = when {
-                    !got -> if (c == Pal.BLACK) Pal.NAVY_LIGHT else Pal.NAVY
-                    (f == Form.GOLDEN || f == Form.ELDER) && c == Pal.WHITE -> Pal.GOLD
-                    else -> c
-                }
-                fb.set(x - 2 + xx, 89 + yy, col)
+                val px = x - 2 + xx - Blob.OX; val py = 89 + yy - Blob.OY
+                if (px !in x until x + 28 || py !in 90 until 121) continue
+                fb.set(px, py, if (got) c else if (c == Pal.BLACK) Pal.NAVY_LIGHT else Pal.NAVY)
             }
             app.hits += Hit(x - 1, 89, 30, 33, null, i)
         }

@@ -160,6 +160,9 @@ object L {
         Group.LEGS -> t("LEGS TODAY?", "HEUTE BEINE?"); Group.PUSH -> t("SOME PUSH?", "BISSCHEN PUSH?")
         Group.PULL -> t("PULL DAY?", "PULL-TAG?"); Group.CORE -> t("CORE?", "CORE?")
     }
+    fun trophyLabel(tier: Tier) = t("${tier(tier)} TROPHY", "${tier(tier)}-TROPHÄE")
+    val doneStamp get() = t("DONE!", "FERTIG!")
+    val hey get() = t("HEY!", "HEY!")
     val restWish get() = t("GOAL MET. REST!", "ZIEL ERREICHT. PAUSE!")
     val napBubble get() = t("NAP ${Font.HEART}", "NICKERCHEN ${Font.HEART}")
     val dexNow get() = t("NOW", "JETZT")

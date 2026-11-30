@@ -117,6 +117,24 @@ class Stats(val db: Db, val now: Long) {
         return !weeks.contains(last) || !hit(last)
     }
 
+    /** Weekly goals missed in a row, counting back from last week. Zero once this week has a workout. */
+    val missedWeeks: Int get() {
+        if (finished.isEmpty() || doneThisWeek > 0) return 0
+        var n = 0
+        var w = thisWeek.minusWeeks(1)
+        while (n < 52 && !hit(w)) { n++; if (firstWeek == null || !w.isAfter(firstWeek)) break; w = w.minusWeeks(1) }
+        return n
+    }
+
+    /** Two or more missed weeks in a row: tired, not chubby. */
+    val tired get() = missedWeeks >= 2
+
+    /** Days since the last finished workout, or -1 when there is none. */
+    val daysAway: Int get() {
+        val last = finished.maxOfOrNull { it.end ?: it.start } ?: return -1
+        return ((now - last) / 86_400_000L).toInt()
+    }
+
     private fun computeBody(): Map<Group, Int> {
         val pts = mutableMapOf(Group.PUSH to 3, Group.PULL to 3, Group.LEGS to 3)
         val byWeek = finished.groupBy { weekOf(it.start) }

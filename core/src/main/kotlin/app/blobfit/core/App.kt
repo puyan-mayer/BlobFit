@@ -12,7 +12,7 @@ enum class Key {
 }
 
 /** Sound and vibration events. The platform decides what to play based on the phone's sound mode. */
-enum class Fx { CLICK, SET, SWITCH, REST_OVER, PR, TROPHY, LEVEL_UP, HATCH, ERROR }
+enum class Fx { CLICK, SET, SWITCH, REST_OVER, PR, TROPHY, LEVEL_UP, HATCH, ERROR, XP }
 
 /** Everything the core needs from Android. */
 interface Platform {
@@ -76,7 +76,7 @@ class Session(
 }
 
 /** Short message shown at the top for about a second. */
-class Toast(val text: String, val color: Int, val trophy: Boolean, var until: Long = 0)
+class Toast(val text: String, val color: Int, val trophy: Boolean, var until: Long = 0, val label: String = "", var shown: Long = 0)
 
 /**
  * The whole app state machine. Pure Kotlin, so it runs and renders on the JVM for tests.
@@ -95,10 +95,16 @@ class App(
         private set
     val hits = ArrayList<Hit>()
     private val toasts = ArrayDeque<Toast>()
-    /** Reaction animation after a confirmed set, until this time. */
-    var reactUntil = 0L
-    var reactText = ""
-    var hatchAt = 0L
+    /** The running one-shot animation (reaction, hatch, celebration) and what it shows. */
+    var oneShot: Player? = null
+        private set
+    var oneShotCtx = AnimCtx()
+        private set
+    private val shotQueue = ArrayDeque<Pair<String, AnimCtx>>()
+    /** Pokes in a row on Home, for the HEY! bubble. */
+    var pokes = 0
+    /** Welcome back plays once per app start. */
+    var welcomed = false
     /** Show footer key hints for the first few app starts. */
     val showHints get() = db.launches <= HINT_LAUNCHES
 
@@ -198,7 +204,50 @@ class App(
 
     fun key(k: Key) {
         now = clock()
+        // Any key during a one-shot jumps to its last frame, then is handled normally.
+        // On the summary the first key only skips, a second one closes.
+        val skipped = oneShot?.skip(now) == true
+        if (skipped && screen is SummaryScreen) return
         screen.key(k)
+    }
+
+    // ---- animations ----
+    fun play(id: String, ctx: AnimCtx = blobCtx()) {
+        oneShot = Player(Anims[id], now)
+        oneShotCtx = ctx
+        shotQueue.clear()
+    }
+
+    /** Plays after the current one-shot (celebrations queue on the summary). */
+    fun queue(id: String, ctx: AnimCtx = blobCtx()) {
+        if (oneShot == null || oneShot!!.done(now)) play(id, ctx) else shotQueue.addLast(id to ctx)
+    }
+
+    val shotRunning get() = oneShot?.let { !it.done(now) || shotQueue.isNotEmpty() } ?: false
+
+    private fun tickShots() {
+        val p = oneShot ?: return
+        p.sounds(now) { platform.fx(it) }
+        if (p.done(now) && shotQueue.isNotEmpty()) {
+            val (id, ctx) = shotQueue.removeFirst()
+            oneShot = Player(Anims[id], now); oneShotCtx = ctx
+        }
+    }
+
+    // ---- growth, cached per minute and per change ----
+    private var evoKey = ""
+    private var evoCache: Evolution? = null
+    private var lookCache = Look()
+    fun evo(): Evolution {
+        val key = "${db.sets.size}/${db.workouts.size}/${db.workouts.lastOrNull()?.end}/${db.weeklyGoal}/${now / 60_000}"
+        if (key != evoKey || evoCache == null) { evoCache = Evolution(db, now); lookCache = look(); evoKey = key }
+        return evoCache!!
+    }
+
+    /** The blob as it is now, for animations. */
+    fun blobCtx(): AnimCtx {
+        val e = evo()
+        return AnimCtx(look = lookCache, stage = e.lifeStage, form = e.bodyForm)
     }
 
     /** Tap at logical pixel coordinates. */
@@ -211,6 +260,7 @@ class App(
     /** Called often by the platform. Returns true while something is animating. */
     fun tick(): Boolean {
         now = clock()
+        tickShots()
         screen.tick()
         return true
     }
@@ -223,10 +273,30 @@ class App(
     }
 
     // ---- toasts ----
-    fun toast(text: String, color: Int = Pal.GOLD, trophy: Boolean = false) { toasts.addLast(Toast(text, color, trophy)) }
+    fun toast(text: String, color: Int = Pal.GOLD, trophy: Boolean = false, label: String = "") {
+        toasts.addLast(Toast(text, color, trophy, label = label))
+    }
 
     private fun drawToast(fb: Fb) {
         val t = toasts.firstOrNull() ?: return
+        if (t.trophy) {
+            // Spec motion: slide in 6, 6, 4 px, hold with a glint, slide out; 200 ms gap to the next one.
+            if (t.shown == 0L) t.shown = now
+            val el = now - t.shown
+            val m = Anims.toastAt(el)
+            if (m == null) { if (el > Anims["trophy_toast"].total + TOAST_GAP_MS) { toasts.removeFirst(); return drawToast(fb) }; return }
+            val (y, glint) = m
+            fb.fill(0, y, fb.w, 14, Pal.BLACK)
+            fb.fill(0, y + 13, fb.w, 1, t.color)
+            Scene.cup(fb, 4, y + 2, t.color)
+            Font.draw(fb, t.label, 17, y + 1, Pal.HINT)
+            Font.draw(fb, Font.fit(t.text, fb.w - 20), 17, y + 7, Pal.WHITE)
+            if (glint >= 0 && (t.color == Pal.GOLD || t.color == Tier.PLATINUM.color)) {
+                val gx = 5 + glint * 3; val gy = y + 2 + glint
+                fb.set(gx, gy, Pal.WHITE); fb.set(gx + 1, gy + 1, Pal.WHITE)
+            }
+            return
+        }
         if (t.until == 0L) t.until = now + TOAST_MS
         if (now > t.until) { toasts.removeFirst(); return drawToast(fb) }
         fb.fill(4, 3, fb.w - 8, 15, Pal.BLACK)
@@ -323,19 +393,22 @@ class App(
         item.done++
         s.drafts.remove(item.exId)
 
-        reactUntil = now + REACT_MS
-        reactText = when {
-            firstEver -> L.hello
-            pr -> L.prBubble
-            item.finished -> L.doneBubble
-            else -> L.reactions[(db.sets.size) % L.reactions.size]
+        // One reaction, by priority: hatch > PR > last set > hard set > hop. Sounds come from the animation.
+        val cfg = db.config(ex.id)
+        val target = if (cfg.hasRange) cfg.repMin else cfg.reps
+        val reaction = when {
+            firstEver -> "egg_hatch"
+            pr -> "pr_flash"
+            item.finished -> "react_flex"
+            reps < target -> "react_phew"
+            else -> "react_hop"
         }
-        if (firstEver) { hatchAt = now; platform.fx(Fx.HATCH) }
-        else platform.fx(if (pr) Fx.PR else Fx.SET)
+        val unit = if (ex.unit == Measure.REPS) "" else ""
+        play(reaction, blobCtx().copy(label = if (weight > 0) "${Kg.fmt(weight)} KG$unit" else "$reps", bubble = if (firstEver) L.hello else null))
         if (pr && !firstEver) toast(L.newPr(Font.fit(ex.label().uppercase(), 56), Kg.fmt(weight)), Pal.GOLD)
 
         val after = stats()
-        if (after.level > levelBefore) { toast(L.level(after.level), Pal.GOLD); platform.fx(Fx.LEVEL_UP) }
+        if (after.level > levelBefore) toast(L.level(after.level), Pal.GOLD)
         checkTrophies(after)
 
         // Superset: A then B without rest, then one rest for the round, then A again.
@@ -501,7 +574,12 @@ class App(
         return true
     }
 
-    class Summary(val xp: Int, val sets: Int, val prs: Int, val volumeKg: Long, val level: Int, val levelUp: Boolean)
+    class Summary(
+        val xp: Int, val sets: Int, val prs: Int, val volumeKg: Long, val level: Int, val levelUp: Boolean,
+        val lookBefore: Look = Look(), val lookAfter: Look = Look(),
+        val stageBefore: LifeStage? = null, val stageAfter: LifeStage = LifeStage.TEEN, val form: BodyForm = BodyForm.MOCHI,
+        val formName: String = "", val weekDone: Int = 0, val goal: Int = 3,
+    )
 
     fun finishWorkout(quiet: Boolean = false) {
         val s = session ?: return
@@ -516,6 +594,8 @@ class App(
         }
         val before = stats()
         val xpBefore = before.xp - sets.size * Stats.XP_SET - sets.count { it.pr } * Stats.XP_PR
+        val evoBefore = Evolution(db, now)
+        val lookBefore = look(before)
         val w = db.workouts.first { it.id == s.workoutId }
         db.updateWorkout(w.copy(end = maxOf(now, sets.maxOf { it.time })))
         if (s.routineId != null && db.routines.isNotEmpty()) {
@@ -528,13 +608,17 @@ class App(
         val levelUp = after.level > Stats.levelFor(xpBefore)
         checkTrophies(after)
         if (quiet) return
-        go(SummaryScreen(this, Summary(after.xp - xpBefore, sets.size, sets.count { it.pr }, after.volume(s.workoutId), after.level, levelUp)))
+        val evoAfter = Evolution(db, now)
+        val stageBefore = evoBefore.lifeStage.takeIf { evoBefore.stage != evoAfter.stage && evoBefore.stage != Stage.EGG }
+        go(SummaryScreen(this, Summary(after.xp - xpBefore, sets.size, sets.count { it.pr }, after.volume(s.workoutId), after.level, levelUp,
+            lookBefore, look(after), stageBefore, evoAfter.lifeStage, evoAfter.bodyForm,
+            evoAfter.form?.let { L.form(it) } ?: "", after.doneThisWeek, after.goal)))
     }
 
     fun checkTrophies(st: Stats) {
         for (t in Trophies.newlyEarned(db, st)) {
             db.unlockTrophy(t.id, now)
-            toast("${L.tier(t.tier)}: ${t.title().uppercase()}", t.tier.color, trophy = true)
+            toast(t.title().uppercase(), t.tier.color, trophy = true, label = L.trophyLabel(t.tier))
             platform.fx(Fx.TROPHY)
         }
     }
@@ -550,7 +634,7 @@ class App(
 
     companion object {
         const val TOAST_MS = 1300L
-        const val REACT_MS = 1600L
+        const val TOAST_GAP_MS = 200L
         const val HINT_LAUNCHES = 6
         val REACTIONS = listOf("*HUFF*", "ONE MORE!", "NICE!", "*PUFF*", "STRONG!", "YEAH!", "*SWEAT*")
     }

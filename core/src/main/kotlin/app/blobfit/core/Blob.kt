@@ -3,9 +3,19 @@ package app.blobfit.core
 /** Body levels: 0 weak, 1 normal, 2 strong. */
 data class Look(val arms: Int = 1, val shape: Int = 1, val legs: Int = 1)
 
-enum class Arms { DOWN, UP, OUT, BENT, CHEST, FLEX }
-enum class Item { NONE, BAR, DB, KB }
-enum class Face { NORMAL, BLINK, HAPPY, SLEEPY, EFFORT, SLEEP }
+enum class Arms { DOWN, UP, OUT, BENT, CHEST, FLEX, HALF, LOW, HANG, TILT }
+enum class Item { NONE, BAR, DB, DB1, KB }
+enum class Face { NORMAL, BLINK, HAPPY, SLEEPY, EFFORT, SLEEP, LOOK, WOW, YAWN, CONTENT }
+enum class Base { STAND, SEAT, KNEEL, LIE }
+enum class LifeStage { BABY, KID, TEEN, ADULT }
+enum class GlowPart { ARMS, LEGS, POSTURE }
+
+/** Silhouette deltas per evolution form: rx, ry, widen factor, extra leg width. Teen gets half, adult the full delta. */
+enum class BodyForm(val drx: Float, val dry: Float, val k: Float, val lw: Int) {
+    MOCHI(0f, 0f, 0f, 0), BULWARK(1.5f, -0.5f, -0.22f, 0), ARROW(-0.5f, 1.2f, -0.3f, 0), SPROUT(1.0f, -1.0f, 0.22f, 1),
+    BREEZE(-1.5f, 0.3f, 0f, 0), GOLDEN(0f, 0f, 0f, 0), OWL(0.5f, -0.3f, 0.05f, 0), BIRD(-0.5f, 0f, 0f, 0),
+    ELDER(0.5f, 0f, 0.1f, 0), UNKNOWN(0f, 0f, 0f, 0),
+}
 
 data class Pose(
     val arms: Arms = Arms.DOWN,
@@ -15,263 +25,133 @@ data class Pose(
     val walk: Int = 0,
     val dx: Int = 0,
     val face: Face = Face.NORMAL,
-    val sweat: Boolean = false,
-    /** How heavy the held item looks: 0 empty bar up to 5 bending bar. */
-    val load: Int = 2,
+    /** Sweat drop position 0 (none) to 3, sliding down 2 px per step. */
+    val sweat: Int = 0,
+    /** Total barbell weight in kg; also sizes dumbbells and kettlebells. */
+    val kg: Int = 60,
+    /** Extra end droop for one frame (whip). */
+    val lag: Int = 0,
+    /** Right arm, when it differs from the left one. */
+    val armsR: Arms? = null,
+    val look: Int = 0,
+    val stage: LifeStage = LifeStage.TEEN,
+    val form: BodyForm = BodyForm.MOCHI,
+    val base: Base = Base.STAND,
+    val kick: Int = 0,
+    val slouch: Int = 0,
+    val eyeDy: Int = 0,
+    val glow: GlowPart? = null,
+    val glowPhase: Int = 0,
 )
 
 /**
- * Code generated placeholder sprites for the blob, built from layered parts on a 32x32 grid.
- * Real art can later replace this with a sprite sheet of the same layout.
+ * Code generated blob sprites, a 1:1 port of the animation spec's reference renderer (tools/gfx.py).
+ * The 32x32 body cell sits at (OX, OY) inside a 48x40 cell, so bars and plates can stick out.
  */
 object Blob {
     const val SIZE = 32
+    const val OX = 8
+    const val OY = 8
+    const val CW = 48
+    const val CH = 40
+    const val SKY = 0xFF8EC9F0.toInt()
     private val cache = HashMap<Any, Sprite>()
 
-    fun sprite(look: Look, pose: Pose): Sprite = cache.getOrPut(look to pose) { build(look, pose) }
+    /** Head anchor of the last built sprite per key: top of the body in cell coordinates. */
+    private val anchors = HashMap<Any, Int>()
 
-    private class BodyShape(val cx: Float, val cy: Float, val rx: Float, val ry: Float, val shape: Int) {
-        fun inside(x: Float, y: Float): Boolean {
-            val dx = (x - cx) / rx
-            val dy = (y - cy) / ry
-            return when (shape) {
-                0 -> { // small and soft: a slimmer round, never chubby
-                    val narrow = 1.12f
-                    (dx * narrow) * (dx * narrow) + dy * dy <= 1f
-                }
-                2 -> { // V-mochi: wide shoulders, narrower base
-                    val widen = 1f - 0.28f * dy
-                    (dx / widen) * (dx / widen) + dy * dy <= 1f
-                }
-                else -> dx * dx + dy * dy <= 1f
-            }
+    fun sprite(look: Look, pose: Pose): Sprite = cache.getOrPut(look to pose) { build(look, pose) }
+    fun headTop(look: Look, pose: Pose): Int { sprite(look, pose); return anchors[look to pose] ?: 12 }
+
+    private fun inside(cx: Float, cy: Float, rx: Float, ry: Float, shape: Int, x: Float, y: Float, k: Float): Boolean {
+        val dx = (x - cx) / rx
+        val dy = (y - cy) / ry
+        val widen = 1f + ((when (shape) { 0 -> 0.3f; 2 -> -0.28f; else -> 0f }) + k) * dy
+        return (dx / widen) * (dx / widen) + dy * dy <= 1f
+    }
+
+    private class Rect(val x: Int, val y: Int, val w: Int, val h: Int)
+    private class Side(val left: List<Rect>, val right: List<Rect>, val hl: Pair<Int, Int>, val hr: Pair<Int, Int>)
+
+    private fun armRects(lvl: Int, kind: Arms, lx: Int, rx: Int, sy: Int): Side {
+        val t = intArrayOf(2, 3, 3)[lvl]
+        val ln = intArrayOf(2, 5, 6)[lvl]
+        val up = ln - 1
+        val topUp = sy - ln - 3
+        val halfTop = sy - ln / 2 - 2
+        fun r(x: Int, y: Int, w: Int, h: Int) = Rect(x, y, w, h)
+        val s2 = lvl == 2
+        return when (kind) {
+            Arms.DOWN -> Side(listOf(r(lx - t, sy, t, ln)) + (if (s2) listOf(r(lx - t - 1, sy + 1, 1, 3)) else emptyList()),
+                listOf(r(rx + 1, sy, t, ln)) + (if (s2) listOf(r(rx + 1 + t, sy + 1, 1, 3)) else emptyList()),
+                (lx - t / 2 - 1) to (sy + ln - 1), (rx + 1 + t / 2) to (sy + ln - 1))
+            Arms.HANG -> Side(listOf(r(lx - t, sy + 1, t, ln)), listOf(r(rx + 1, sy + 1, t, ln)),
+                (lx - t / 2 - 1) to (sy + ln), (rx + 1 + t / 2) to (sy + ln))
+            Arms.OUT -> Side(listOf(r(lx - ln - 1, sy - 1, ln + 1, t)) + (if (s2) listOf(r(lx - 4, sy - 2, 2, 2)) else emptyList()),
+                listOf(r(rx + 1, sy - 1, ln + 1, t)) + (if (s2) listOf(r(rx + 3, sy - 2, 2, 2)) else emptyList()),
+                (lx - ln - 1) to (sy - 1 + t / 2), (rx + ln + 1) to (sy - 1 + t / 2))
+            Arms.LOW -> Side(listOf(r(lx - t - 1, sy, t, 2), r(lx - t - 2, sy + 2, t, 2)),
+                listOf(r(rx + 2, sy, t, 2), r(rx + 3, sy + 2, t, 2)),
+                (lx - t - 2 + t / 2) to (sy + 3), (rx + 3 + t / 2) to (sy + 3))
+            Arms.UP -> Side(listOf(r(lx - t, topUp, t, ln + 3)) + (if (s2) listOf(r(lx - t - 1, topUp + 3, 2, 2)) else emptyList()),
+                listOf(r(rx + 1, topUp, t, ln + 3)) + (if (s2) listOf(r(rx + t, topUp + 3, 2, 2)) else emptyList()),
+                (lx - t / 2 - 1) to topUp, (rx + 1 + t / 2) to topUp)
+            Arms.TILT -> Side(listOf(r(lx - t - 1, topUp + 1, t, ln + 2)), listOf(r(rx + 2, topUp + 1, t, ln + 2)),
+                (lx - t / 2 - 2) to (topUp + 1), (rx + 2 + t / 2) to (topUp + 1))
+            Arms.HALF -> Side(listOf(r(lx - t, halfTop, t, sy - halfTop + 2)), listOf(r(rx + 1, halfTop, t, sy - halfTop + 2)),
+                (lx - t / 2 - 1) to halfTop, (rx + 1 + t / 2) to halfTop)
+            Arms.CHEST -> Side(listOf(r(lx - t, sy, t, 4)), listOf(r(rx + 1, sy, t, 4)),
+                (lx - t / 2 - 1) to (sy + 2), (rx + 1 + t / 2) to (sy + 2))
+            Arms.BENT -> Side(listOf(r(lx - t, sy, t, 3), r(lx - t + 1, sy - 2, t, 3)) + (if (s2) listOf(r(lx - t - 1, sy, 2, 2)) else emptyList()),
+                listOf(r(rx + 1, sy, t, 3), r(rx, sy - 2, t, 3)) + (if (s2) listOf(r(rx + t, sy, 2, 2)) else emptyList()),
+                (lx - t / 2) to (sy - 2), (rx + t / 2) to (sy - 2))
+            Arms.FLEX -> Side(listOf(r(lx - up - 1, sy - 1, up + 1, t), r(lx - up - 1, sy - 1 - up, t, up + 1)) + (if (lvl >= 1) listOf(r(lx - up + 1, sy - 3, 2, 2)) else emptyList()),
+                listOf(r(rx + 1, sy - 1, up + 1, t), r(rx + up + 1 - t + 1, sy - 1 - up, t, up + 1)) + (if (lvl >= 1) listOf(r(rx + up - 2, sy - 3, 2, 2)) else emptyList()),
+                (lx - up) to (sy - 1 - up), (rx + up) to (sy - 1 - up))
         }
     }
 
-    /** Extra room around the 32x32 body so big plates fit: PAD on the sides and on top. */
-    const val PAD = 12
-
-    private fun build(look: Look, p: Pose): Sprite {
-        val (body, hands) = buildBody(look, p)
-        if (p.item == Item.NONE) return body
-        val out = Sprite(SIZE + 2 * PAD, SIZE + PAD)
-        for (y in 0 until SIZE) for (x in 0 until SIZE) out[x + PAD, y + PAD] = body[x, y]
-        drawItem(out, p.item, p.load, intArrayOf(hands[0] + PAD, hands[1] + PAD, hands[2] + PAD))
+    // ---- barbell plates ----
+    /** Plates per side, inner to outer, from the total barbell weight (20 kg bar). Values in tenths of a kg. */
+    fun platesFor(kg: Int): List<Int> {
+        var side = maxOf(0, (kg - 20) * 10 / 2)
+        val out = ArrayList<Int>()
+        for (w in intArrayOf(200, 100, 50)) while (side >= w && out.size < 4) { out += w; side -= w }
+        if (side > 0 && out.size < 4) out += 25
         return out
     }
 
-    private fun buildBody(look: Look, p: Pose): Pair<Sprite, IntArray> {
-        val out = Sprite(SIZE, SIZE)
-        val legH = intArrayOf(2, 4, 5)[look.legs]
-        val ground = 31
-        // Body size from shape level.
-        val baseRx = floatArrayOf(10.5f, 9.5f, 10.5f)[look.shape]
-        val baseRy = floatArrayOf(8.5f, 9.5f, 10f)[look.shape]
-        val rx = baseRx + p.squash * 0.7f
-        val ry = baseRy - p.squash * 0.8f
-        val bottom = ground - legH + 2 + (if (p.squash > 0) 1 else 0)
-        val cy = bottom - ry + p.dy.coerceAtLeast(0) * 0f
-        val cx = 16f + p.dx
-        val body = BodyShape(cx, cy, rx, ry, look.shape)
+    private fun plate(w: Int) = when (w) { 200 -> 7 to Pal.BROWN; 100 -> 5 to Pal.DARK_GREEN; 50 -> 3 to Pal.GOLD; else -> 3 to Pal.SHADE }
+    fun bendFor(kg: Int) = if (kg < 100) 0 else if (kg < 160) 1 else 2
 
-        // Legs layer.
-        val legs = Sprite(SIZE, SIZE)
-        val legW = intArrayOf(3, 3, 5)[look.legs]
-        val gap = intArrayOf(3, 3, 2)[look.legs]
-        val lx = (cx - gap / 2f - legW).toInt()
-        val rxLeg = (cx + gap / 2f + (if (gap % 2 == 1) 1 else 0)).toInt()
-        val legTop = ground - legH - 1
-        val lh1 = legH + 1 - (if (p.walk > 0) 1 else 0)
-        val lh2 = legH + 1 - (if (p.walk < 0) 1 else 0)
-        legs.fill(lx, ground - lh1 + 1, legW, lh1, Pal.WHITE)
-        legs.fill(rxLeg, ground - lh2 + 1, legW, lh2, Pal.WHITE)
-        if (look.legs == 2) { // stompers get a darker sole
-            legs.fill(lx - 1, ground, legW + 1, 1, Pal.SHADE)
-            legs.fill(rxLeg, ground, legW + 1, 1, Pal.SHADE)
-        }
-        if (legTop < 0) Unit
-        composite(out, legs.outline())
-
-        // Body layer with soft shading on the lower right.
-        val bodyS = Sprite(SIZE, SIZE)
-        for (y in 0 until SIZE) for (x in 0 until SIZE) {
-            val fx = x + 0.5f; val fy = y + 0.5f
-            if (body.inside(fx, fy)) {
-                bodyS[x, y] = if (!body.inside(fx + 1.6f, fy + 1.6f)) Pal.SHADE else Pal.WHITE
+    private fun drawBar(s: Sprite, l: Int, r: Int, y: Int, kg: Int, lag: Int) {
+        val shape = HashMap<Pair<Int, Int>, Int>()
+        val bend = bendFor(kg) + lag
+        val plates = platesFor(kg)
+        val sleeve = 2 + 2 * plates.size
+        for (x in l - 1..r + 1) shape[x to y] = Pal.SHADE
+        for (side in intArrayOf(-1, 1)) {
+            val base = if (side < 0) l - 1 else r + 1
+            for (i in 1..sleeve) {
+                var d = 0
+                if (bend >= 1 && i >= 2) d = 1
+                if (bend >= 2 && i >= sleeve - 2) d = 2
+                if (bend >= 3 && i >= sleeve - 1) d = 3
+                shape[(base + side * i) to (y + d)] = Pal.SHADE
             }
-        }
-        // Little highlight.
-        bodyS[(cx - rx * 0.5f).toInt(), (cy - ry * 0.55f).toInt()].let { }
-        composite(out, bodyS.outline())
-
-        // Face.
-        val ex = cx.toInt()
-        val ey = (cy - ry * 0.15f).toInt()
-        val eyeDx = intArrayOf(4, 4, 4)[look.shape]
-        drawFace(out, ex, ey, eyeDx, p.face, look.shape)
-
-        // Arms layer, drawn on top with its own outline.
-        val arms = Sprite(SIZE, SIZE)
-        val shoulderY = (cy + ry * 0.2f).toInt()
-        val leftX = (cx - rx).toInt() + 1
-        val rightX = (cx + rx).toInt() - 1
-        val hands = drawArms(arms, look.arms, p.arms, leftX, rightX, shoulderY, cx.toInt())
-        composite(out, arms.outline())
-
-        if (p.sweat) {
-            val sx = (cx + rx * 0.6f).toInt() + 2
-            val sy = (cy - ry).toInt() + 1
-            out[sx, sy] = Pal.WHITE; out[sx, sy + 1] = 0xFF8EC9F0.toInt(); out[sx - 1, sy + 2] = 0xFF8EC9F0.toInt()
-            out[sx, sy + 2] = 0xFF8EC9F0.toInt(); out[sx + 1, sy + 2] = 0xFF8EC9F0.toInt(); out[sx, sy + 3] = 0xFF8EC9F0.toInt()
-        }
-        return out to hands
-    }
-
-    private fun composite(dst: Sprite, src: Sprite) {
-        for (i in src.px.indices) if (src.px[i] != Pal.CLEAR) dst.px[i] = src.px[i]
-    }
-
-    private fun drawFace(s: Sprite, cx: Int, ey: Int, dx: Int, face: Face, shape: Int) {
-        val l = cx - dx
-        val r = cx + dx - 1
-        val k = Pal.BLACK
-        when (face) {
-            Face.NORMAL -> {
-                s.fill(l - 1, ey, 2, 2, k); s.fill(r, ey, 2, 2, k)
-                s[l - 1, ey] = Pal.WHITE.let { k }
-            }
-            Face.BLINK, Face.SLEEPY -> { s.fill(l - 1, ey + 1, 2, 1, k); s.fill(r, ey + 1, 2, 1, k) }
-            Face.SLEEP -> { s.fill(l - 2, ey + 1, 3, 1, k); s.fill(r, ey + 1, 3, 1, k) }
-            Face.HAPPY -> {
-                s[l - 1, ey + 1] = k; s[l, ey] = k; s[l + 1, ey + 1] = k
-                s[r - 1, ey + 1] = k; s[r, ey] = k; s[r + 1, ey + 1] = k
-            }
-            Face.EFFORT -> {
-                s[l - 1, ey] = k; s[l, ey + 1] = k; s[l - 1, ey + 2] = k
-                s[r + 1, ey] = k; s[r, ey + 1] = k; s[r + 1, ey + 2] = k
-            }
-        }
-        // Cheeks.
-        s.fill(l - 3, ey + 2, 2, 1, Pal.PINK)
-        s.fill(r + 2, ey + 2, 2, 1, Pal.PINK)
-        // Mouth.
-        val my = ey + 2
-        when (face) {
-            Face.EFFORT -> { s.fill(cx - 1, my, 2, 2, k) }
-            Face.HAPPY -> { s[cx - 1, my] = k; s[cx, my + 1] = k; s[cx - 2, my - 0] = Pal.CLEAR.let { s[cx - 2, my] } ; s[cx + 1, my] = k }
-            Face.SLEEP, Face.SLEEPY -> s.fill(cx - 1, my + 1, 2, 1, k)
-            else -> { s[cx - 1, my] = k; s[cx, my] = k }
-        }
-        if (shape == 0 && face == Face.NORMAL) Unit
-    }
-
-    /** Draws both arms and returns the hand positions (left x, right x, y). */
-    private fun drawArms(s: Sprite, lvl: Int, arms: Arms, lx: Int, rx: Int, sy: Int, cx: Int): IntArray {
-        val t = intArrayOf(2, 3, 3)[lvl]
-        val len = intArrayOf(2, 5, 6)[lvl]
-        val c = Pal.WHITE
-        fun bump(x: Int, y: Int) { if (lvl == 2) s.fill(x, y, 2, 2, c) }
-        when (arms) {
-            Arms.DOWN -> {
-                s.fill(lx - t, sy, t, len, c); s.fill(rx + 1, sy, t, len, c)
-                if (lvl == 2) { s.fill(lx - t - 1, sy + 1, 1, 3, c); s.fill(rx + 1 + t, sy + 1, 1, 3, c) }
-                return intArrayOf(lx - t / 2 - 1, rx + 1 + t / 2, sy + len - 1)
-            }
-            Arms.OUT -> {
-                s.fill(lx - len - 1, sy - 1, len + 1, t, c); s.fill(rx + 1, sy - 1, len + 1, t, c)
-                bump(lx - 4, sy - 2); bump(rx + 3, sy - 2)
-                return intArrayOf(lx - len - 1, rx + len + 1, sy - 1 + t / 2)
-            }
-            Arms.UP -> {
-                val top = sy - len - 3
-                s.fill(lx - t, top, t, len + 3, c); s.fill(rx + 1, top, t, len + 3, c)
-                bump(lx - t - 1, top + 3); bump(rx + t, top + 3)
-                return intArrayOf(lx - t / 2 - 1, rx + 1 + t / 2, top)
-            }
-            Arms.CHEST -> {
-                val top = sy
-                s.fill(lx - t, top, t, 4, c); s.fill(rx + 1, top, t, 4, c)
-                return intArrayOf(lx - t / 2 - 1, rx + 1 + t / 2, top)
-            }
-            Arms.BENT -> {
-                // Upper arm down, forearm folded up in front of the body.
-                s.fill(lx - t, sy, t, 3, c); s.fill(rx + 1, sy, t, 3, c)
-                s.fill(lx - t + 1, sy - 2, t, 3, c); s.fill(rx, sy - 2, t, 3, c)
-                bump(lx - t - 1, sy); bump(rx + t, sy)
-                return intArrayOf(lx - t / 2, rx + t / 2, sy - 2)
-            }
-            Arms.FLEX -> {
-                // Upper arm out, forearm up, with a bicep bump on strong blobs.
-                val up = len - 1
-                s.fill(lx - up - 1, sy - 1, up + 1, t, c); s.fill(rx + 1, sy - 1, up + 1, t, c)
-                s.fill(lx - up - 1, sy - 1 - up, t, up + 1, c); s.fill(rx + up + 1 - t + 1, sy - 1 - up, t, up + 1, c)
-                if (lvl >= 1) { s.fill(lx - up + 1, sy - 3, 2, 2, c); s.fill(rx + up - 2, sy - 3, 2, 2, c) }
-                return intArrayOf(lx - up, rx + up, sy - 1 - up)
-            }
-        }
-    }
-
-    /** Plate sizes (half height) from the inside out, per load level. */
-    private val barPlates = arrayOf(intArrayOf(), intArrayOf(2), intArrayOf(3), intArrayOf(4, 2), intArrayOf(5, 4, 2), intArrayOf(6, 5, 4, 2))
-    private val plateColors = intArrayOf(Pal.BROWN, Pal.DARK_GREEN, Pal.BROWN, Pal.GOLD)
-
-    private fun drawItem(s: Sprite, item: Item, load: Int, hands: IntArray) {
-        val (l, r, y) = Triple(hands[0], hands[1], hands[2])
-        val lv = load.coerceIn(0, 5)
-        when (item) {
-            Item.NONE -> {}
-            Item.BAR -> {
-                val plates = barPlates[lv]
-                val shape = HashMap<Pair<Int, Int>, Int>()
-                // A very heavy bar bends: it slopes down from the hands to the sleeves,
-                // and the whole plate stack hangs there, upright and centered on the bar.
-                val gap = if (lv == 5) 6 else 3
-                val drop = if (lv == 5) 3 else 0
-                val reach = gap + plates.size * 2 + 1
-                fun off(d: Int) = if (d >= gap) drop else d * drop / gap
-                for (x in l - reach..r + reach) {
-                    val d = when { x < l -> l - x; x > r -> x - r; else -> 0 }
-                    shape[x to y + off(d)] = Pal.SHADE
+            val cx = base + side
+            for (yy in intArrayOf(y - 1, y + 1)) shape[cx to yy] = Pal.SHADE
+            plates.forEachIndexed { k, w ->
+                val (h, col) = plate(w)
+                for (j in 0..1) {
+                    val i = 2 + 2 * k + j
+                    val x = base + side * i
+                    val d = (if (bend >= 1) 1 else 0) + (if (bend >= 2 && i >= sleeve - 2) 1 else 0) + (if (bend >= 3 && i >= sleeve - 1) 1 else 0)
+                    for (yy in y - h / 2..y + h / 2) shape[x to (yy + d)] = col
                 }
-                plates.forEachIndexed { i, h ->
-                    val c = plateColors[i]
-                    for (d in listOf(gap + i * 2, gap + 1 + i * 2)) {
-                        for (yy in y - h..y + h) { shape[(l - d) to (yy + drop)] = c; shape[(r + d) to (yy + drop)] = c }
-                    }
-                }
-                stamp(s, shape)
-            }
-            Item.DB -> for (hx in listOf(l, r)) {
-                val shape = HashMap<Pair<Int, Int>, Int>()
-                val h = intArrayOf(0, 1, 2, 2, 3, 4)[lv]
-                val thick = intArrayOf(1, 2, 2, 3, 3, 3)[lv]
-                for (x in hx - 1..hx + 1) shape[x to y] = Pal.SHADE
-                for (k in 0 until thick) for (yy in y - h..y + h) {
-                    shape[(hx - 2 - k) to yy] = Pal.BROWN; shape[(hx + 2 + k) to yy] = Pal.BROWN
-                }
-                stamp(s, shape)
-            }
-            Item.KB -> {
-                val mx = (l + r) / 2
-                val w = intArrayOf(3, 5, 7, 7, 9, 11)[lv]
-                val h = intArrayOf(3, 4, 6, 7, 8, 9)[lv]
-                s.fill(mx - w / 2 - 1, y + 1, w + 2, h, Pal.BLACK)
-                s.fill(mx - w / 2, y + 2, w, h - 2, Pal.BROWN)
-                s[mx - 1, y] = Pal.BLACK; s[mx + 1, y] = Pal.BLACK
             }
         }
-    }
-
-    /** Load level 0 to 5 for a weight in hundredths of a kg, scaled for the kind of item. */
-    fun loadFor(item: Item, weight: Int): Int {
-        val kg = weight / 100.0
-        val steps = when (item) {
-            Item.DB -> doubleArrayOf(6.0, 12.0, 20.0, 32.0)
-            Item.KB -> doubleArrayOf(8.0, 16.0, 24.0, 32.0)
-            else -> doubleArrayOf(20.0, 40.0, 60.0, 100.0)
-        }
-        if (kg <= 0.0) return 0
-        return 1 + steps.count { kg >= it }
+        stamp(s, shape)
     }
 
     /** Draws pixels with a 1px black outline around them. */
@@ -283,65 +163,260 @@ object Blob {
         for ((p, c) in shape) s[p.first, p.second] = c
     }
 
-    /** Animation frames for an exercise movement pattern. */
-    fun frames(pattern: Pattern, equip: Equip, weight: Int = -1): List<Pose> {
-        val base = framesFor(pattern, equip)
-        // A pull-up bar never carries plates.
-        if (equip == Equip.BODYWEIGHT) return base.map { it.copy(load = 0) }
-        if (weight < 0) return base
-        return base.map { p ->
-            if (p.item == Item.NONE) p
-            else {
-                val lv = loadFor(p.item, weight)
-                p.copy(load = lv, sweat = p.sweat || (lv == 5 && p.face == Face.EFFORT))
-            }
+    private fun drawFace(s: Sprite, cx: Int, ey: Int, dx: Int, face: Face, lookDx: Int) {
+        val l = cx - dx
+        val r = cx + dx - 1
+        val k = Pal.BLACK
+        when (face) {
+            Face.NORMAL, Face.LOOK -> { s.fill(l - 1 + lookDx, ey, 2, 2, k); s.fill(r + lookDx, ey, 2, 2, k) }
+            Face.BLINK, Face.SLEEPY -> { s.fill(l - 1, ey + 1, 2, 1, k); s.fill(r, ey + 1, 2, 1, k) }
+            Face.SLEEP, Face.YAWN -> { s.fill(l - 2, ey + 1, 3, 1, k); s.fill(r, ey + 1, 3, 1, k) }
+            Face.HAPPY, Face.CONTENT -> for ((x, y) in listOf(l - 1 to ey + 1, l to ey, l + 1 to ey + 1, r - 1 to ey + 1, r to ey, r + 1 to ey + 1)) s[x, y] = k
+            Face.EFFORT -> for ((x, y) in listOf(l - 1 to ey, l to ey + 1, l - 1 to ey + 2, r + 1 to ey, r to ey + 1, r + 1 to ey + 2)) s[x, y] = k
+            Face.WOW -> { s.fill(l - 1, ey - 1, 2, 3, k); s.fill(r, ey - 1, 2, 3, k) }
+        }
+        s.fill(l - 3, ey + 2, 2, 1, Pal.PINK)
+        s.fill(r + 2, ey + 2, 2, 1, Pal.PINK)
+        val my = ey + 2
+        when (face) {
+            Face.EFFORT -> s.fill(cx - 1, my, 2, 2, k)
+            Face.HAPPY, Face.CONTENT -> { s[cx - 1, my] = k; s[cx, my + 1] = k; s[cx + 1, my] = k }
+            Face.SLEEP, Face.SLEEPY -> s.fill(cx - 1, my + 1, 2, 1, k)
+            Face.WOW -> s.fill(cx - 1, my + 1, 2, 2, k)
+            Face.YAWN -> { s.fill(cx - 1, my, 3, 3, k); s[cx, my + 1] = Pal.PINK }
+            else -> { s[cx - 1, my] = k; s[cx, my] = k }
         }
     }
 
-    private fun framesFor(pattern: Pattern, equip: Equip): List<Pose> {
-        val held = when (equip) {
-            Equip.BARBELL -> Item.BAR
-            Equip.DUMBBELL -> Item.DB
-            Equip.KETTLEBELL -> Item.KB
-            else -> Item.NONE
+    private fun comp(dst: Sprite, src: Sprite) {
+        for (i in src.px.indices) if (src.px[i] != Pal.CLEAR) dst.px[i] = src.px[i]
+    }
+
+    private fun build(look0: Look, pose: Pose): Sprite {
+        var la = look0.arms; val ls = look0.shape; var ll = look0.legs
+        val armsL = pose.arms
+        val armsR = pose.armsR ?: pose.arms
+        val squash = pose.squash
+        val form = pose.form
+        var face = pose.face
+        val out = Sprite(CW, CH)
+        var legH = intArrayOf(2, 4, 5)[ll]
+        val ground = 31
+        var baseRx = floatArrayOf(10.5f, 9.5f, 10.5f)[ls]
+        var baseRy = floatArrayOf(8.5f, 9.5f, 10f)[ls]
+        var fk = form.k
+        var flw = form.lw
+        var eyeDx = 4
+        when (pose.stage) {
+            LifeStage.BABY -> { baseRx = 7f; baseRy = 6.5f; legH = 1; la = 0; ll = 0; fk = 0f; flw = 0; eyeDx = 3 }
+            LifeStage.KID -> { baseRx = 8.5f; baseRy = 7.8f; legH = 2; la = 0; ll = 0; fk *= 0.3f; flw = 0 }
+            LifeStage.TEEN -> { baseRx += form.drx / 2; baseRy += form.dry / 2; fk /= 2 }
+            LifeStage.ADULT -> { baseRx += form.drx + 0.5f; baseRy += form.dry + 0.5f }
         }
-        val hand = if (held == Item.NONE && equip != Equip.BODYWEIGHT) Item.BAR else held
-        return when (pattern) {
-            Pattern.PRESS -> listOf(Pose(Arms.CHEST, hand), Pose(Arms.UP, hand, face = Face.EFFORT))
-            Pattern.PULL -> listOf(Pose(Arms.UP, if (equip == Equip.BODYWEIGHT) Item.BAR else hand), Pose(Arms.CHEST, if (equip == Equip.BODYWEIGHT) Item.BAR else hand, dy = -1, face = Face.EFFORT))
-            Pattern.SQUAT -> listOf(Pose(Arms.CHEST, hand), Pose(Arms.CHEST, hand, squash = 2, face = Face.EFFORT))
-            Pattern.HINGE -> listOf(Pose(Arms.DOWN, hand), Pose(Arms.DOWN, hand, squash = 1, dx = 1, face = Face.EFFORT))
-            Pattern.CURL -> listOf(Pose(Arms.DOWN, if (held == Item.NONE) Item.NONE else held), Pose(Arms.BENT, if (held == Item.NONE) Item.NONE else held, face = Face.EFFORT))
-            Pattern.ROW -> listOf(Pose(Arms.OUT, held), Pose(Arms.BENT, held, face = Face.EFFORT))
-            Pattern.RAISE -> listOf(Pose(Arms.DOWN, held), Pose(Arms.OUT, held, face = Face.EFFORT))
-            Pattern.CORE -> listOf(Pose(Arms.CHEST), Pose(Arms.CHEST, squash = 2, face = Face.EFFORT))
-            Pattern.CARRY -> listOf(Pose(Arms.DOWN, Item.DB, walk = 1), Pose(Arms.DOWN, Item.DB, walk = -1, face = Face.EFFORT))
-            Pattern.CARDIO -> listOf(Pose(Arms.BENT, walk = 1, sweat = true), Pose(Arms.BENT, walk = -1, dy = -1, face = Face.EFFORT, sweat = true))
+        var rx = baseRx + squash * 0.7f
+        var ry = baseRy - squash * 0.8f
+        val base = pose.base
+        if (base == Base.LIE) { rx += 2.5f; ry -= 3.5f }
+        var bottom = ground - legH + 2 + (if (squash > 0) 1 else 0) + pose.slouch
+        if (base == Base.SEAT || base == Base.KNEEL) bottom = ground - 1 + (if (squash > 0) 1 else 0)
+        else if (base == Base.LIE) bottom = ground - 4
+        val cy = bottom - ry
+        val cx = 16f + pose.dx
+        val bcy = cy + (if (ls == 0) 1 else 0)
+
+        val legs = Sprite(CW, CH)
+        val legW = intArrayOf(3, 3, 5)[ll] + flw - (if (pose.stage == LifeStage.BABY) 1 else 0)
+        val gap = intArrayOf(3, 3, 2)[ll]
+        val lx = (cx - gap / 2f - legW).toInt()
+        val rxl = (cx + gap / 2f + (if (gap % 2 == 1) 1 else 0)).toInt()
+        val lh1 = legH + 1 - (if (pose.walk > 0) 1 else 0)
+        val lh2 = legH + 1 - (if (pose.walk < 0) 1 else 0)
+        if (base == Base.STAND) {
+            legs.fill(lx + OX, ground - lh1 + 1 + OY, legW, lh1, Pal.WHITE)
+            legs.fill(rxl + OX, ground - lh2 + 1 + OY, legW, lh2, Pal.WHITE)
+            if (ll == 2) {
+                legs.fill(lx - 1 + OX, ground + OY, legW + 1, 1, Pal.SHADE)
+                legs.fill(rxl + OX, ground + OY, legW + 1, 1, Pal.SHADE)
+            }
         }
+        comp(out, legs.outline())
+
+        val body = Sprite(CW, CH)
+        for (y in -OY until SIZE + OY) for (x in -OX until SIZE + OX) {
+            val fx = x + 0.5f; val fy = y + 0.5f
+            if (inside(cx, bcy, rx, ry, ls, fx, fy, fk))
+                body[x + OX, y + OY] = if (!inside(cx, bcy, rx, ry, ls, fx + 1.6f, fy + 1.6f, fk)) Pal.SHADE else Pal.WHITE
+        }
+        comp(out, body.outline())
+
+        var feet: Sprite? = null
+        if (base == Base.SEAT || base == Base.LIE) {
+            val f = Sprite(CW, CH)
+            val fw = legW + 1
+            val kick = pose.kick
+            val fy = (if (base == Base.SEAT) bottom - 2 else bottom - 1) - kick
+            val k1 = if (kick != 0) 1 else 0
+            f.fill(lx - 1 + OX, fy + OY, fw, 3 + k1, Pal.WHITE)
+            f.fill(rxl + OX, fy + OY, fw, 3 + k1, Pal.WHITE)
+            f.fill(lx - 1 + OX, fy + 2 + k1 + OY, fw, 1, Pal.SHADE)
+            f.fill(rxl + OX, fy + 2 + k1 + OY, fw, 1, Pal.SHADE)
+            feet = f.outline()
+        }
+        val ex = cx.toInt()
+        var ey = (cy - ry * 0.15f).toInt() + (if (ls == 0) 2 else 0) + pose.eyeDy
+        if (base == Base.LIE) ey = (cy - ry * 0.6f).toInt()
+        val faceS = Sprite(CW, CH)
+        if (form == BodyForm.OWL && (face == Face.NORMAL || face == Face.LOOK)) face = Face.WOW
+        drawFace(faceS, ex + OX, ey + OY, eyeDx, face, pose.look)
+        comp(out, faceS)
+        feet?.let { comp(out, it) }
+
+        val sy = if (base != Base.LIE) (cy + ry * 0.2f).toInt() else (cy - 1).toInt()
+        val lxa = (cx - rx).toInt() + 1
+        val rxa = (cx + rx).toInt() - 1
+        val left = armRects(la, armsL, lxa, rxa, sy)
+        val right = armRects(la, armsR, lxa, rxa, sy)
+        val armS = Sprite(CW, CH)
+        for (r in left.left + right.right) armS.fill(r.x + OX, r.y + OY, r.w, r.h, Pal.WHITE)
+        comp(out, armS.outline())
+
+        val hl = left.hl; val hr = right.hr
+        when (pose.item) {
+            Item.NONE -> {}
+            Item.BAR -> drawBar(out, hl.first + OX, hr.first + OX, minOf(hl.second, hr.second) + OY, pose.kg, pose.lag)
+            Item.DB -> { dumbbell(out, hl, pose.kg); dumbbell(out, hr, pose.kg) }
+            Item.DB1 -> dumbbell(out, hr, pose.kg)
+            Item.KB -> {
+                val l = hl.first + OX; val r = hr.first + OX; val y = hl.second + OY
+                val mx = (l + r) / 2
+                val lv = kbLevel(pose.kg)
+                val w = intArrayOf(5, 5, 7, 7, 9)[lv]; val h = intArrayOf(5, 5, 6, 7, 8)[lv]
+                out.fill(mx - w / 2 - 1, y + 1, w + 2, h, Pal.BLACK)
+                out.fill(mx - w / 2, y + 2, w, h - 2, Pal.BROWN)
+                out[mx - 1, y] = Pal.BLACK; out[mx + 1, y] = Pal.BLACK
+            }
+        }
+
+        if (pose.sweat > 0) {
+            val sx = (cx + rx * 0.6f).toInt() + 2 + OX
+            val sy0 = (cy - ry).toInt() + 1 + OY + (pose.sweat - 1) * 2
+            out[sx, sy0] = Pal.WHITE
+            for ((a, b) in listOf(0 to 1, -1 to 2, 0 to 2, 1 to 2, 0 to 3)) out[sx + a, sy0 + b] = SKY
+        }
+        val top = (cy - ry).toInt() + OY
+        val X = ex + OX; val Y = ey + OY
+        pose.glow?.let { part ->
+            val mask = when (part) { GlowPart.ARMS -> armS; GlowPart.LEGS -> legs; GlowPart.POSTURE -> body }
+            val near = HashSet<Pair<Int, Int>>()
+            for (yy in 0 until CH) for (xx in 0 until CW) if (mask[xx, yy] != Pal.CLEAR) {
+                for (a2 in -2..2) for (b2 in -2..2) if (Math.abs(a2) + Math.abs(b2) == 2) near += (xx + a2) to (yy + b2)
+            }
+            for ((xx, yy) in near) if (xx in 0 until CW && yy in 0 until CH && out[xx, yy] == Pal.CLEAR && (xx + yy + pose.glowPhase) % 2 == 0) out[xx, yy] = Pal.GOLD
+        }
+        if (form == BodyForm.GOLDEN) {
+            for (i in out.px.indices) { if (out.px[i] == Pal.WHITE) out.px[i] = Pal.GOLD else if (out.px[i] == Pal.SHADE) out.px[i] = Pal.BROWN }
+            for ((a, b) in listOf(-9 to -2, 10 to 1, -7 to 9)) out[X + a, top + 4 + b] = Pal.WHITE
+        }
+        if (pose.stage == LifeStage.ADULT) {
+            val acc = HashMap<Pair<Int, Int>, Int>()
+            when (form) {
+                BodyForm.MOCHI -> for ((a, b) in listOf(0 to 0, -1 to 0, 1 to 0, 0 to -1, 0 to 1)) acc[(X - 5 + a) to (top + 2 + b)] = Pal.GOLD
+                BodyForm.ARROW -> { for (b in 1..3) acc[X to (top - b)] = Pal.WHITE; acc[(X - 1) to (top - 2)] = Pal.WHITE; acc[(X + 1) to (top - 2)] = Pal.WHITE }
+                BodyForm.SPROUT -> {
+                    acc[X to (top - 1)] = Pal.SOFT_GREEN; acc[X to (top - 2)] = Pal.SOFT_GREEN
+                    for ((a, b) in listOf(-1 to -3, -2 to -3, -2 to -4, 1 to -3, 2 to -3, 2 to -2)) acc[(X + a) to (top + b)] = Pal.SOFT_GREEN
+                }
+                BodyForm.BIRD -> for ((a, b) in listOf(0 to -1, 1 to -2, 1 to -3, -1 to -2)) acc[(X + a) to (top + b)] = Pal.PINK
+                BodyForm.OWL -> for (side in intArrayOf(-1, 1)) for ((a, b) in listOf(5 to 1, 6 to 0, 6 to -1, 7 to -2)) acc[(X + side * a) to (top + b + 2)] = Pal.BROWN
+                else -> {}
+            }
+            if (acc.isNotEmpty()) stamp(out, acc)
+            when (form) {
+                BodyForm.BULWARK -> {
+                    val by = (cy + ry * 0.55f).toInt() + OY
+                    for (xx in 0 until CW) for (yy in intArrayOf(by, by + 1)) if (body[xx, yy] != Pal.CLEAR) out[xx, yy] = Pal.BROWN
+                    out.fill(X - 1, by, 3, 2, Pal.GOLD)
+                }
+                BodyForm.BREEZE -> {
+                    val by = top + 3
+                    for (xx in 0 until CW) for (yy in intArrayOf(by, by + 1)) if (body[xx, yy] != Pal.CLEAR) out[xx, yy] = Pal.SOFT_GREEN
+                }
+                BodyForm.ELDER -> {
+                    out.fill(X - 6, Y - 2, 4, 1, Pal.SHADE); out.fill(X + 2, Y - 2, 4, 1, Pal.SHADE)
+                    for (yy in Y + 4 until Y + 8) {
+                        val w = 4 - (yy - Y - 4)
+                        for (xx in X - w until X + w) if (body[xx, yy] != Pal.CLEAR) out[xx, yy] = if ((xx + yy) % 2 != 0) Pal.SHADE else Pal.WHITE
+                    }
+                    val hx = hr.first + OX + 1; val hy = hr.second + OY
+                    val cane = HashMap<Pair<Int, Int>, Int>()
+                    for (i in 0..(31 + OY - hy)) cane[hx to (hy + i)] = Pal.BROWN
+                    cane[(hx - 1) to hy] = Pal.BROWN
+                    stamp(out, cane)
+                }
+                else -> {}
+            }
+        }
+        if (form == BodyForm.BIRD) stamp(out, mapOf((X - 1) to (Y + 2) to Pal.GOLD, X to (Y + 2) to Pal.GOLD, (X - 1) to (Y + 3) to Pal.GOLD, X to (Y + 3) to Pal.GOLD))
+        if (form == BodyForm.UNKNOWN) {
+            for (yy in 0 until CH) for (xx in 0 until CW) {
+                val c = out[xx, yy]
+                if (c != Pal.CLEAR && c != Pal.BLACK) out[xx, yy] = Pal.NAVY_LIGHT
+                else if (c == Pal.BLACK && body[xx, yy] != Pal.CLEAR) out[xx, yy] = Pal.NAVY_LIGHT
+            }
+            val q = Font.glyph('?')
+            for (r in q.indices) for (c in q[r].indices) if (q[r][c] == '#') out[X - 1 + c, Y - 1 + r] = Pal.WHITE
+        }
+        anchors[look0 to pose] = top
+        return out
+    }
+
+    private fun kbLevel(kg: Int) = when { kg < 8 -> 0; kg < 12 -> 1; kg < 20 -> 2; kg < 28 -> 3; else -> 4 }
+
+    /** Dumbbell plates grow a little with the weight in one hand. */
+    private fun dumbbell(out: Sprite, hand: Pair<Int, Int>, kg: Int) {
+        val (hx, hy) = hand
+        val h = when { kg <= 0 -> 0; kg < 8 -> 1; kg < 20 -> 2; kg < 32 -> 3; else -> 4 }
+        val thick = if (kg >= 20) 3 else 2
+        val sh = HashMap<Pair<Int, Int>, Int>()
+        for (k in 0 until thick) for (yy in hy - h..hy + h) {
+            sh[(hx - 2 - k + OX) to (yy + OY)] = Pal.BROWN; sh[(hx + 2 + k + OX) to (yy + OY)] = Pal.BROWN
+        }
+        for (x in hx - 1..hx + 1) sh[(x + OX) to (hy + OY)] = Pal.SHADE
+        stamp(out, sh)
     }
 
     // ---- egg ----
-    fun egg(crack: Int): Sprite = cache.getOrPut("egg$crack") {
-        val s = Sprite(SIZE, SIZE)
-        for (y in 0 until SIZE) for (x in 0 until SIZE) {
+    /** The egg in the same 48x40 cell. [part]: 0 whole, 1 top shell only, 2 bottom shell only. */
+    fun egg(crack: Int, part: Int = 0): Sprite = cache.getOrPut("egg$crack/$part") {
+        val s = Sprite(CW, CH)
+        for (y in 0 until 32) for (x in 0 until 32) {
             val dx = (x + 0.5f - 16f) / 9f
             val yy = y + 0.5f - 20f
             val dy = yy / (if (yy < 0) 12f else 10f)
             if (dx * dx + dy * dy <= 1f) {
-                val sh = run {
-                    val dx2 = (x + 2.1f - 16f) / 9f; val yy2 = y + 2.1f - 20f
-                    val dy2 = yy2 / (if (yy2 < 0) 12f else 10f)
-                    dx2 * dx2 + dy2 * dy2 > 1f
-                }
-                s[x, y] = if (sh) Pal.SHADE else Pal.WHITE
+                val dx2 = (x + 2.1f - 16f) / 9f; val yy2 = y + 2.1f - 20f
+                val dy2 = yy2 / (if (yy2 < 0) 12f else 10f)
+                s[x + OX, y + OY] = if (dx2 * dx2 + dy2 * dy2 > 1f) Pal.SHADE else Pal.WHITE
             }
         }
-        // Spots.
-        for ((x, y) in listOf(12 to 14, 13 to 14, 12 to 15, 19 to 18, 20 to 18, 20 to 19, 14 to 24, 15 to 24)) s[x, y] = Pal.SOFT_GREEN
+        for ((x, y) in listOf(12 to 14, 13 to 14, 12 to 15, 19 to 18, 20 to 18, 20 to 19, 14 to 24, 15 to 24)) s[x + OX, y + OY] = Pal.SOFT_GREEN
+        fun zig(x: Int) = if (x in 6..26) (if (x % 2 == 0) 18 else 19) else 19
+        if (part != 0) for (y in 0 until CH) for (x in 0 until CW) {
+            val below = y - OY >= zig(x - OX)
+            if ((part == 1 && below) || (part == 2 && !below)) s[x, y] = Pal.CLEAR
+        }
         val o = s.outline()
-        if (crack >= 1) for ((x, y) in listOf(9 to 19, 10 to 18, 11 to 19, 12 to 18, 13 to 19, 14 to 18)) o[x, y] = Pal.BLACK
-        if (crack >= 2) for ((x, y) in listOf(15 to 19, 16 to 18, 17 to 19, 18 to 18, 19 to 19, 20 to 18, 21 to 19, 22 to 18)) o[x, y] = Pal.BLACK
+        if (crack >= 1) for (x in 9 until 15) o[x + OX, zig(x) + OY] = Pal.BLACK
+        if (crack >= 2) for (x in 15 until 23) o[x + OX, zig(x) + OY] = Pal.BLACK
         o
+    }
+
+    /** Animation frames for an exercise movement pattern (used where no animation player runs). */
+    fun frames(pattern: Pattern, equip: Equip, weight: Int = -1): List<Pose> {
+        val kg = if (weight < 0) 60 else weight / 100
+        val a = Anims.demoFor(pattern, equip, null)
+        val ctx = AnimCtx(item = Anims.itemFor(equip, pattern), kg = kg)
+        return a.frames.mapNotNull { Anims.poseOf(a, it, ctx) }
     }
 
     /** Small 9x7 equipment badge. */

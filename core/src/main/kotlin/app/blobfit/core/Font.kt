@@ -89,7 +89,7 @@ object Font {
         g(DOT, "...", ".#.", "###", ".#.", "...")
     }
 
-    private fun glyph(c: Char): Array<String> = glyphs[c.uppercaseChar()] ?: glyphs['?']!!
+    fun glyph(c: Char): Array<String> = glyphs[c.uppercaseChar()] ?: glyphs['?']!!
 
     private fun norm(s: String) = if (s.indexOf('ß') >= 0) s.replace("ß", "SS") else s
 

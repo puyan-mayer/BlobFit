@@ -100,8 +100,9 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "set-first-time")
         press(app, clock, Key.D4, Key.D0, Key.OK)
         clock.advance(300)
-        app.screen.let { }
         shot(app, "hatch")
+        clock.advance(500)
+        shot(app, "hatch-split")
     }
 
     // ---- Trained blob: home, workout, stats ----
@@ -115,6 +116,13 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "home-wish")
         clock.advance(6620)
         shot(app, "home")
+        press(app, clock, Key.D0)
+        clock.advance(120)
+        shot(app, "home-poke")
+        repeat(9) { press(app, clock, Key.D0) }
+        clock.advance(100)
+        shot(app, "home-hey")
+        clock.advance(2000)
         app.toast("SILVER: FOUR IN A ROW", Tier.SILVER.color, trophy = true)
         shot(app, "toast-trophy", keepToast = true)
         app.clearToasts()
@@ -162,9 +170,19 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         press(app, clock, Key.BACK)
         shot(app, "home-workout-open")
         press(app, clock, Key.OK, Key.STAR, Key.UP, Key.OK)
-        clock.advance(500)
+        clock.advance(250)
+        shot(app, "summary-jump")
+        clock.advance(650)
+        shot(app, "summary-xp")
+        clock.advance(600)
         shot(app, "summary")
-        clock.advance(3000); app.tick()
+        // Level up and growth play after, then the app closes.
+        var n = 0
+        while (app.screen is SummaryScreen && n++ < 40) {
+            clock.advance(250); app.tick()
+            if (n == 3) shot(app, "summary-after")
+        }
+        check(app.screen is HomeScreen) { "summary did not close" }
         press(app, clock, Key.POUND)
         shot(app, "stats")
         press(app, clock, Key.RIGHT, Key.DOWN, Key.DOWN)
@@ -229,8 +247,10 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         val db = Db(MemoryStore(), ZONE)
         seed(db, now - 8 * 86_400_000L, 3, perWeek = 1)
         val app = App(db, NoPlatform(), clock, lang)
+        clock.advance(400)
+        shot(app, "home-welcome-back")
         clock.advance(8000)
-        shot(app, "home-sleepy")
+        shot(app, "home-tired")
     }
 
     // ---- Night: asleep when opened, then awake and drowsy ----
@@ -258,25 +278,25 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
 
     if (lang != Lang.EN) return
     // ---- Component and sprite sheets ----
-    val sheet = Fb(120, 160)
+    val sheet = Fb(3 * 40 + 8, 4 * 38 + 4)
     sheet.clear(Pal.NAVY)
     for (a in 0..2) {
-        sheet.blit(Blob.sprite(Look(a, 1, 1), Pose()), 4 + a * 38, 2)
-        sheet.blit(Blob.sprite(Look(1, a, 1), Pose()), 4 + a * 38, 38)
-        sheet.blit(Blob.sprite(Look(1, 1, a), Pose()), 4 + a * 38, 74)
-        sheet.blit(Blob.sprite(Look(a, a, a), Pose(Arms.FLEX, face = Face.HAPPY, sweat = a == 2)), 4 + a * 38, 110)
+        val x = 4 + a * 40 - Blob.OX
+        sheet.blit(Blob.sprite(Look(a, 1, 1), Pose()), x, 2 - Blob.OY + 4)
+        sheet.blit(Blob.sprite(Look(1, a, 1), Pose()), x, 40 - Blob.OY + 2)
+        sheet.blit(Blob.sprite(Look(1, 1, a), Pose()), x, 78 - Blob.OY)
+        sheet.blit(Blob.sprite(Look(a, a, a), Pose(Arms.FLEX, face = Face.HAPPY, sweat = if (a == 2) 1 else 0)), x, 116 - Blob.OY - 2)
     }
     savePng(sheet, File(dir, "sprite-body-levels.png"), 4)
 
-    val faces = Fb(160, 40)
+    val faces = Fb(Face.entries.size * 40 + 8, 40)
     faces.clear(Pal.NAVY)
-    Face.entries.forEachIndexed { i, f -> faces.blit(Blob.sprite(Look(), Pose(face = f)), i * 32 - 4, 4) }
-    faces.blit(Blob.egg(0), 0, 4).let { }
+    Face.entries.forEachIndexed { i, f -> faces.blit(Blob.sprite(Look(), Pose(face = f)), 4 + i * 40 - Blob.OX, 4 - Blob.OY + 2) }
     savePng(faces, File(dir, "sprite-faces.png"), 4)
 
-    val eggs = Fb(100, 36)
+    val eggs = Fb(3 * 40 + 8, 40)
     eggs.clear(Pal.NAVY)
-    for (c in 0..2) eggs.blit(Blob.egg(c), c * 33, 2)
+    for (c in 0..2) eggs.blit(Blob.egg(c), 4 + c * 40 - Blob.OX, 4 - Blob.OY + 2)
     savePng(eggs, File(dir, "sprite-egg.png"), 4)
 
     val poses = Fb(2 * 116, 5 * 46)
@@ -307,6 +327,23 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         }
     }
     savePng(loads, File(dir, "sprite-loads.png"), 4)
+
+    // Every animation from the spec, one strip per animation, each frame on the 120x120 preview stage.
+    for (a in Anims.all()) {
+        val strip = Fb(a.frames.size * 120, 120)
+        var ctx = AnimCtx(look = a.look, xp = 180, pips = 3, pipTotal = 3, goalHit = true, label = "60 KG")
+        if (a.id == "stage_up") ctx = ctx.copy(stage = LifeStage.KID, oldStage = LifeStage.BABY)
+        if (a.id == "evolve_adult") ctx = ctx.copy(stage = LifeStage.ADULT, oldStage = LifeStage.TEEN, form = BodyForm.SPROUT)
+        if (a.id == "glow_up") ctx = ctx.copy(look = Look(2, 1, 1), oldLook = Look(1, 1, 1))
+        a.frames.indices.forEach { i ->
+            val cell = Fb(120, 120)
+            cell.clear(Pal.NAVY)
+            cell.fill(0, 101, 120, 19, Pal.NAVY_LIGHT)
+            Anims.draw(cell, a, i, 60, 100, 2, ctx)
+            for (y in 0 until 120) System.arraycopy(cell.px, y * 120, strip.px, y * strip.w + i * 120, 120)
+        }
+        savePng(strip, File(dir, "anim-${a.id}.png"), 2)
+    }
 
     val badges = Fb(Equip.entries.size * 14 + 2, 12)
     badges.clear(Pal.NAVY)

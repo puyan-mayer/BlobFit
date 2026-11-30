@@ -13,6 +13,13 @@ enum class Form(val secret: Boolean = false) {
     GOLDEN(true), NIGHT_OWL(true), EARLY_BIRD(true), ELDER(true),
 }
 
+/** The silhouette each form draws with. */
+val Form.body: BodyForm get() = when (this) {
+    Form.BALANCED -> BodyForm.MOCHI; Form.PUSH -> BodyForm.BULWARK; Form.PULL -> BodyForm.ARROW; Form.LEGS -> BodyForm.SPROUT
+    Form.CARDIO -> BodyForm.BREEZE; Form.GOLDEN -> BodyForm.GOLDEN; Form.NIGHT_OWL -> BodyForm.OWL
+    Form.EARLY_BIRD -> BodyForm.BIRD; Form.ELDER -> BodyForm.ELDER
+}
+
 /** One entry in the Blobdex: a stage or form reached, and when. */
 data class DexEntry(val stage: Stage, val form: Form?, val time: Long)
 
@@ -23,6 +30,12 @@ class Evolution(val db: Db, val now: Long) {
 
     // ---- stages ----
     val stage: Stage get() = stageAt(now)
+
+    /** The body the renderer draws (the egg is drawn separately). */
+    val lifeStage: LifeStage get() = when (stage) {
+        Stage.EGG, Stage.BABY -> LifeStage.BABY; Stage.KID -> LifeStage.KID; Stage.TEEN -> LifeStage.TEEN; Stage.ADULT -> LifeStage.ADULT
+    }
+    val bodyForm: BodyForm get() = form?.body ?: BodyForm.MOCHI
 
     fun stageAt(t: Long): Stage {
         if (db.sets.none { it.time <= t }) return Stage.EGG

@@ -121,8 +121,7 @@ class HowToScreen(
 
         val groundY = 86
         Scene.ground(fb, groundY, now, lanternX = 200)
-        val frames = Blob.frames(ex.pattern, ex.equip)
-        drawBlob(fb, 40, groundY, 2, frames[((now / 800) % frames.size).toInt()])
+        drawDemo(fb, ex, -1, 0, 40, groundY, 2, loop = true)
         val front = BodyMap.bestSide(how)
         BodyMap.draw(fb, 88, 25, front, how, 2)
 

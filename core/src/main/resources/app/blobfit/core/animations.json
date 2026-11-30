@@ -1,0 +1,3609 @@
+{
+ "version": 1,
+ "units": "pose offsets in sprite pixels (1 sprite px = blob scale logical px); fx coordinates in logical px on a 120x120 preview stage with the blob centered at x=60 and ground at y=100",
+ "animations": [
+  {
+   "id": "idle",
+   "title": "Idle",
+   "where": "Home, rest screen (blob scale 1), summary",
+   "trigger": "Always, while the screen is on. Blink every 3 to 6 s (random), breath on a fixed 2.4 s cycle, one fidget every 10 to 15 s (random pick).",
+   "loop": true,
+   "total_ms": 11840,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Repaint only when the frame changes (about 1 to 2 repaints per second). Fidget pool: look around, stretch, mini flex (strong arms only). Never fidget during the first 3 s after a screen wake.",
+   "frames": [
+    {
+     "ms": 1600
+    },
+    {
+     "ms": 800,
+     "pose": {
+      "squash": -1
+     }
+    },
+    {
+     "ms": 1500
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "face": "BLINK"
+     }
+    },
+    {
+     "ms": 100
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "face": "BLINK"
+     }
+    },
+    {
+     "ms": 700,
+     "pose": {
+      "squash": -1
+     }
+    },
+    {
+     "ms": 1600
+    },
+    {
+     "ms": 800,
+     "pose": {
+      "squash": -1
+     }
+    },
+    {
+     "ms": 400,
+     "pose": {
+      "face": "LOOK",
+      "look": -1
+     }
+    },
+    {
+     "ms": 400,
+     "pose": {
+      "face": "LOOK",
+      "look": 1
+     }
+    },
+    {
+     "ms": 200
+    },
+    {
+     "ms": 1200
+    },
+    {
+     "ms": 800,
+     "pose": {
+      "squash": -1
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "squash": -1,
+      "arms": "HALF"
+     }
+    },
+    {
+     "ms": 500,
+     "pose": {
+      "squash": -2,
+      "arms": "UP",
+      "face": "BLINK"
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "arms": "HALF"
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "squash": 1
+     }
+    },
+    {
+     "ms": 600
+    }
+   ]
+  },
+  {
+   "id": "idle_strong",
+   "title": "Idle fidget, strong arms",
+   "where": "Home",
+   "trigger": "Fidget pool entry only when arms are strong (level 2).",
+   "loop": true,
+   "total_ms": 3370,
+   "look": [
+    2,
+    2,
+    2
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Total fidget 1.37 s.",
+   "frames": [
+    {
+     "ms": 1200
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "squash": 1
+     }
+    },
+    {
+     "ms": 500,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "squash": 1
+     }
+    },
+    {
+     "ms": 400,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "squash": 1
+     }
+    },
+    {
+     "ms": 900
+    }
+   ]
+  },
+  {
+   "id": "react_hop",
+   "title": "Set reaction: hop (default)",
+   "where": "Rest screen, right after OK confirms a set",
+   "trigger": "Default reaction after a confirmed set.",
+   "loop": false,
+   "total_ms": 1100,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "set_ok",
+     0
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.1 s. Bubble shows from landing to the end. Sound on frame 1 (the key press), buzz 1 short.",
+   "frames": [
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 2
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": -1,
+      "dy": -2
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "squash": -1,
+      "dy": -3,
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "dy": -1,
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 2,
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 1,
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 600,
+     "pose": {
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "*HUFF*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "react_flex",
+   "title": "Set reaction: flex (last set of an exercise)",
+   "where": "Rest screen",
+   "trigger": "Last planned set of the current exercise.",
+   "loop": false,
+   "total_ms": 1180,
+   "look": [
+    2,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "set_ok",
+     0
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.18 s. Uses the current arm level, so weak arms flex tiny stubs (that is the joke).",
+   "frames": [
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 1
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "dy": -1
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "dy": -1
+     }
+    },
+    {
+     "ms": 500,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "sweat": 1
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "NICE"
+      }
+     ]
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "squash": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "react_phew",
+   "title": "Set reaction: phew (hard set)",
+   "where": "Rest screen",
+   "trigger": "Reps below target, or the heaviest weight ever for this exercise without a PR.",
+   "loop": false,
+   "total_ms": 1100,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "set_ok",
+     0
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.1 s. Exhale squash, sweat drop slides 2 px per frame, then a smile. Never a sad face.",
+   "frames": [
+    {
+     "ms": 200,
+     "pose": {
+      "face": "EFFORT",
+      "squash": 1
+     }
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "face": "SLEEPY",
+      "squash": 2,
+      "sweat": 1
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "face": "SLEEPY",
+      "squash": 1,
+      "sweat": 2
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "face": "SLEEPY",
+      "sweat": 3
+     }
+    },
+    {
+     "ms": 450,
+     "pose": {
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "*PHEW*"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pr_flash",
+   "title": "PR flash",
+   "where": "Rest screen, replaces the set reaction",
+   "trigger": "Confirmed set is a new best (weight x reps) for this exercise.",
+   "loop": false,
+   "total_ms": 1340,
+   "look": [
+    2,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "pr",
+     2
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.36 s. The weight text flips gold/white 4 times then stays gold until rest ends. Bubble pops 2 px low, overshoots 1 px, settles. Only 2 sparkles, no full screen flash (pocket, eyes, battery).",
+   "frames": [
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 2
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "dy": -2,
+      "squash": -1,
+      "arms": "UP",
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "dy": -3,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "PR!!",
+       "oy": 2
+      },
+      {
+       "t": "label",
+       "text": "60 KG",
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "dy": -3,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "PR!!",
+       "oy": -1
+      },
+      {
+       "t": "label",
+       "text": "60 KG",
+       "c": "WHITE"
+      },
+      {
+       "t": "spark",
+       "x": 42,
+       "y": 40,
+       "size": 2,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 78,
+       "y": 38,
+       "size": 2,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 2,
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "PR!!"
+      },
+      {
+       "t": "label",
+       "text": "60 KG",
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 42,
+       "y": 40,
+       "size": 3,
+       "c": "WHITE"
+      },
+      {
+       "t": "spark",
+       "x": 78,
+       "y": 38,
+       "size": 3,
+       "c": "WHITE"
+      }
+     ]
+    },
+    {
+     "ms": 160,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "sweat": 1
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "PR!!"
+      },
+      {
+       "t": "label",
+       "text": "60 KG",
+       "c": "WHITE"
+      },
+      {
+       "t": "spark",
+       "x": 42,
+       "y": 40,
+       "size": 1,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 160,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "sweat": 1,
+      "dy": -1
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "PR!!"
+      },
+      {
+       "t": "label",
+       "text": "60 KG",
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 78,
+       "y": 38,
+       "size": 1,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 160,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "sweat": 1
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "PR!!"
+      },
+      {
+       "t": "label",
+       "text": "60 KG",
+       "c": "WHITE"
+      }
+     ]
+    },
+    {
+     "ms": 500,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "sweat": 1
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "PR!!"
+      },
+      {
+       "t": "label",
+       "text": "60 KG",
+       "c": "GOLD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "poke",
+   "title": "Poke (0 on Home)",
+   "where": "Home",
+   "trigger": "Key 0 on Home. Each press restarts from frame 1. Rate: unlimited, it is a toy.",
+   "loop": false,
+   "total_ms": 500,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "click",
+     0
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "0.5 s. Squash 3 is the only place the blob squashes that hard. Every 10th poke in a row: bubble HEY! for 600 ms (and the Boop trophy on the first poke ever).",
+   "frames": [
+    {
+     "ms": 60,
+     "pose": {
+      "squash": 3,
+      "face": "BLINK"
+     }
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "squash": 1,
+      "face": "BLINK"
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": -1,
+      "dy": -1,
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 240,
+     "pose": {
+      "face": "HAPPY"
+     }
+    }
+   ]
+  },
+  {
+   "id": "egg_idle",
+   "title": "Egg idle",
+   "where": "Home before the first set",
+   "trigger": "Until the first confirmed set.",
+   "loop": true,
+   "total_ms": 3360,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Wobble burst every 3.3 s (keeps the existing feel, but as 4 frames instead of a 300 ms jump).",
+   "frames": [
+    {
+     "ms": 1800,
+     "egg": {
+      "crack": 0,
+      "dx": 0,
+      "split": 0
+     }
+    },
+    {
+     "ms": 90,
+     "egg": {
+      "crack": 0,
+      "dx": -1,
+      "split": 0
+     }
+    },
+    {
+     "ms": 90,
+     "egg": {
+      "crack": 0,
+      "dx": 1,
+      "split": 0
+     }
+    },
+    {
+     "ms": 90,
+     "egg": {
+      "crack": 0,
+      "dx": -1,
+      "split": 0
+     }
+    },
+    {
+     "ms": 90,
+     "egg": {
+      "crack": 0,
+      "dx": 0,
+      "split": 0
+     }
+    },
+    {
+     "ms": 1200,
+     "egg": {
+      "crack": 0,
+      "dx": 0,
+      "split": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "egg_hatch",
+   "title": "Egg hatch",
+   "where": "Home or set screen, on the first confirmed set",
+   "trigger": "First confirmed set ever.",
+   "loop": false,
+   "total_ms": 1750,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "egg_hatch",
+     7
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.75 s. Shell top pops off and falls off screen, the bottom shell stays as a little cup until landing. Sound on the split frame.",
+   "frames": [
+    {
+     "ms": 90,
+     "egg": {
+      "crack": 0,
+      "dx": -1,
+      "split": 0
+     }
+    },
+    {
+     "ms": 90,
+     "egg": {
+      "crack": 0,
+      "dx": 1,
+      "split": 0
+     }
+    },
+    {
+     "ms": 90,
+     "egg": {
+      "crack": 0,
+      "dx": -1,
+      "split": 0
+     }
+    },
+    {
+     "ms": 180,
+     "egg": {
+      "crack": 1,
+      "dx": 0,
+      "split": 0
+     }
+    },
+    {
+     "ms": 80,
+     "egg": {
+      "crack": 1,
+      "dx": 1,
+      "split": 0
+     }
+    },
+    {
+     "ms": 80,
+     "egg": {
+      "crack": 1,
+      "dx": -1,
+      "split": 0
+     }
+    },
+    {
+     "ms": 180,
+     "egg": {
+      "crack": 2,
+      "dx": 0,
+      "split": 0
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 2,
+      "face": "BLINK"
+     },
+     "egg": {
+      "crack": 2,
+      "dx": 0,
+      "split": 1
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "squash": -1,
+      "dy": -3,
+      "face": "WOW"
+     },
+     "egg": {
+      "crack": 2,
+      "dx": 0,
+      "split": 2
+     },
+     "fx": [
+      {
+       "t": "spark",
+       "x": 40,
+       "y": 46,
+       "size": 1,
+       "c": "WHITE"
+      },
+      {
+       "t": "spark",
+       "x": 82,
+       "y": 44,
+       "size": 1,
+       "c": "WHITE"
+      }
+     ]
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "dy": -4,
+      "face": "HAPPY"
+     },
+     "egg": {
+      "crack": 2,
+      "dx": 0,
+      "split": 3
+     },
+     "fx": [
+      {
+       "t": "spark",
+       "x": 36,
+       "y": 40,
+       "size": 2,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 86,
+       "y": 38,
+       "size": 2,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 2,
+      "face": "HAPPY"
+     },
+     "egg": {
+      "crack": 2,
+      "dx": 0,
+      "split": 4
+     },
+     "fx": [
+      {
+       "t": "spark",
+       "x": 34,
+       "y": 36,
+       "size": 1,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 88,
+       "y": 34,
+       "size": 1,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 1,
+      "face": "HAPPY"
+     },
+     "egg": {
+      "crack": 2,
+      "dx": 0,
+      "split": 5
+     }
+    },
+    {
+     "ms": 500,
+     "pose": {
+      "face": "HAPPY"
+     },
+     "egg": {
+      "crack": 2,
+      "dx": 0,
+      "split": 5
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "HI!"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "level_up",
+   "title": "Level up",
+   "where": "Summary screen (after the workout)",
+   "trigger": "XP crosses a level threshold.",
+   "loop": false,
+   "total_ms": 1380,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "level_up",
+     2
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.38 s. Sound starts at the jump peak. The number keeps showing on the summary afterwards.",
+   "frames": [
+    {
+     "ms": 100,
+     "pose": {
+      "squash": 2
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": -1,
+      "dy": -3
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "dy": -5,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "spark",
+       "x": 46,
+       "y": 30,
+       "size": 1,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 74,
+       "y": 30,
+       "size": 1,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 40,
+       "y": 50,
+       "size": 1,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 80,
+       "y": 50,
+       "size": 1,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "dy": -5,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "spark",
+       "x": 42,
+       "y": 26,
+       "size": 2,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 78,
+       "y": 26,
+       "size": 2,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 34,
+       "y": 50,
+       "size": 2,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 86,
+       "y": 50,
+       "size": 2,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "dy": -3,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "spark",
+       "x": 38,
+       "y": 22,
+       "size": 1,
+       "c": "WHITE"
+      },
+      {
+       "t": "spark",
+       "x": 82,
+       "y": 22,
+       "size": 1,
+       "c": "WHITE"
+      },
+      {
+       "t": "spark",
+       "x": 30,
+       "y": 50,
+       "size": 1,
+       "c": "WHITE"
+      },
+      {
+       "t": "spark",
+       "x": 90,
+       "y": 50,
+       "size": 1,
+       "c": "WHITE"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 2,
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "text",
+       "text": "LV 11",
+       "c": "GOLD",
+       "oy": 2
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 1,
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "text",
+       "text": "LV 11",
+       "c": "GOLD",
+       "oy": -1
+      }
+     ]
+    },
+    {
+     "ms": 700,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "text",
+       "text": "LV 11",
+       "c": "GOLD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "glow_up",
+   "title": "Body part grows (glow-up)",
+   "where": "Summary screen, after level up if a body level changed",
+   "trigger": "A body part moves up a level (e.g. arms normal to strong).",
+   "loop": false,
+   "total_ms": 1180,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "xp",
+     5
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "0.88 s after the 300 ms lead in. Old and new parts flicker 4 times at 70 ms. Works the same for a part sliding back after decay, but without sparkles and with the BLINK face (no fuss).",
+   "frames": [
+    {
+     "ms": 300,
+     "pose": {
+      "look_override": [
+       1,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "look_override": [
+       2,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "look_override": [
+       1,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "look_override": [
+       2,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "look_override": [
+       1,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "look_override": [
+       2,
+       1,
+       1
+      ],
+      "squash": 1
+     }
+    },
+    {
+     "ms": 500,
+     "pose": {
+      "look_override": [
+       2,
+       1,
+       1
+      ],
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "spark",
+       "x": 30,
+       "y": 52,
+       "size": 2,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 90,
+       "y": 52,
+       "size": 2,
+       "c": "GOLD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trophy_toast",
+   "title": "Trophy toast (1 s)",
+   "where": "Top of any screen, overlays everything",
+   "trigger": "A trophy unlocks. Queue: one toast at a time, 200 ms gap between toasts.",
+   "loop": false,
+   "total_ms": 1000,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "trophy_gold",
+     1
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.0 s from first to last toast frame: slide in 3 frames (ease out: 6, 6, 4 px), hold 700 ms with a 3 frame glint over the cup (gold and platinum only), slide out 2 frames (ease in). The blob underneath does not react; the toast is the reward.",
+   "frames": [
+    {
+     "ms": 60,
+     "fx": [
+      {
+       "t": "toast",
+       "y": -10,
+       "glint": -1,
+       "tier": "GOLD",
+       "name": "IRON WILL"
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "fx": [
+      {
+       "t": "toast",
+       "y": -4,
+       "glint": -1,
+       "tier": "GOLD",
+       "name": "IRON WILL"
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "fx": [
+      {
+       "t": "toast",
+       "y": 0,
+       "glint": -1,
+       "tier": "GOLD",
+       "name": "IRON WILL"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "fx": [
+      {
+       "t": "toast",
+       "y": 0,
+       "glint": 0,
+       "tier": "GOLD",
+       "name": "IRON WILL"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "fx": [
+      {
+       "t": "toast",
+       "y": 0,
+       "glint": 1,
+       "tier": "GOLD",
+       "name": "IRON WILL"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "fx": [
+      {
+       "t": "toast",
+       "y": 0,
+       "glint": 2,
+       "tier": "GOLD",
+       "name": "IRON WILL"
+      }
+     ]
+    },
+    {
+     "ms": 460,
+     "fx": [
+      {
+       "t": "toast",
+       "y": 0,
+       "glint": -1,
+       "tier": "GOLD",
+       "name": "IRON WILL"
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "fx": [
+      {
+       "t": "toast",
+       "y": -6,
+       "glint": -1,
+       "tier": "GOLD",
+       "name": "IRON WILL"
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "fx": [
+      {
+       "t": "toast",
+       "y": -14,
+       "glint": -1,
+       "tier": "GOLD",
+       "name": "IRON WILL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "workout_done",
+   "title": "Workout complete",
+   "where": "Summary screen, replaces the old 2 s summary",
+   "trigger": "Last set confirmed or long press Back. The one bigger moment: up to about 2 s, then the app closes 600 ms later.",
+   "loop": false,
+   "total_ms": 1980,
+   "look": [
+    2,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "click",
+     6
+    ],
+    [
+     "xp (pitch +1 semitone per tick)",
+     8
+    ],
+    [
+     "level_up",
+     14
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "2.06 s. Crouch, big jump (9 px) with a 3 frame sparkle ring, landing with dust puffs, then XP counts up in 6 ticks of 60 ms while the bar fills and confetti falls. Last beat: the weekly dot pops (5 px, then 3 px gold) and DONE! slams in at 2x with a 1 px overshoot while the blob dips on impact. If this workout hits the weekly goal, all dots flash gold on the slam frame. Any key jumps to the last frame, a second key closes. If a level up follows, it plays after this and the stamp sound is skipped.",
+   "frames": [
+    {
+     "ms": 100,
+     "pose": {
+      "squash": 2,
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 0,
+       "frac": 0.0
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": -1,
+      "dy": -4,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 0,
+       "frac": 0.0
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "dy": -8,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 0,
+       "frac": 0.0
+      },
+      {
+       "t": "ring",
+       "r": 24,
+       "size": 1,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "dy": -9,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 0,
+       "frac": 0.0
+      },
+      {
+       "t": "ring",
+       "r": 30,
+       "size": 2,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "dy": -8,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 0,
+       "frac": 0.0
+      },
+      {
+       "t": "ring",
+       "r": 36,
+       "size": 1,
+       "c": "WHITE"
+      },
+      {
+       "t": "confetti",
+       "k": 0
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "dy": -4,
+      "arms": "UP",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 0,
+       "frac": 0.0
+      },
+      {
+       "t": "confetti",
+       "k": 1
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 2,
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 0,
+       "frac": 0.0
+      },
+      {
+       "t": "confetti",
+       "k": 2
+      },
+      {
+       "t": "dust",
+       "k": 0
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 1,
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 0,
+       "frac": 0.0
+      },
+      {
+       "t": "confetti",
+       "k": 3
+      },
+      {
+       "t": "dust",
+       "k": 1
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 30,
+       "frac": 0.16666666666666666
+      },
+      {
+       "t": "confetti",
+       "k": 4
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 60,
+       "frac": 0.3333333333333333
+      },
+      {
+       "t": "confetti",
+       "k": 5
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 90,
+       "frac": 0.5
+      },
+      {
+       "t": "confetti",
+       "k": 6
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 120,
+       "frac": 0.6666666666666666
+      },
+      {
+       "t": "confetti",
+       "k": 7
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 150,
+       "frac": 0.8333333333333334
+      },
+      {
+       "t": "confetti",
+       "k": 8
+      }
+     ]
+    },
+    {
+     "ms": 60,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 2,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 180,
+       "frac": 1.0
+      },
+      {
+       "t": "confetti",
+       "k": 9
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 3,
+       "total": 3,
+       "pop": true,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 180,
+       "frac": 1.0
+      },
+      {
+       "t": "confetti",
+       "k": 10
+      },
+      {
+       "t": "stamp",
+       "text": "DONE!",
+       "oy": -6
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "squash": 1
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 3,
+       "total": 3,
+       "pop": false,
+       "allgold": true
+      },
+      {
+       "t": "xp",
+       "v": 180,
+       "frac": 1.0
+      },
+      {
+       "t": "confetti",
+       "k": 11
+      },
+      {
+       "t": "stamp",
+       "text": "DONE!",
+       "oy": 1
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 3,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 180,
+       "frac": 1.0
+      },
+      {
+       "t": "confetti",
+       "k": 12
+      },
+      {
+       "t": "stamp",
+       "text": "DONE!",
+       "oy": 0
+      },
+      {
+       "t": "spark",
+       "x": 50,
+       "y": 104,
+       "size": 2,
+       "c": "WHITE"
+      },
+      {
+       "t": "spark",
+       "x": 70,
+       "y": 104,
+       "size": 2,
+       "c": "WHITE"
+      }
+     ]
+    },
+    {
+     "ms": 700,
+     "pose": {
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "sweat": 1
+     },
+     "fx": [
+      {
+       "t": "pips",
+       "n": 3,
+       "total": 3,
+       "pop": false,
+       "allgold": false
+      },
+      {
+       "t": "xp",
+       "v": 180,
+       "frac": 1.0
+      },
+      {
+       "t": "stamp",
+       "text": "DONE!",
+       "oy": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "welcome_back",
+   "title": "Welcome back",
+   "where": "Home, first open after a break",
+   "trigger": "First Home view after 8 or more days without a workout. Plays once, then the normal (possibly sleepy) idle continues.",
+   "loop": false,
+   "total_ms": 1560,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "xp",
+     2
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.56 s, starting from the sleeping blob. Plays from the decayed look; decay only clears with a real set. No guilt text, no counter of missed days.",
+   "frames": [
+    {
+     "ms": 100,
+     "pose": {
+      "face": "BLINK"
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "face": "WOW"
+     },
+     "fx": [
+      {
+       "t": "bang"
+      }
+     ]
+    },
+    {
+     "ms": 180,
+     "pose": {
+      "face": "WOW"
+     },
+     "fx": [
+      {
+       "t": "bang"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 2
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "squash": -1,
+      "dy": -3,
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "squash": 1,
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": [
+       "DOWN",
+       "UP"
+      ],
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "HI!"
+      }
+     ]
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": [
+       "DOWN",
+       "TILT"
+      ],
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "HI!"
+      }
+     ]
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": [
+       "DOWN",
+       "UP"
+      ],
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "HI!"
+      }
+     ]
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": [
+       "DOWN",
+       "TILT"
+      ],
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "HI!"
+      }
+     ]
+    },
+    {
+     "ms": 300,
+     "pose": {
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "HI!"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mood_sleepy",
+   "title": "Mood: sleepy",
+   "where": "Home idle",
+   "trigger": "Last weekly goal missed. Clears after the first confirmed set.",
+   "loop": true,
+   "total_ms": 6690,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Breath slows to 3.2 s. A small Z drifts up 6 px in 4 frames every 6 s. Slow blink 240 ms.",
+   "frames": [
+    {
+     "ms": 2000,
+     "pose": {
+      "face": "SLEEPY"
+     }
+    },
+    {
+     "ms": 1200,
+     "pose": {
+      "face": "SLEEPY",
+      "squash": 1
+     },
+     "fx": [
+      {
+       "t": "z",
+       "n": 0
+      }
+     ]
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "face": "SLEEPY",
+      "squash": 1
+     },
+     "fx": [
+      {
+       "t": "z",
+       "n": 1
+      }
+     ]
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "face": "SLEEPY"
+     },
+     "fx": [
+      {
+       "t": "z",
+       "n": 2
+      }
+     ]
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "face": "SLEEPY"
+     },
+     "fx": [
+      {
+       "t": "z",
+       "n": 3
+      }
+     ]
+    },
+    {
+     "ms": 1500,
+     "pose": {
+      "face": "SLEEPY"
+     }
+    },
+    {
+     "ms": 240,
+     "pose": {
+      "face": "BLINK"
+     }
+    },
+    {
+     "ms": 1000,
+     "pose": {
+      "face": "SLEEPY"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mood_tired",
+   "title": "Mood: tired",
+   "where": "Home idle",
+   "trigger": "Two or more weekly goals missed in a row (replaces chubby). Clears after the first confirmed set.",
+   "loop": true,
+   "total_ms": 7470,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Droopy eyes, a slow 1 px bob (3.2 s cycle) and a big yawn with a stretch every 8 s. Body shape never changes, only energy.",
+   "frames": [
+    {
+     "ms": 1800,
+     "pose": {
+      "face": "SLEEPY",
+      "dy": 1
+     }
+    },
+    {
+     "ms": 1400,
+     "pose": {
+      "face": "SLEEPY"
+     }
+    },
+    {
+     "ms": 1800,
+     "pose": {
+      "face": "SLEEPY",
+      "dy": 1
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "face": "SLEEPY",
+      "squash": -1
+     }
+    },
+    {
+     "ms": 700,
+     "pose": {
+      "face": "YAWN",
+      "squash": -1,
+      "arms": "HALF"
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "face": "SLEEPY"
+     }
+    },
+    {
+     "ms": 300,
+     "pose": {
+      "face": "BLINK",
+      "dy": 1
+     }
+    },
+    {
+     "ms": 1200,
+     "pose": {
+      "face": "SLEEPY",
+      "dy": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "mood_slouch",
+   "title": "Mood: slouch",
+   "where": "Home idle",
+   "trigger": "Pull (shape) level is weak.",
+   "loop": true,
+   "total_ms": 5600,
+   "look": [
+    1,
+    0,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Body sits 1 px lower, eyes 1 px lower, arms hang 1 px lower. A slow sigh (squash 1, eyes closed 400 ms) every 8 s. Pulling sets straighten it.",
+   "frames": [
+    {
+     "ms": 1800,
+     "pose": {
+      "slouch": 1,
+      "eye_dy": 1,
+      "arms": "HANG"
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "slouch": 1,
+      "eye_dy": 1,
+      "arms": "HANG",
+      "face": "BLINK"
+     }
+    },
+    {
+     "ms": 1600,
+     "pose": {
+      "slouch": 1,
+      "eye_dy": 1,
+      "arms": "HANG"
+     }
+    },
+    {
+     "ms": 400,
+     "pose": {
+      "slouch": 1,
+      "eye_dy": 1,
+      "arms": "HANG",
+      "squash": 1,
+      "face": "SLEEPY"
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "slouch": 1,
+      "eye_dy": 1,
+      "arms": "HANG"
+     }
+    },
+    {
+     "ms": 1500,
+     "pose": {
+      "slouch": 1,
+      "eye_dy": 1,
+      "arms": "HANG"
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_press",
+   "title": "Press (bench, chest press, overhead)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1120,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "1.12 s per rep. Up fast (120 ms), down slower (200 ms), short holds at both ends.",
+   "frames": [
+    {
+     "ms": 450,
+     "pose": {
+      "arms": "CHEST",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "arms": "HALF",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "arms": "UP",
+      "face": "EFFORT",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": "HALF",
+      "item": "BAR",
+      "kg": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_pull",
+   "title": "Pull (lat pulldown, pull-up)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1120,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "1.12 s per rep. Bar comes down to the chest and the blob lifts 1 px.",
+   "frames": [
+    {
+     "ms": 450,
+     "pose": {
+      "arms": "UP",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "arms": "HALF",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "arms": "CHEST",
+      "face": "EFFORT",
+      "dy": -1,
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": "HALF",
+      "item": "BAR",
+      "kg": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_squat",
+   "title": "Squat (squat, leg press, lunge)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1070,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "1.07 s per rep. Down slow, up fast.",
+   "frames": [
+    {
+     "ms": 400,
+     "pose": {
+      "arms": "CHEST",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": "CHEST",
+      "squash": 1,
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "arms": "CHEST",
+      "squash": 2,
+      "face": "EFFORT",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "arms": "CHEST",
+      "squash": 1,
+      "item": "BAR",
+      "kg": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_hinge",
+   "title": "Hinge (deadlift, RDL, hip thrust)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1070,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "1.07 s per rep. The 1 px lean (dx) reads as the hip hinge from the front.",
+   "frames": [
+    {
+     "ms": 400,
+     "pose": {
+      "arms": "DOWN",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": "DOWN",
+      "squash": 1,
+      "dx": 1,
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "arms": "DOWN",
+      "squash": 2,
+      "dx": 1,
+      "face": "EFFORT",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "arms": "DOWN",
+      "squash": 1,
+      "item": "BAR",
+      "kg": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_curl",
+   "title": "Curl (biceps, hammer)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1070,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "1.07 s per rep.",
+   "frames": [
+    {
+     "ms": 400,
+     "pose": {
+      "arms": "DOWN",
+      "item": "DB"
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "arms": "LOW",
+      "item": "DB"
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "arms": "BENT",
+      "item": "DB",
+      "face": "EFFORT"
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": "LOW",
+      "item": "DB"
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_row",
+   "title": "Row (cable row, bent-over row)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1070,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "1.07 s per rep.",
+   "frames": [
+    {
+     "ms": 400,
+     "pose": {
+      "arms": "OUT",
+      "item": "DB"
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "arms": "LOW",
+      "item": "DB"
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "arms": "BENT",
+      "item": "DB",
+      "face": "EFFORT",
+      "dy": -1
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": "LOW",
+      "item": "DB"
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_raise",
+   "title": "Raise (lateral raise, fly)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1120,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "1.12 s per rep. Slightly slower, it is a small muscle.",
+   "frames": [
+    {
+     "ms": 400,
+     "pose": {
+      "arms": "DOWN",
+      "item": "DB"
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "LOW",
+      "item": "DB"
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "arms": "OUT",
+      "item": "DB",
+      "face": "EFFORT"
+     }
+    },
+    {
+     "ms": 220,
+     "pose": {
+      "arms": "LOW",
+      "item": "DB"
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_core",
+   "title": "Core (crunch, plank, leg raise)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1400,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "1.4 s per rep. The slowest demo, core work is slow.",
+   "frames": [
+    {
+     "ms": 500,
+     "pose": {
+      "arms": "CHEST"
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": "CHEST",
+      "squash": 1
+     }
+    },
+    {
+     "ms": 500,
+     "pose": {
+      "arms": "CHEST",
+      "squash": 2,
+      "face": "EFFORT"
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": "CHEST",
+      "squash": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_carry",
+   "title": "Carry (farmer's walk)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 500,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Walk in place, 0.5 s per step pair.",
+   "frames": [
+    {
+     "ms": 250,
+     "pose": {
+      "arms": "DOWN",
+      "item": "DB",
+      "walk": 1,
+      "dx": -1
+     }
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "arms": "DOWN",
+      "item": "DB",
+      "walk": -1,
+      "dx": 1,
+      "face": "EFFORT"
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_cardio",
+   "title": "Cardio (treadmill, bike, rower)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 600,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Run cycle, 0.6 s. Shows during the whole cardio entry, no 3 rep limit.",
+   "frames": [
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "BENT",
+      "walk": 1,
+      "sweat": 1
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "BENT",
+      "dy": -1,
+      "sweat": 1
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "BENT",
+      "walk": -1,
+      "sweat": 1,
+      "face": "EFFORT"
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "BENT",
+      "dy": -1,
+      "sweat": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_bench_lie",
+   "title": "Bench press lying (new base: lie)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1120,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Same timing as press. base lie: body 2.5 px wider, 3.5 px flatter, face at the top, legs as soles toward the viewer. Bench pad comes from the equipment art.",
+   "frames": [
+    {
+     "ms": 450,
+     "pose": {
+      "base": "lie",
+      "arms": "CHEST",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "base": "lie",
+      "arms": "HALF",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "base": "lie",
+      "arms": "UP",
+      "face": "EFFORT",
+      "item": "BAR",
+      "kg": 60
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "base": "lie",
+      "arms": "HALF",
+      "item": "BAR",
+      "kg": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_leg_ext",
+   "title": "Seated leg extension / leg press (new base: seat)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1070,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "base seat: no legs below the body, soles in front; kick lifts the soles 2 then 4 px (knees come up toward the viewer). Leg curl uses the same frames with kick 4 to 0.",
+   "frames": [
+    {
+     "ms": 400,
+     "pose": {
+      "base": "seat",
+      "arms": "DOWN"
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "base": "seat",
+      "arms": "DOWN",
+      "kick": 2
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "base": "seat",
+      "arms": "DOWN",
+      "kick": 4,
+      "face": "EFFORT"
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "base": "seat",
+      "arms": "DOWN",
+      "kick": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_cable_crunch",
+   "title": "Cable crunch (new base: kneel)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1300,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "base kneel: body sits on the ground line with legs hidden behind it. Slow like the core demo.",
+   "frames": [
+    {
+     "ms": 450,
+     "pose": {
+      "base": "kneel",
+      "arms": "UP"
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "base": "kneel",
+      "arms": "HALF",
+      "squash": 1
+     }
+    },
+    {
+     "ms": 450,
+     "pose": {
+      "base": "kneel",
+      "arms": "CHEST",
+      "squash": 2,
+      "face": "EFFORT"
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "base": "kneel",
+      "arms": "HALF",
+      "squash": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo_one_arm_row",
+   "title": "One-arm dumbbell row (per-arm poses)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1070,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Per-arm arms tuple (already used by the wave). The dumbbell sits only in the right hand (item DB1). Same pattern works for kb press and cable lateral.",
+   "frames": [
+    {
+     "ms": 400,
+     "pose": {
+      "arms": [
+       "DOWN",
+       "DOWN"
+      ],
+      "item": "DB1"
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "arms": [
+       "DOWN",
+       "LOW"
+      ],
+      "item": "DB1"
+     }
+    },
+    {
+     "ms": 350,
+     "pose": {
+      "arms": [
+       "DOWN",
+       "BENT"
+      ],
+      "item": "DB1",
+      "face": "EFFORT",
+      "dx": -1
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": [
+       "DOWN",
+       "LOW"
+      ],
+      "item": "DB1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "stage_up",
+   "title": "Stage up (baby to kid)",
+   "where": "Summary, after the workout that reaches the next stage",
+   "trigger": "Workout count reaches the next life stage. Same rhythm as glow-up, whole body.",
+   "loop": false,
+   "total_ms": 1360,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": [
+    [
+     "level_up",
+     5
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.06 s after the 300 ms lead in. Kid to teen and teen to adult work the same way; adult also shows the form name in the bubble.",
+   "frames": [
+    {
+     "ms": 300,
+     "pose": {
+      "stage": "baby"
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "stage": "kid"
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "stage": "baby"
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "stage": "kid"
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "stage": "baby"
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "stage": "kid",
+      "squash": 2
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "stage": "kid",
+      "dy": -3,
+      "squash": -1,
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "spark",
+       "x": 36,
+       "y": 60,
+       "size": 2,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 84,
+       "y": 60,
+       "size": 2,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "stage": "kid",
+      "squash": 1,
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 500,
+     "pose": {
+      "stage": "kid",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "KID!"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "evolve_adult",
+   "title": "Evolve to adult form",
+   "where": "Summary",
+   "trigger": "Teen becomes an adult; the form comes from the training balance (here Sprout).",
+   "loop": false,
+   "total_ms": 1460,
+   "look": [
+    1,
+    1,
+    2
+   ],
+   "sound": [
+    [
+     "level_up",
+     5
+    ]
+   ],
+   "skip": "any key jumps to the last frame",
+   "notes": "1.17 s after the lead in. Every form gets the same moment, so none feels like the lesser outcome.",
+   "frames": [
+    {
+     "ms": 300,
+     "pose": {
+      "stage": "teen",
+      "form": "sprout"
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "stage": "adult",
+      "form": "sprout"
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "stage": "teen",
+      "form": "sprout"
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "stage": "adult",
+      "form": "sprout"
+     }
+    },
+    {
+     "ms": 70,
+     "pose": {
+      "stage": "teen",
+      "form": "sprout"
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "stage": "adult",
+      "form": "sprout",
+      "squash": 2
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "stage": "adult",
+      "form": "sprout",
+      "dy": -3,
+      "squash": -1,
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "spark",
+       "x": 34,
+       "y": 56,
+       "size": 2,
+       "c": "GOLD"
+      },
+      {
+       "t": "spark",
+       "x": 86,
+       "y": 56,
+       "size": 2,
+       "c": "GOLD"
+      }
+     ]
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "stage": "adult",
+      "form": "sprout",
+      "squash": 1,
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 600,
+     "pose": {
+      "stage": "adult",
+      "form": "sprout",
+      "arms": "FLEX",
+      "face": "HAPPY"
+     },
+     "fx": [
+      {
+       "t": "bubble",
+       "text": "SPROUT!"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "doze_night",
+   "title": "Night doze",
+   "where": "Home between 22:00 and 06:00",
+   "trigger": "Opening the app at night. Any key wakes the blob with one BLINK frame.",
+   "loop": true,
+   "total_ms": 5250,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Sitting, eyes shut, slow breath, one Z every 5 s. This is normal night sleep, not a mood, so it never counts against the blob.",
+   "frames": [
+    {
+     "ms": 1800,
+     "pose": {
+      "base": "seat",
+      "face": "SLEEP"
+     }
+    },
+    {
+     "ms": 1200,
+     "pose": {
+      "base": "seat",
+      "face": "SLEEP",
+      "squash": 1
+     },
+     "fx": [
+      {
+       "t": "z",
+       "n": 0
+      }
+     ]
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "base": "seat",
+      "face": "SLEEP",
+      "squash": 1
+     },
+     "fx": [
+      {
+       "t": "z",
+       "n": 1
+      }
+     ]
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "base": "seat",
+      "face": "SLEEP"
+     },
+     "fx": [
+      {
+       "t": "z",
+       "n": 2
+      }
+     ]
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "base": "seat",
+      "face": "SLEEP"
+     },
+     "fx": [
+      {
+       "t": "z",
+       "n": 3
+      }
+     ]
+    },
+    {
+     "ms": 1500,
+     "pose": {
+      "base": "seat",
+      "face": "SLEEP"
+     }
+    }
+   ]
+  },
+  {
+   "id": "rest_day",
+   "title": "Rest-day nap",
+   "where": "Home on a planned rest day",
+   "trigger": "Planned rest day (weekly goal still on track). Shows that rest is good.",
+   "loop": true,
+   "total_ms": 5770,
+   "look": [
+    1,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "A content stretch and yawn, then sitting with closed happy eyes and a smile. A small pink heart drifts up every 5 s. Smiling face is the difference to sleepy/tired.",
+   "frames": [
+    {
+     "ms": 500,
+     "pose": {
+      "face": "HAPPY"
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "squash": -1,
+      "arms": "HALF",
+      "face": "CONTENT"
+     }
+    },
+    {
+     "ms": 600,
+     "pose": {
+      "squash": -1,
+      "arms": "UP",
+      "face": "YAWN"
+     }
+    },
+    {
+     "ms": 150,
+     "pose": {
+      "arms": "HALF",
+      "face": "CONTENT"
+     }
+    },
+    {
+     "ms": 100,
+     "pose": {
+      "base": "seat",
+      "squash": 1,
+      "face": "CONTENT"
+     }
+    },
+    {
+     "ms": 2200,
+     "pose": {
+      "base": "seat",
+      "face": "CONTENT"
+     },
+     "fx": [
+      {
+       "t": "heart",
+       "n": 0
+      }
+     ]
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "base": "seat",
+      "face": "CONTENT"
+     },
+     "fx": [
+      {
+       "t": "heart",
+       "n": 1
+      }
+     ]
+    },
+    {
+     "ms": 250,
+     "pose": {
+      "base": "seat",
+      "face": "CONTENT"
+     },
+     "fx": [
+      {
+       "t": "heart",
+       "n": 2
+      }
+     ]
+    },
+    {
+     "ms": 1600,
+     "pose": {
+      "base": "seat",
+      "face": "CONTENT"
+     }
+    }
+   ]
+  },
+  {
+   "id": "recovery_glow",
+   "title": "Recovery glow (arms)",
+   "where": "Home, on the part that is recovering",
+   "trigger": "A muscle group trained in the last 48 h. Same overlay for legs and posture (body outline).",
+   "loop": true,
+   "total_ms": 1000,
+   "look": [
+    2,
+    1,
+    1
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "2 frames, 500 ms each: every other pixel around the part outline in GOLD, the phase swaps. Subtle on purpose; it never hides the face.",
+   "frames": [
+    {
+     "ms": 500,
+     "pose": {
+      "glow": [
+       "arms",
+       0
+      ]
+     }
+    },
+    {
+     "ms": 500,
+     "pose": {
+      "glow": [
+       "arms",
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "hall_of_fame",
+   "title": "Hall of fame",
+   "where": "Blobdex, retired blob",
+   "trigger": "Optional retirement of an adult blob.",
+   "loop": true,
+   "total_ms": 2040,
+   "look": [
+    2,
+    2,
+    2
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "Static proud flex on a small pedestal with a gold medal; one glint every 2 s. The blob stands 6 px higher on the pedestal.",
+   "frames": [
+    {
+     "ms": 900,
+     "pose": {
+      "stage": "adult",
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "dy": -3
+     },
+     "fx": [
+      {
+       "t": "pedestal"
+      },
+      {
+       "t": "medal"
+      }
+     ]
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "stage": "adult",
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "dy": -3
+     },
+     "fx": [
+      {
+       "t": "pedestal"
+      },
+      {
+       "t": "medal",
+       "glint": 1
+      },
+      {
+       "t": "spark",
+       "x": 36,
+       "y": 28,
+       "size": 1,
+       "c": "WHITE"
+      }
+     ]
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "stage": "adult",
+      "arms": "FLEX",
+      "face": "HAPPY",
+      "dy": -3
+     },
+     "fx": [
+      {
+       "t": "pedestal"
+      },
+      {
+       "t": "medal",
+       "glint": 2
+      },
+      {
+       "t": "spark",
+       "x": 36,
+       "y": 28,
+       "size": 2,
+       "c": "WHITE"
+      }
+     ]
+    },
+    {
+     "ms": 900,
+     "pose": {
+      "stage": "adult",
+      "arms": "FLEX",
+      "face": "BLINK",
+      "dy": -3
+     },
+     "fx": [
+      {
+       "t": "pedestal"
+      },
+      {
+       "t": "medal"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "demo_press_heavy",
+   "title": "Press at 140 kg (bent bar, whip)",
+   "where": "Set screen and how-to (blob scale 2)",
+   "trigger": "While the set screen is on: 3 reps, then hold frame 1 with idle blinks. Restarts on screen wake or field change.",
+   "loop": true,
+   "total_ms": 1200,
+   "look": [
+    2,
+    2,
+    2
+   ],
+   "sound": null,
+   "skip": null,
+   "notes": "From 100 kg the bar ends droop 1 px, from 160 kg 2 px. On each turn around the ends lag 1 more px for one 80 ms frame (whip). Under 100 kg no whip.",
+   "frames": [
+    {
+     "ms": 450,
+     "pose": {
+      "arms": "CHEST",
+      "item": "BAR",
+      "kg": 140
+     }
+    },
+    {
+     "ms": 120,
+     "pose": {
+      "arms": "HALF",
+      "item": "BAR",
+      "kg": 140
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "arms": "UP",
+      "item": "BAR",
+      "kg": 140,
+      "face": "EFFORT",
+      "lag": 1
+     }
+    },
+    {
+     "ms": 270,
+     "pose": {
+      "arms": "UP",
+      "item": "BAR",
+      "kg": 140,
+      "face": "EFFORT"
+     }
+    },
+    {
+     "ms": 200,
+     "pose": {
+      "arms": "HALF",
+      "item": "BAR",
+      "kg": 140
+     }
+    },
+    {
+     "ms": 80,
+     "pose": {
+      "arms": "CHEST",
+      "item": "BAR",
+      "kg": 140,
+      "lag": 1
+     }
+    }
+   ]
+  }
+ ]
+}
