@@ -10,6 +10,8 @@ abstract class Screen(val app: App) {
     open fun tapRow(i: Int) {}
     open fun tick() {}
     abstract fun render(fb: Fb)
+    /** True when this screen moves on its own (a blob, a timer, a cursor) and needs steady redraws. */
+    open val animated: Boolean get() = true
 
     fun hit(x: Int, y: Int, w: Int, h: Int, k: Key) { app.hits += Hit(x, y, w, h, k) }
 
@@ -91,6 +93,7 @@ abstract class Screen(val app: App) {
 class MenuEntry(val label: String, val hotkey: Key? = null, val run: () -> Unit)
 
 class MenuScreen(app: App, val title: String, val entries: () -> List<MenuEntry>, val back: () -> Unit) : Screen(app) {
+    override val animated get() = false
     private var sel = 0
 
     override fun key(k: Key) {
@@ -190,7 +193,7 @@ class HomeScreen(app: App) : Screen(app) {
         Font.drawShadow(fb, Font.fit(db.blobName.uppercase(), 80), 8, 10, Pal.GOLD)
         val lv = "${L.lv} ${st.level}"
         Font.draw(fb, lv, fb.w - 8 - Font.width(lv), 10, Pal.SHADE)
-        val evo = Evolution(db, now)
+        val evo = app.evo()
         // Weekly goal as hearts, one per workout. Consistency stars on the right.
         val playful = !db.minimal
         if (playful) for (i in 0 until evo.heartSlots) Font.draw(fb, "${Font.HEART}", 8 + i * 7, 19, if (i < evo.hearts) Pal.PINK else Pal.NAVY_LIGHT)
@@ -430,11 +433,6 @@ class SetScreen(app: App) : Screen(app) {
 // =====================================================================
 
 class RestScreen(app: App) : Screen(app) {
-    override fun tick() {
-        val s = app.session ?: return
-        if (s.restUntil in 1..now) app.endRest(alarm = true)
-    }
-
     override fun key(k: Key) {
         val s = app.session ?: return app.go(HomeScreen(app))
         if (app.restShortcut(k)) return
@@ -489,6 +487,7 @@ class PickerScreen(
     val after: (() -> Unit)? = null,
     val onPick: ((Exercise) -> Unit)? = null,
 ) : Screen(app) {
+    override val animated get() = false
     private var tab = 0
     private var keys = ""
     private var sel = 0
@@ -589,6 +588,7 @@ class PickerScreen(
 }
 
 class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Screen(app) {
+    override val animated get() = false
     companion object {
         /** Weight steps that real plates, dumbbells and stacks can make. */
         val STEPS = listOf(50, 100, 200, 250, 400, 500, 1000)
@@ -720,6 +720,7 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
 // =====================================================================
 
 class StatsScreen(app: App) : Screen(app) {
+    override val animated get() = false
     private var tab = 0
     private var sel = 0
     private val tabs get() = L.statTabs
@@ -868,7 +869,7 @@ class StatsScreen(app: App) : Screen(app) {
 
     /** Every stage and form reached, with dates. Secret forms show as silhouettes with a hint. */
     private fun blobdexTab(fb: Fb) {
-        val evo = Evolution(db, now)
+        val evo = app.evo()
         val fmt = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yy").withZone(db.zone)
         val rows = evo.dex.reversed().take(5)
         if (rows.isEmpty()) Font.draw(fb, L.hatchMe, 8, 30, Pal.HINT)

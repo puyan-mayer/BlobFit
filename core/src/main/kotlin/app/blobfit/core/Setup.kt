@@ -76,6 +76,7 @@ object Names {
 }
 
 class LanguageScreen(app: App, val onboarding: Boolean) : Screen(app) {
+    override val animated get() = false
     private var sel = L.lang.ordinal
 
     override fun key(k: Key) {
@@ -123,6 +124,7 @@ class NameScreen(app: App, val onboarding: Boolean) : Screen(app) {
 }
 
 class GoalScreen(app: App, val onboarding: Boolean) : Screen(app) {
+    override val animated get() = false
     private var goal = db.weeklyGoal
 
     override fun key(k: Key) {
@@ -151,6 +153,7 @@ class GoalScreen(app: App, val onboarding: Boolean) : Screen(app) {
 }
 
 class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
+    override val animated get() = false
     private var sel = 0
     private val opts = Template.entries
 
@@ -198,6 +201,7 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
 // =====================================================================
 
 class SettingsScreen(app: App) : Screen(app) {
+    override val animated get() = false
     private var sel = 0
     private var status: String? = null
 
@@ -262,6 +266,7 @@ class SettingsScreen(app: App) : Screen(app) {
 
 /** Last onboarding step: playful or minimal. Settings has the same switch. */
 class StyleScreen(app: App, val onboarding: Boolean) : Screen(app) {
+    override val animated get() = false
     private var sel = if (db.minimal) 1 else 0
 
     override fun key(k: Key) {
@@ -335,6 +340,7 @@ class AboutScreen(app: App) : Screen(app) {
 // =====================================================================
 
 class RoutinesScreen(app: App) : Screen(app) {
+    override val animated get() = false
     private var sel = 0
 
     override fun key(k: Key) {
@@ -375,6 +381,7 @@ class RoutinesScreen(app: App) : Screen(app) {
 }
 
 class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
+    override val animated get() = false
     private var sel = 0
     private var confirmDelete = false
     private val routine get() = db.routines[index]

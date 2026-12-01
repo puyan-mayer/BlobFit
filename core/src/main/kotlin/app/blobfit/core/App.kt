@@ -11,7 +11,6 @@ enum class Key {
     }
 }
 
-/** Sound and vibration events. The platform decides what to play based on the phone's sound mode. */
 /**
  * Sound kit v2, one WAV per sound in resources/app/blobfit/core/sounds/<file>.wav (see sounds/README.md).
  * One key, rising means good, bigger moments add layers. [tier] orders them: a sound never plays on top of
@@ -37,24 +36,36 @@ enum class Fx(val file: String, val tier: Int, val ms: Int) {
     }
 }
 
+/** Vibration patterns as Android takes them: wait, buzz, wait, buzz... in ms. */
+enum class Buzz(vararg val pattern: Long) {
+    /** Rest is over: double buzz, felt in a pocket. */
+    REST_OVER(0, 250, 150, 250),
+    /** Superset: straight to the partner exercise. */
+    SWITCH(0, 60),
+}
+
 /** Everything the core needs from Android. */
 interface Platform {
     /** Play [fx], stopping any sound that is still playing. The core already decided it may play. */
     fun fx(fx: Fx)
-    /** Close the app (after the workout summary). */
+    /** Vibrate with [buzz]; the platform skips it when the phone is set to never vibrate. */
+    fun vibrate(buzz: Buzz)
+    /** Close the app (Back on Home). */
     fun exit()
     /** Save JSON and CSV exports. Returns a short status line to show. */
     fun export(json: String, csv: String): String
     /** Ask the user to pick a JSON backup file; the result arrives via [App.importBackup]. */
     fun requestImport()
-    /** Keep the CPU awake until [untilMs] (rest timer), or release when null. */
+    /** Schedule the rest-over alarm for [untilMs] with the system, so it fires with the screen off, or cancel it when null. */
     fun restAlarm(untilMs: Long?)
 }
 
 class NoPlatform : Platform {
     val events = ArrayList<Fx>()
     var exited = false
+    val buzzes = ArrayList<Buzz>()
     override fun fx(fx: Fx) { events += fx }
+    override fun vibrate(buzz: Buzz) { buzzes += buzz }
     override fun exit() { exited = true }
     override fun export(json: String, csv: String) = "SAVED"
     override fun requestImport() {}
@@ -228,7 +239,7 @@ class App(
 
     fun key(k: Key) {
         now = clock()
-        db.bump(Counters.KEYS)
+        db.bumpLater(Counters.KEYS)
         if (db.count(Counters.KEYS) == 1000L) checkTrophies(stats())
         // Any key during a one-shot jumps to its last frame, then is handled normally.
         // On the summary the first key only skips, a second one closes.
@@ -265,7 +276,7 @@ class App(
     private var evoCache: Evolution? = null
     private var lookCache = Look()
     fun evo(): Evolution {
-        val key = "${db.sets.size}/${db.workouts.size}/${db.workouts.lastOrNull()?.end}/${db.weeklyGoal}/${now / 60_000}"
+        val key = "${db.version}/${now / 60_000}"
         if (key != evoKey || evoCache == null) { evoCache = Evolution(db, now); lookCache = look(); evoKey = key }
         return evoCache!!
     }
@@ -283,13 +294,18 @@ class App(
         if (h.row >= 0) screen.tapRow(h.row) else h.key?.let { screen.key(it) }
     }
 
-    /** Called often by the platform. Returns true while something is animating. */
+    /** Called often by the platform. Returns true while it should keep redrawing (see [busy]). */
     fun tick(): Boolean {
         now = clock()
         tickShots()
+        // The rest alarm does not depend on the screen: the menu, the picker or Home may be open.
+        session?.let { s -> if (s.restUntil in 1..now) endRest(alarm = true) }
         screen.tick()
-        return true
+        return busy
     }
+
+    /** The app goes to the background: write what is only in memory. */
+    fun pause() { db.flush() }
 
     fun render(fb: Fb) {
         hits.clear()
@@ -338,7 +354,14 @@ class App(
     fun clearToasts() = toasts.clear()
 
     // ---- blob look ----
-    fun stats() = Stats(db, now)
+    private var statsKey = ""
+    private var statsCache: Stats? = null
+    /** Stats for now, rebuilt only when the data changes or a minute passes. */
+    fun stats(): Stats {
+        val key = "${db.version}/${now / 60_000}"
+        if (key != statsKey || statsCache == null) { statsCache = Stats(db, now); statsKey = key }
+        return statsCache!!
+    }
 
     fun look(st: Stats = stats()): Look {
         val b = st.body
@@ -450,6 +473,7 @@ class App(
                 // First half of the round: straight to the partner.
                 s.cur = partnerIdx
                 sound(Fx.CLICK)
+                platform.vibrate(Buzz.SWITCH)
                 saveSession()
                 go(SetScreen(this))
                 return
@@ -496,9 +520,10 @@ class App(
         val s = session ?: return
         s.restUntil = 0
         platform.restAlarm(null)
-        if (alarm) { sound(Fx.REST_OVER); db.bump(Counters.RESTS) }
+        if (alarm) { sound(Fx.REST_OVER); platform.vibrate(Buzz.REST_OVER); db.bump(Counters.RESTS) }
         saveSession()
-        go(SetScreen(this))
+        // From the rest screen straight to the next set; elsewhere (menu, picker, Home) stay put.
+        if (screen is RestScreen) go(SetScreen(this))
     }
 
     fun nextUnfinished(from: Int): Int {
@@ -686,8 +711,8 @@ class App(
             .onFailure { toast(L.notBackup, Pal.PINK) }
     }
 
-    /** True when the app needs frequent redraws (animations or a running timer). */
-    val busy get() = true
+    /** True when the app needs frequent redraws: a one-shot, a toast, a running rest timer or an idle blob on screen. */
+    val busy get() = shotRunning || toastShowing || (session?.restUntil ?: 0) > 0 || screen.animated
 
     companion object {
         const val TOAST_MS = 1300L

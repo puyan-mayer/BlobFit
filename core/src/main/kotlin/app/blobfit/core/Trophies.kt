@@ -30,6 +30,8 @@ object Counters {
 
 fun Db.count(key: String) = int(key, 0).toLong()
 fun Db.bump(key: String, n: Int = 1) = putInt(key, int(key, 0) + n)
+/** For counters that change on every key press: memory now, storage on [Db.flush]. */
+fun Db.bumpLater(key: String) = putLater(key, (int(key, 0) + 1).toString())
 fun Db.best(key: String, v: Int) { if (v > int(key, 0)) putInt(key, v) }
 
 /** Everything the trophies look at, worked out once per check. */

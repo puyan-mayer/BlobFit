@@ -79,10 +79,22 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
     val exConfig = HashMap<String, ExConfig>()
     val trophies = LinkedHashMap<String, Long>()
 
+    /** Goes up on every change, so derived views (Stats, Evolution) can be cached by it. */
+    var version = 0L
+        private set
+    private fun changed() { version++; setsByWorkout = null }
+
+    /** Sets grouped by workout, built once per change. */
+    private var setsByWorkout: Map<Long, List<SetLog>>? = null
+
+    /** Counters written often (keys pressed) stay in memory until [flush]. */
+    private val dirty = HashSet<String>()
+
     init { reload() }
 
     fun reload() {
         val s = store.load()
+        changed()
         workouts.clear(); workouts += s.workouts.sortedBy { it.start }
         sets.clear(); sets += s.sets.sortedBy { it.time }
         kv.clear(); kv.putAll(s.kv)
@@ -116,8 +128,15 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
     fun get(key: String): String? = kv[key]
     fun put(key: String, value: String?) {
         if (value == null) kv.remove(key) else kv[key] = value
+        dirty -= key
         store.putKv(key, value)
+        changed()
     }
+
+    /** Changes a value in memory only; [flush] writes it (the platform calls it on pause). */
+    fun putLater(key: String, value: String) { kv[key] = value; dirty += key }
+
+    fun flush() { for (k in dirty) store.putKv(k, kv[k]); dirty.clear() }
     fun int(key: String, def: Int) = kv[key]?.toIntOrNull() ?: def
     fun putInt(key: String, v: Int) = put(key, v.toString())
     fun flag(key: String) = kv[key] == "1"
@@ -189,20 +208,22 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
     }
 
     // ---- workouts and sets ----
-    fun addWorkout(w: Workout) { workouts += w; store.saveWorkout(w) }
+    fun addWorkout(w: Workout) { workouts += w; store.saveWorkout(w); changed() }
     fun updateWorkout(w: Workout) {
         val i = workouts.indexOfFirst { it.id == w.id }
         if (i >= 0) workouts[i] = w else workouts += w
         store.saveWorkout(w)
+        changed()
     }
     fun deleteWorkout(id: Long) {
-        workouts.removeAll { it.id == id }; sets.removeAll { it.workoutId == id }; store.deleteWorkout(id)
+        workouts.removeAll { it.id == id }; sets.removeAll { it.workoutId == id }; store.deleteWorkout(id); changed()
     }
-    fun addSet(s: SetLog) { sets += s; store.saveSet(s) }
-    fun deleteSet(id: Long) { sets.removeAll { it.id == id }; store.deleteSet(id) }
+    fun addSet(s: SetLog) { sets += s; store.saveSet(s); changed() }
+    fun deleteSet(id: Long) { sets.removeAll { it.id == id }; store.deleteSet(id); changed() }
 
-    fun setsOf(workoutId: Long) = sets.filter { it.workoutId == workoutId }
-    fun finishedWorkouts() = workouts.filter { it.end != null && sets.any { s -> s.workoutId == it.id } }
+    fun setsOf(workoutId: Long): List<SetLog> =
+        (setsByWorkout ?: sets.groupBy { it.workoutId }.also { setsByWorkout = it })[workoutId] ?: emptyList()
+    fun finishedWorkouts() = workouts.filter { it.end != null && setsOf(it.id).isNotEmpty() }
 
     // ---- export / import ----
     fun exportJson(): String = Json.write(mapOf(
