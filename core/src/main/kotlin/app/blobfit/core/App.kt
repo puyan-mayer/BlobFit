@@ -16,21 +16,40 @@ enum class Key {
  * One key, rising means good, bigger moments add layers. [tier] orders them: a sound never plays on top of
  * another, a bigger or equal one replaces the one that is playing, a smaller one is dropped. Rest over is the alert.
  */
-enum class Fx(val file: String, val tier: Int, val ms: Int) {
-    CLICK("click", 0, 12),
-    SET_OK("set_ok", 1, 140),
-    ERROR("error", 1, 155),
-    XP("xp", 2, 190),
-    LEVEL_UP("level_up", 3, 710),
-    PR("pr", 3, 730),
-    TROPHY_BRONZE("trophy_bronze", 4, 760),
-    TROPHY_SILVER("trophy_silver", 4, 800),
-    TROPHY_GOLD("trophy_gold", 4, 900),
-    TROPHY_PLATINUM("trophy_platinum", 4, 1135),
-    EGG_HATCH("egg_hatch", 5, 1610),
-    REST_OVER("rest_over", 6, 960);
+enum class Fx(val file: String, val tier: Int) {
+    CLICK("click", 0),
+    SET_OK("set_ok", 1),
+    ERROR("error", 1),
+    XP("xp", 2),
+    LEVEL_UP("level_up", 3),
+    PR("pr", 3),
+    TROPHY_BRONZE("trophy_bronze", 4),
+    TROPHY_SILVER("trophy_silver", 4),
+    TROPHY_GOLD("trophy_gold", 4),
+    TROPHY_PLATINUM("trophy_platinum", 4),
+    EGG_HATCH("egg_hatch", 5),
+    REST_OVER("rest_over", 6);
+
+    /** Length of the WAV in ms, read from its header, so the "small never cuts big" rule uses the real tail. */
+    val ms: Int get() = lengths[ordinal]
 
     companion object {
+        private val lengths: IntArray by lazy { IntArray(entries.size) { wavMs(entries[it].file) } }
+
+        private fun wavMs(name: String): Int {
+            val b = Fx::class.java.getResourceAsStream("sounds/$name.wav")?.use { it.readBytes() } ?: return 0
+            fun u32(i: Int) = (b[i].toInt() and 0xFF) or ((b[i + 1].toInt() and 0xFF) shl 8) or ((b[i + 2].toInt() and 0xFF) shl 16) or ((b[i + 3].toInt() and 0xFF) shl 24)
+            fun u16(i: Int) = (b[i].toInt() and 0xFF) or ((b[i + 1].toInt() and 0xFF) shl 8)
+            var i = 12; var rate = 22050; var align = 2
+            while (i + 8 <= b.size) {
+                val id = String(b, i, 4, Charsets.US_ASCII); val size = u32(i + 4)
+                if (id == "fmt ") { rate = u32(i + 12); align = u16(i + 20) }
+                if (id == "data") return (size.toLong() * 1000 / (rate.toLong() * align)).toInt()
+                i += 8 + size + (size and 1)
+            }
+            return 0
+        }
+
         fun byFile(name: String) = entries.firstOrNull { it.file == name }
         fun trophy(t: Tier) = when (t) { Tier.BRONZE -> TROPHY_BRONZE; Tier.SILVER -> TROPHY_SILVER; Tier.GOLD -> TROPHY_GOLD; Tier.PLATINUM -> TROPHY_PLATINUM }
     }
@@ -46,8 +65,8 @@ enum class Buzz(vararg val pattern: Long) {
 
 /** Everything the core needs from Android. */
 interface Platform {
-    /** Play [fx], stopping any sound that is still playing. The core already decided it may play. */
-    fun fx(fx: Fx)
+    /** Play [fx], [semitones] higher, stopping any sound that is still playing. The core already decided it may play. */
+    fun fx(fx: Fx, semitones: Int = 0)
     /** Vibrate with [buzz]; the platform skips it when the phone is set to never vibrate. */
     fun vibrate(buzz: Buzz)
     /** Close the app (Back on Home). */
@@ -64,7 +83,8 @@ class NoPlatform : Platform {
     val events = ArrayList<Fx>()
     var exited = false
     val buzzes = ArrayList<Buzz>()
-    override fun fx(fx: Fx) { events += fx }
+    val pitches = ArrayList<Int>()
+    override fun fx(fx: Fx, semitones: Int) { events += fx; pitches += semitones }
     override fun vibrate(buzz: Buzz) { buzzes += buzz }
     override fun exit() { exited = true }
     override fun export(json: String, csv: String) = "SAVED"
@@ -264,7 +284,7 @@ class App(
 
     private fun tickShots() {
         val p = oneShot ?: return
-        p.sounds(now) { sound(it) }
+        p.sounds(now) { sound(it.fx, it.semitones) }
         if (p.done(now) && shotQueue.isNotEmpty()) {
             val (id, ctx) = shotQueue.removeFirst()
             oneShot = Player(Anims[id], now); oneShotCtx = ctx
@@ -674,13 +694,13 @@ class App(
     private var soundUntil = 0L
 
     /** The one place sounds go out: never two at once, a smaller sound never cuts a bigger one. */
-    fun sound(fx: Fx) {
+    fun sound(fx: Fx, semitones: Int = 0) {
         if (!db.soundOn) return
         val t = clock()
         val cur = soundFx
         if (cur != null && t < soundUntil && fx.tier < cur.tier) return
         soundFx = fx; soundUntil = t + fx.ms
-        platform.fx(fx)
+        platform.fx(fx, semitones)
     }
 
     /** Trophies unlocked since the workout started (Triple Toast). */

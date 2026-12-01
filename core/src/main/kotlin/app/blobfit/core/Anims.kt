@@ -27,7 +27,10 @@ class AnimFrame(
  */
 class FixedBar(val rects: List<IntArray>)
 
-class Anim(val id: String, val loop: Boolean, val frames: List<AnimFrame>, val look: Look, val sounds: List<Pair<Fx, Int>>, val bar: FixedBar? = null) {
+/** A sound on a frame. [semitones] shifts the pitch (the XP ticks climb C, E, G). */
+data class Cue(val fx: Fx, val frame: Int, val semitones: Int = 0)
+
+class Anim(val id: String, val loop: Boolean, val frames: List<AnimFrame>, val look: Look, val sounds: List<Cue>, val bar: FixedBar? = null) {
     val total = frames.sumOf { it.ms }
     private val starts = frames.runningFold(0) { acc, f -> acc + f.ms }
 
@@ -83,11 +86,11 @@ class Player(val anim: Anim, var start: Long) {
     }
 
     /** Fires the sounds whose frame has started since the last call. */
-    fun sounds(now: Long, play: (Fx) -> Unit) {
+    fun sounds(now: Long, play: (Cue) -> Unit) {
         if (fired == Int.MAX_VALUE) return
         val elapsed = now - start
         val upTo = if (anim.loop) anim.index(elapsed) else if (elapsed >= anim.total) anim.frames.lastIndex else anim.index(elapsed)
-        for ((fx, f) in anim.sounds) if (f in (fired + 1)..upTo) play(fx)
+        for (c in anim.sounds) if (c.frame in (fired + 1)..upTo) play(c)
         fired = maxOf(fired, upTo)
         if (anim.loop && upTo < fired) fired = upTo
     }
@@ -143,7 +146,11 @@ object Anims {
             }
             AnimFrame(f.int("ms"), pose, stage, form, p?.containsKey("kg") == true, look(p?.get("look_override")), egg, f["fx"].list().map { it.obj() })
         }
-        val sounds = m["sound"].list().mapNotNull { s -> val l = s.list(); sound(l[0] as String)?.let { it to (l[1] as Number).toInt() } }
+        // A cue is ["name", frame] or ["name +semitones", frame].
+        val sounds = m["sound"].list().mapNotNull { s ->
+            val l = s.list(); val name = l[0] as String
+            sound(name)?.let { Cue(it, (l[1] as Number).toInt(), name.substringAfter(' ', "0").trim().toIntOrNull() ?: 0) }
+        }
         return Anim(m.str("id")!!, m.bool("loop"), frames, look(m["look"]) ?: Look(), sounds)
     }
 

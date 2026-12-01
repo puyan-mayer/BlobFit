@@ -3,6 +3,7 @@ package app.blobfit.core
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class SoundTest {
     private fun app(): Triple<App, NoPlatform, FakeClock> {
@@ -35,5 +36,17 @@ class SoundTest {
         app.db.soundOn = false
         app.sound(Fx.EGG_HATCH)
         assertEquals(4, p.events.size)
+    }
+
+    @Test fun lengthsComeFromTheWavFiles() {
+        assertTrue(Fx.TROPHY_GOLD.ms in 1050..1200, "${Fx.TROPHY_GOLD.ms}")
+        assertTrue(Fx.EGG_HATCH.ms > Fx.TROPHY_PLATINUM.ms)
+        for (fx in Fx.entries) assertTrue(fx.ms > 0, fx.file)
+    }
+
+    @Test fun xpTicksClimbCEG() {
+        val ticks = Anims["workout_done"].sounds.filter { it.fx == Fx.CLICK && it.frame >= 8 }.map { it.semitones }
+        assertEquals(listOf(0, 4, 7, 12, 16, 19), ticks)
+        for (t in ticks) assertTrue(t % 12 in setOf(0, 4, 7), "only C, E and G")
     }
 }

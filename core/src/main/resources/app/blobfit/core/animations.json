@@ -1391,8 +1391,28 @@
      6
     ],
     [
-     "xp",
+     "click",
      8
+    ],
+    [
+     "click +4",
+     9
+    ],
+    [
+     "click +7",
+     10
+    ],
+    [
+     "click +12",
+     11
+    ],
+    [
+     "click +16",
+     12
+    ],
+    [
+     "click +19",
+     13
     ],
     [
      "level_up",
@@ -1900,7 +1920,8 @@
       }
      ]
     }
-   ]
+   ],
+   "sound_note": "XP count-up ticks climb the motif C E G C E G (the sound system allows only C, E and G for rewards)."
   },
   {
    "id": "welcome_back",
