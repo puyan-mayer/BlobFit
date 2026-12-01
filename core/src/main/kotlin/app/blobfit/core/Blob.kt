@@ -3,7 +3,7 @@ package app.blobfit.core
 /** Body levels: 0 weak, 1 normal, 2 strong. */
 data class Look(val arms: Int = 1, val shape: Int = 1, val legs: Int = 1)
 
-enum class Arms { DOWN, UP, OUT, BENT, CHEST, FLEX, HALF, LOW, HANG, TILT }
+enum class Arms { DOWN, UP, OUT, BENT, CHEST, FLEX, HALF, LOW, HANG, TILT, NUP, NCHEST, NBENT }
 enum class Item { NONE, BAR, DB, DB1, KB }
 enum class Face { NORMAL, BLINK, HAPPY, SLEEPY, EFFORT, SLEEP, LOOK, WOW, YAWN, CONTENT }
 enum class Base { STAND, SEAT, KNEEL, LIE }
@@ -73,7 +73,7 @@ object Blob {
     private class Rect(val x: Int, val y: Int, val w: Int, val h: Int)
     private class Side(val left: List<Rect>, val right: List<Rect>, val hl: Pair<Int, Int>, val hr: Pair<Int, Int>)
 
-    private fun armRects(lvl: Int, kind: Arms, lx: Int, rx: Int, sy: Int): Side {
+    private fun armRects(lvl: Int, kind: Arms, lx: Int, rx: Int, sy: Int, btop: Int? = null): Side {
         val t = intArrayOf(2, 3, 3)[lvl]
         val ln = intArrayOf(2, 5, 6)[lvl]
         val up = ln - 1
@@ -108,6 +108,23 @@ object Blob {
             Arms.FLEX -> Side(listOf(r(lx - up - 1, sy - 1, up + 1, t), r(lx - up - 1, sy - 1 - up, t, up + 1)) + (if (lvl >= 1) listOf(r(lx - up + 1, sy - 3, 2, 2)) else emptyList()),
                 listOf(r(rx + 1, sy - 1, up + 1, t), r(rx + up + 1 - t + 1, sy - 1 - up, t, up + 1)) + (if (lvl >= 1) listOf(r(rx + up - 2, sy - 3, 2, 2)) else emptyList()),
                 (lx - up) to (sy - 1 - up), (rx + up) to (sy - 1 - up))
+            // Narrow grip: hands about 4 px from the center line (chin-up, close grip pulldown and bench).
+            Arms.NUP -> {
+                val m = (lx + rx) / 2; val bt = btop ?: (topUp + 3)
+                Side(listOf(r(m - 4 - t + 1, bt - 5, t, 6), r(lx - t, sy, t, 2)), listOf(r(m + 4, bt - 5, t, 6), r(rx + 1, sy, t, 2)),
+                    (m - 4 - t / 2) to (bt - 5), (m + 4 + t / 2) to (bt - 5))
+            }
+            Arms.NCHEST -> {
+                val m = (lx + rx) / 2
+                Side(listOf(r(lx - t, sy, t, 3), r(lx - t, sy + 2, m - 4 - (lx - t) + 1, t)), listOf(r(rx + 1, sy, t, 3), r(m + 4, sy + 2, rx + 1 + t - (m + 4), t)),
+                    (m - 4) to (sy + 2 + t / 2), (m + 4) to (sy + 2 + t / 2))
+            }
+            Arms.NBENT -> {
+                val m = (lx + rx) / 2
+                Side(listOf(r(lx - t, sy, t, 4), r(lx - t, sy + 3, m - 4 - (lx - t) + 1, t), r(m - 4 - t + 1, sy + 1, t, 3)),
+                    listOf(r(rx + 1, sy, t, 4), r(m + 4, sy + 3, rx + 1 + t - (m + 4), t), r(m + 4, sy + 1, t, 3)),
+                    (m - 4 - t / 2 + 1) to (sy + 1), (m + 4 + t / 2) to (sy + 1))
+            }
         }
     }
 
@@ -274,8 +291,8 @@ object Blob {
         val sy = if (base != Base.LIE) (cy + ry * 0.2f).toInt() else (cy - 1).toInt()
         val lxa = (cx - rx).toInt() + 1
         val rxa = (cx + rx).toInt() - 1
-        val left = armRects(la, armsL, lxa, rxa, sy)
-        val right = armRects(la, armsR, lxa, rxa, sy)
+        val left = armRects(la, armsL, lxa, rxa, sy, (cy - ry).toInt())
+        val right = armRects(la, armsR, lxa, rxa, sy, (cy - ry).toInt())
         val armS = Sprite(CW, CH)
         for (r in left.left + right.right) armS.fill(r.x + OX, r.y + OY, r.w, r.h, Pal.WHITE)
         comp(out, armS.outline())
@@ -289,11 +306,11 @@ object Blob {
             Item.KB -> {
                 val l = hl.first + OX; val r = hr.first + OX; val y = hl.second + OY
                 val mx = (l + r) / 2
-                val lv = kbLevel(pose.kg)
-                val w = intArrayOf(5, 5, 7, 7, 9)[lv]; val h = intArrayOf(5, 5, 6, 7, 8)[lv]
-                out.fill(mx - w / 2 - 1, y + 1, w + 2, h, Pal.BLACK)
-                out.fill(mx - w / 2, y + 2, w, h - 2, Pal.BROWN)
-                out[mx - 1, y] = Pal.BLACK; out[mx + 1, y] = Pal.BLACK
+                val (w, h) = kbTier(pose.kg)
+                val sh = HashMap<Pair<Int, Int>, Int>()
+                for (yy in y + 2 until y + 2 + h) for (x in mx - w / 2 until mx - w / 2 + w) sh[x to yy] = Pal.BROWN
+                sh[(mx - 1) to (y + 1)] = Pal.BROWN; sh[(mx + 1) to (y + 1)] = Pal.BROWN; sh[mx to y] = Pal.BROWN
+                stamp(out, sh)
             }
         }
 
@@ -370,18 +387,24 @@ object Blob {
         return out
     }
 
-    private fun kbLevel(kg: Int) = when { kg < 8 -> 0; kg < 12 -> 1; kg < 20 -> 2; kg < 28 -> 3; else -> 4 }
+    private val DB_TIERS = listOf(0 to (1 to 0), 4 to (2 to 1), 10 to (2 to 2), 16 to (3 to 2), 26 to (3 to 3), 40 to (4 to 4))
+    private val KB_TIERS = listOf(0 to (3 to 2), 6 to (4 to 3), 12 to (5 to 3), 20 to (6 to 4), 28 to (7 to 4), 40 to (8 to 5))
+    private fun tier(tiers: List<Pair<Int, Pair<Int, Int>>>, kg: Int) = tiers.lastOrNull { kg >= it.first }?.second ?: tiers[0].second
 
-    /** Dumbbell plates grow a little with the weight in one hand. */
+    /** (head width, head half height) per dumbbell, tiers 0, 4, 10, 16, 26, 40 kg. */
+    fun dbTier(kg: Int) = tier(DB_TIERS, kg)
+    /** (body width, body height) of the kettlebell, tiers 0, 6, 12, 20, 28, 40 kg. */
+    fun kbTier(kg: Int) = tier(KB_TIERS, kg)
+
+    /** One dumbbell in [hand], heads sized by the weight tier. */
     private fun dumbbell(out: Sprite, hand: Pair<Int, Int>, kg: Int) {
         val (hx, hy) = hand
-        val h = when { kg <= 0 -> 0; kg < 8 -> 1; kg < 20 -> 2; kg < 32 -> 3; else -> 4 }
-        val thick = if (kg >= 20) 3 else 2
+        val (hw, hh) = dbTier(kg)
         val sh = HashMap<Pair<Int, Int>, Int>()
-        for (k in 0 until thick) for (yy in hy - h..hy + h) {
+        for (x in hx - 1..hx + 1) sh[(x + OX) to (hy + OY)] = Pal.SHADE
+        for (yy in hy - hh..hy + hh) for (k in 0 until hw) {
             sh[(hx - 2 - k + OX) to (yy + OY)] = Pal.BROWN; sh[(hx + 2 + k + OX) to (yy + OY)] = Pal.BROWN
         }
-        for (x in hx - 1..hx + 1) sh[(x + OX) to (hy + OY)] = Pal.SHADE
         stamp(out, sh)
     }
 

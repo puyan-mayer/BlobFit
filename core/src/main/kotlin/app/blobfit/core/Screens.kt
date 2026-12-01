@@ -40,7 +40,7 @@ abstract class Screen(val app: App) {
         // Machines, cables and bars for pull ups show a plain bar: the stack is not on screen.
         val kg = when {
             ex.equip == Equip.MACHINE || ex.equip == Equip.CABLE || ex.equip == Equip.BODYWEIGHT -> 20
-            weight < 0 -> 60
+            weight < 0 -> when (item) { Item.DB, Item.DB1 -> 10; Item.KB -> 20; else -> 60 }
             else -> weight / 100
         }
         var a = Anims.demoFor(ex.pattern, ex.equip, ex.id)

@@ -22,7 +22,12 @@ class AnimFrame(
     val fx: List<Map<String, Any?>>,
 )
 
-class Anim(val id: String, val loop: Boolean, val frames: List<AnimFrame>, val look: Look, val sounds: List<Pair<Fx, Int>>) {
+/**
+ * A fixed bar or dip bars that stay still while the blob moves (pull-up, dips...). Rects in the 48x40 cell, drawn over the hands.
+ */
+class FixedBar(val rects: List<IntArray>)
+
+class Anim(val id: String, val loop: Boolean, val frames: List<AnimFrame>, val look: Look, val sounds: List<Pair<Fx, Int>>, val bar: FixedBar? = null) {
     val total = frames.sumOf { it.ms }
     private val starts = frames.runningFold(0) { acc, f -> acc + f.ms }
 
@@ -133,7 +138,7 @@ object Anims {
                     item = p.str("item")?.let { Item.valueOf(it) } ?: Item.NONE,
                     dy = p.int("dy"), squash = p.int("squash"), walk = p.int("walk"), dx = p.int("dx"),
                     face = p.str("face")?.let { Face.valueOf(it) } ?: Face.NORMAL,
-                    sweat = p.int("sweat"), kg = p.int("kg", 60), lag = p.int("lag"), look = p.int("look"),
+                    sweat = p.int("sweat"), kg = p.int("kg", when (p.str("item")) { "DB", "DB1" -> 10; "KB" -> 20; else -> 60 }), lag = p.int("lag"), look = p.int("look"),
                     base = p.str("base")?.let { Base.valueOf(it.uppercase()) } ?: Base.STAND,
                     kick = p.int("kick"), slouch = p.int("slouch"), eyeDy = p.int("eye_dy"),
                     glow = if (glow.isNotEmpty()) GlowPart.valueOf((glow[0] as String).uppercase()) else null,
@@ -148,6 +153,7 @@ object Anims {
 
     /** The exercise demo for a movement pattern, with a few machine specific bases. */
     fun demoFor(pattern: Pattern, equip: Equip, exId: String?): Anim {
+        fixed(exId)?.let { return it }
         val special = when (exId) {
             "bench", "incline_bench", "close_grip_bench", "db_bench", "db_incline", "db_fly", "skullcrusher" -> "demo_bench_lie"
             "leg_ext", "leg_curl", "seated_leg_curl", "leg_press" -> "demo_leg_ext"
@@ -162,6 +168,38 @@ object Anims {
             Pattern.RAISE -> "demo_raise"; Pattern.CORE -> "demo_core"; Pattern.CARRY -> "demo_carry"
             Pattern.CARDIO -> "demo_cardio"
         })
+    }
+
+    /**
+     * The 7 fixed-bar exercises from equipment.json: the bar stays, the blob moves by blob_dy.
+     * Hands and bar rows are in art px (60x40 canvas, working cell at x 6). Timing of the pull or press demo.
+     */
+    private class Fixed(val kit: String, val press: Boolean, val f0: Pose, val dy0: Int, val f1: Pose, val dy1: Int, val hands: IntArray)
+    private val fixedSpecs = mapOf(
+        "pullup" to Fixed("bar", false, Pose(Arms.TILT), -6, Pose(Arms.FLEX, face = Face.EFFORT), -8, intArrayOf(17, 42, 16)),
+        "chinup" to Fixed("bar", false, Pose(Arms.NUP), 3, Pose(Arms.NBENT, face = Face.HAPPY), -14, intArrayOf(24, 34, 16)),
+        "dips" to Fixed("dip", true, Pose(Arms.BENT, face = Face.EFFORT), 2, Pose(Arms.DOWN), -4, intArrayOf(19, 40, 29)),
+        "assisted_dips" to Fixed("dip", true, Pose(Arms.BENT), 2, Pose(Arms.DOWN, face = Face.EFFORT), -4, intArrayOf(19, 40, 29)),
+        "assisted_pullup" to Fixed("bar", false, Pose(Arms.UP), -3, Pose(Arms.BENT, face = Face.EFFORT), -9, intArrayOf(19, 40, 18)),
+        "hanging_raise" to Fixed("bar", false, Pose(Arms.UP), -5, Pose(Arms.UP, face = Face.EFFORT, squash = 2), -7, intArrayOf(18, 41, 16)),
+        "inverted_row" to Fixed("bar", false, Pose(Arms.HALF, squash = 2), 1, Pose(Arms.BENT, face = Face.EFFORT, squash = 2), -1, intArrayOf(18, 41, 28)),
+    )
+    private val fixedCache = HashMap<String, Anim>()
+
+    fun fixed(exId: String?): Anim? {
+        val spec = fixedSpecs[exId ?: return null] ?: return null
+        return fixedCache.getOrPut(exId) {
+            val base = get(if (spec.press) "demo_press" else "demo_pull")
+            val ms = base.frames.map { it.ms }
+            // Two poses as in the equipment art: start (with the demo's first two beats), then the working position.
+            val half = ms.size / 2
+            val frames = listOf(spec.f0.copy(dy = spec.dy0) to ms.take(half).sum(), spec.f1.copy(dy = spec.dy1) to ms.drop(half).sum())
+                .map { (p, t) -> AnimFrame(t, p, null, null, false, null, null, emptyList()) }
+            val (l, r, row) = spec.hands.let { Triple(it[0] - 6, it[1] - 6, it[2]) }
+            val rects = if (spec.kit == "bar") listOf(intArrayOf(l - 5, row, r - l + 11, 2))
+            else listOf(intArrayOf(l - 5, row + 1, 8, 2), intArrayOf(r - 2, row + 1, 8, 2))
+            Anim("demo_fixed_$exId", true, frames, Look(), emptyList(), FixedBar(rects))
+        }
     }
 
     /** The item the blob holds for an exercise, or null to keep the demo's own. */
@@ -218,6 +256,12 @@ object Anims {
         val pose = poseOf(a, f, ctx)
         val look = lookOf(a, f, ctx)
         var top = 12
+        // Fixed bars sit behind the blob, like the equipment art's back layer.
+        a.bar?.rects?.forEach { (x, y, w, h) ->
+            fb.fill(cellX + (x - 1) * scale, cellY + (y - 1) * scale, (w + 2) * scale, (h + 2) * scale, Pal.BLACK)
+            fb.fill(cellX + x * scale, cellY + y * scale, w * scale, h * scale, Pal.NAVY_LIGHT)
+            fb.fill(cellX + x * scale, cellY + y * scale, w * scale, scale, Pal.SHADE)
+        }
         val egg = f.egg
         if (egg != null) {
             val ex = cellX + egg.dx * scale

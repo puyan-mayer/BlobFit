@@ -345,6 +345,21 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         savePng(strip, File(dir, "anim-${a.id}.png"), 2)
     }
 
+    // Fixed bars: the bar stays, the blob moves.
+    val fixedIds = listOf("pullup", "chinup", "dips", "assisted_dips", "assisted_pullup", "hanging_raise", "inverted_row")
+    val fixedSheet = Fb(2 * 60, fixedIds.size * 60)
+    fixedSheet.clear(Pal.NAVY)
+    fixedIds.forEachIndexed { r, id ->
+        val a = Anims.fixed(id)!!
+        for (i in a.frames.indices) {
+            val cell = Fb(60, 60)
+            cell.clear(Pal.NAVY)
+            Anims.draw(cell, a, i, 30, 52, 1, AnimCtx())
+            for (y in 0 until 60) System.arraycopy(cell.px, y * 60, fixedSheet.px, (r * 60 + y) * fixedSheet.w + i * 60, 60)
+        }
+    }
+    savePng(fixedSheet, File(dir, "sprite-fixed-bars.png"), 3)
+
     val badges = Fb(Equip.entries.size * 14 + 2, 12)
     badges.clear(Pal.NAVY)
     Equip.entries.forEachIndexed { i, e -> badges.blit(Blob.badge(e), 2 + i * 14, 1) }
