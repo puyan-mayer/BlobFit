@@ -199,11 +199,13 @@ object T9 {
      */
     fun score(name: String, keys: String): Int {
         if (keys.isEmpty()) return 1
-        val lower = name.lowercase()
-        val words = lower.split(' ', '-', '(').filter { it.isNotEmpty() }.map { digits(it) }
+        val raw = name.lowercase().split(' ', '-', '(', ')').filter { it.isNotEmpty() }
+        // Small words like "with" or "am" would match almost any short input.
+        val kept = raw.filter { it !in STOPWORDS }.ifEmpty { raw }
+        val words = kept.map { digits(it) }
         if (words.any { it.startsWith(keys) }) return 3
         // In-order match that starts at the beginning of a word: "26" finds Bench and Cable row.
-        val full = digits(lower.filter { it.isLetterOrDigit() || it == ' ' }.replace(" ", ""))
+        val full = words.joinToString("")
         val starts = ArrayList<Int>()
         var idx = 0
         for (w in words) { starts += idx; idx += w.length }
@@ -215,6 +217,8 @@ object T9 {
         }
         return if (full.contains(keys)) 1 else 0
     }
+
+    private val STOPWORDS = setOf("am", "an", "mit", "the", "with", "im", "in", "auf", "zum", "zur", "der", "die", "das", "and", "und", "of")
 
     /** Letters for multi-tap text entry. */
     val letters = mapOf(

@@ -554,7 +554,12 @@ class PickerScreen(
     private fun newCustom() {
         val g = if (tab in 1..4) Group.entries[tab - 1] else Group.PUSH
         app.go(TextEntryScreen(app, L.newExerciseTitle, "", onDone = { name ->
-            if (name.isBlank()) app.go(this) else pick(db.addCustom(name.trim().replaceFirstChar { it.uppercase() }, g))
+            if (name.isBlank()) app.go(this)
+            else {
+                val clean = name.trim().replaceFirstChar { it.uppercase() }
+                // Group and equipment decide the scene, the weight step and the stats, so ask once.
+                app.go(CustomKindScreen(app, clean, g, onDone = { grp, eq -> pick(db.addCustom(clean, grp, eq)) }, onCancel = { app.go(this) }))
+            }
         }, onCancel = { app.go(this) }))
     }
 
@@ -580,6 +585,47 @@ class PickerScreen(
             list.getOrNull(i)?.let { Equipment.drawBadge(fb, Equipment.badgeOf(it), x, y); true } ?: false
         }
         if (app.showHints) Scene.hint(fb, if (keys.isEmpty()) L.pickerHint else L.pickerSearchHint)
+    }
+}
+
+/** Second step of a new exercise: which group and which equipment. */
+class CustomKindScreen(
+    app: App, val name: String, startGroup: Group,
+    val onDone: (Group, Equip) -> Unit, val onCancel: () -> Unit,
+) : Screen(app) {
+    override val animated get() = false
+    private var sel = 0
+    private var group = startGroup
+    private var equip = Equip.MACHINE
+
+    override fun key(k: Key) {
+        val d = when (k) { Key.LEFT -> -1; Key.RIGHT -> 1; else -> 0 }
+        when (k) {
+            Key.UP, Key.DOWN -> sel = 1 - sel
+            Key.LEFT, Key.RIGHT ->
+                if (sel == 0) group = Group.entries[(group.ordinal + d).mod(Group.entries.size)]
+                else equip = Equip.entries[(equip.ordinal + d).mod(Equip.entries.size)]
+            Key.OK -> onDone(group, equip)
+            Key.BACK -> onCancel()
+            else -> {}
+        }
+    }
+
+    override fun tapRow(i: Int) { if (i == sel) key(Key.RIGHT) else sel = i }
+
+    override fun render(fb: Fb) {
+        Scene.sky(fb, now)
+        Font.wrap(name.uppercase(), fb.w - 16).take(2).forEachIndexed { i, l -> Font.drawShadow(fb, l, 8, 10 + i * 7, Pal.GOLD) }
+        listOf(L.groupWord to L.group(group), L.equipWord to L.equip(equip)).forEachIndexed { i, (l, v) ->
+            val y = 32 + i * 26
+            Font.draw(fb, l, 9, y, Pal.HINT)
+            if (i == sel) fb.panel(4, y + 6, fb.w - 8, 13, Pal.SOFT_GREEN)
+            val vv = if (i == sel) "${Font.LEFT} $v ${Font.RIGHT}" else v
+            Font.center(fb, vv, y + 10, if (i == sel) Pal.BLACK else Pal.WHITE)
+            app.hits += Hit(4, y, fb.w - 8, 20, null, i)
+        }
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.save, 22, 124, Pal.WHITE)
+        hit(0, 118, fb.w, 16, Key.OK)
     }
 }
 

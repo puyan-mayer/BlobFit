@@ -255,6 +255,14 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         press(app, clock, Key.D9, Key.D9)
         clock.advance(1000)
         shot(app, "text-entry")
+        press(app, clock, Key.OK, Key.DOWN, Key.RIGHT)
+        shot(app, "custom-kind")
+        press(app, clock, Key.POUND)
+        // Confirms before replacing data.
+        app.go(SettingsScreen(app))
+        repeat(9) { press(app, clock, Key.DOWN) }
+        press(app, clock, Key.OK)
+        shot(app, "confirm-restore")
     }
 
     // ---- How-to previews for a few exercise types ----

@@ -96,6 +96,8 @@ object L {
     val search get() = t("SEARCH", "SUCHE")
     val newExercise get() = t("+ NEW EXERCISE", "+ NEUE ÜBUNG")
     val newExerciseTitle get() = t("NEW EXERCISE", "NEUE ÜBUNG")
+    val groupWord get() = t("GROUP", "GRUPPE")
+    val equipWord get() = t("EQUIPMENT", "AUSRÜSTUNG")
     val pickerHint get() = t("2-9 SEARCH   # HOW TO", "2-9 SUCHE   # ANLEITUNG")
     val pickerSearchHint get() = t("* CLEAR   # HOW TO", "* LÖSCHEN   # ANLEITUNG")
     val works get() = t("WORKS", "TRAINIERT")

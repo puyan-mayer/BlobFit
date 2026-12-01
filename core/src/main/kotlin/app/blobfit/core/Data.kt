@@ -200,10 +200,10 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
     }
     fun setRoutines(list: List<Routine>) { routines = list.toMutableList(); saveRoutines() }
 
-    fun addCustom(name: String, group: Group): Exercise {
+    fun addCustom(name: String, group: Group, equip: Equip = Equip.MACHINE): Exercise {
         val ex = Exercise("c_${newId()}", name, group, when (group) {
             Group.PUSH -> Pattern.PRESS; Group.PULL -> Pattern.PULL; Group.LEGS -> Pattern.SQUAT; Group.CORE -> Pattern.CORE
-        }, Equip.MACHINE)
+        }, equip)
         custom += ex
         put("custom", Json.write(custom.map {
             mapOf("id" to it.id, "name" to it.name, "group" to it.group.name, "pattern" to it.pattern.name, "equip" to it.equip.name)

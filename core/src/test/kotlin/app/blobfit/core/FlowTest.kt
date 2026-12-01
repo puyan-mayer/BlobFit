@@ -89,4 +89,25 @@ class FlowTest {
         app.tap(20, 152)
         assertEquals(1, db.sets.size, "the OK line is")
     }
+
+    @Test fun t9IgnoresSmallWords() {
+        // "the" is 843 and "mit" is 648: neither should count as a word start.
+        assertEquals(0, T9.score("Row with the cable", "843"))
+        assertEquals(3, T9.score("Row with the cable", "222"))
+        assertEquals(0, T9.score("Rudern mit Kabel", "648"))
+        assertEquals(3, T9.score("The", "843"), "a name of only small words still matches")
+    }
+
+    @Test fun customExerciseAsksForGroupAndEquipment() {
+        val (app, db) = app()
+        var picked: Exercise? = null
+        app.go(CustomKindScreen(app, "Sled push", Group.LEGS, onDone = { g, e -> picked = db.addCustom("Sled push", g, e) }, onCancel = {}))
+        app.key(Key.DOWN); app.key(Key.RIGHT) // MACHINE -> CABLE
+        app.key(Key.OK)
+        assertEquals(Group.LEGS, picked?.group)
+        assertEquals(Equip.CABLE, picked?.equip)
+        // It survives a reload.
+        val again = Db(db.store, ZONE)
+        assertEquals(Equip.CABLE, again.exercise(picked!!.id)?.equip)
+    }
 }
