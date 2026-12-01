@@ -37,3 +37,7 @@ google-services.json
 # Signing
 *.keystore
 *.jks
+
+# Python
+__pycache__/
+*.pyc

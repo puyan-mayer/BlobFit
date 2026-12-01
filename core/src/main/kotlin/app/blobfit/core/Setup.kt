@@ -413,7 +413,7 @@ class AboutScreen(app: App) : Screen(app) {
     }
 
     companion object {
-        const val VERSION = "1.0"
+        const val VERSION = BuildInfo.VERSION_NAME
         /** Public feedback address. Empty hides the feedback lines until it is decided. */
         const val CONTACT_EMAIL = ""
     }

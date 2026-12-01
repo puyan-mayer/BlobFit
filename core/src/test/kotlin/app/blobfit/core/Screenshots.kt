@@ -457,9 +457,10 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
     // Components.
     val comp = Fb(120, 160)
     comp.clear(Pal.NAVY)
-    comp.button(4, 4, 112, 15, "PRIMARY BUTTON")
-    comp.button(4, 22, 54, 12, "SECONDARY", selected = false)
-    comp.button(62, 22, 54, 12, "${Font.LEFT} FREE", selected = false)
+    // The action line: the one place a tap means OK.
+    Font.draw(comp, "OK", 8, 8, Pal.GOLD); Font.draw(comp, "DONE", 22, 8, Pal.WHITE)
+    Font.draw(comp, "* MENU", comp.w - 8 - Font.width("* MENU"), 8, Pal.HINT)
+    Font.center(comp, "${Font.LEFT} FREE WORKOUT", 22, Pal.HINT)
     Font.draw(comp, "KG", 5, 38, Pal.GOLD)
     comp.panel(4, 45, 54, 17, Pal.WHITE); comp.rect(4, 45, 54, 17, Pal.GOLD)
     Font.draw(comp, "42.5", 4 + (54 - Font.width("42.5", 2)) / 2, 49, Pal.BLACK, 2)

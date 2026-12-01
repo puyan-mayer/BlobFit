@@ -16,7 +16,6 @@ class AnimFrame(
     val pose: Pose?,
     val stage: Stage?,
     val form: Form?,
-    val hasKg: Boolean,
     val lookOverride: Look?,
     val egg: EggFrame?,
     val fx: List<Map<String, Any?>>,
@@ -43,7 +42,6 @@ class Anim(val id: String, val loop: Boolean, val frames: List<AnimFrame>, val l
         return i
     }
 
-    fun frameStart(i: Int) = starts[i]
 }
 
 /** What the screen knows that the spec only shows as an example: the real blob, weight, texts. */
@@ -57,7 +55,6 @@ data class AnimCtx(
     /** Look before a glow-up (frames that show the old part). */
     val oldLook: Look? = null,
     val oldStage: Stage? = null,
-    val oldForm: Form? = null,
     val bubble: String? = null,
     val label: String? = null,
     val text: String? = null,
@@ -144,7 +141,7 @@ object Anims {
                     glowPhase = if (glow.size > 1) (glow[1] as Number).toInt() else 0,
                 )
             }
-            AnimFrame(f.int("ms"), pose, stage, form, p?.containsKey("kg") == true, look(p?.get("look_override")), egg, f["fx"].list().map { it.obj() })
+            AnimFrame(f.int("ms"), pose, stage, form, look(p?.get("look_override")), egg, f["fx"].list().map { it.obj() })
         }
         // A cue is ["name", frame] or ["name +semitones", frame].
         val sounds = m["sound"].list().mapNotNull { s ->
@@ -197,7 +194,7 @@ object Anims {
             // Two poses as in the equipment art: start (with the demo's first two beats), then the working position.
             val half = ms.size / 2
             val frames = listOf(spec.f0.copy(dy = spec.dy0) to ms.take(half).sum(), spec.f1.copy(dy = spec.dy1) to ms.drop(half).sum())
-                .map { (p, t) -> AnimFrame(t, p, null, null, false, null, null, emptyList()) }
+                .map { (p, t) -> AnimFrame(t, p, null, null, null, null, emptyList()) }
             val (l, r, row) = spec.hands.let { Triple(it[0] - 6, it[1] - 6, it[2]) }
             val rects = if (spec.kit == "bar") listOf(intArrayOf(l - 5, row, r - l + 11, 2))
             else listOf(intArrayOf(l - 5, row + 1, 8, 2), intArrayOf(r - 2, row + 1, 8, 2))

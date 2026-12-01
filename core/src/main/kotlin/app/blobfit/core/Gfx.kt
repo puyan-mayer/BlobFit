@@ -66,26 +66,6 @@ class Fb(val w: Int = W, val h: Int = H) {
         for (yy in y until y + hh) for (xx in x until x + ww) if ((xx + yy + phase) and 1 == 0) set(xx, yy, c)
     }
 
-    fun fillEllipse(cx: Int, cy: Int, rx: Int, ry: Int, c: Int) {
-        for (yy in -ry..ry) for (xx in -rx..rx) {
-            val d = (xx * xx).toFloat() / (rx * rx + 0.5f) + (yy * yy).toFloat() / (ry * ry + 0.5f)
-            if (d <= 1f) set(cx + xx, cy + yy, c)
-        }
-    }
-
-    /** A rounded "chunky" button: soft green face with a brown drop edge. */
-    fun button(x: Int, y: Int, ww: Int, hh: Int, label: String, selected: Boolean = true) {
-        val face = if (selected) Pal.SOFT_GREEN else Pal.NAVY_LIGHT
-        val edge = if (selected) Pal.BROWN else Pal.BLACK
-        fill(x + 1, y, ww - 2, hh - 1, face)
-        fill(x, y + 1, ww, hh - 3, face)
-        hline(x + 1, y + hh - 1, ww - 2, edge)
-        set(x, y + hh - 2, edge); set(x + ww - 1, y + hh - 2, edge)
-        fill(x + 1, y + hh - 2, ww - 2, 1, edge)
-        val tc = if (selected) Pal.BLACK else Pal.WHITE
-        Font.draw(this, label, x + (ww - Font.width(label)) / 2, y + (hh - 2 - 5) / 2, tc)
-    }
-
     fun panel(x: Int, y: Int, ww: Int, hh: Int, bg: Int = Pal.NAVY_LIGHT) {
         fill(x + 1, y, ww - 2, hh, bg)
         fill(x, y + 1, ww, hh - 2, bg)
@@ -120,14 +100,6 @@ class Sprite(val w: Int, val h: Int) {
 
     fun fill(x: Int, y: Int, ww: Int, hh: Int, c: Int) {
         for (yy in y until y + hh) for (xx in x until x + ww) this[xx, yy] = c
-    }
-
-    fun ellipse(cx: Float, cy: Float, rx: Float, ry: Float, c: Int) {
-        for (yy in 0 until h) for (xx in 0 until w) {
-            val dx = (xx + 0.5f - cx) / rx
-            val dy = (yy + 0.5f - cy) / ry
-            if (dx * dx + dy * dy <= 1f) this[xx, yy] = c
-        }
     }
 
     /** Adds a 1px outline of color [c] around all opaque pixels. */

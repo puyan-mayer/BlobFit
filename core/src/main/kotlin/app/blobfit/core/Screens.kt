@@ -134,8 +134,6 @@ class MenuScreen(app: App, val title: String, val entries: () -> List<MenuEntry>
 
 class HomeScreen(app: App) : Screen(app) {
     companion object {
-        /** At night the blob sleeps for a moment after opening, then wakes up. */
-        const val WAKE_MS = 1500L
         /** The wish bubble shows for this long after opening. */
         const val WISH_MS = 6000L
     }
