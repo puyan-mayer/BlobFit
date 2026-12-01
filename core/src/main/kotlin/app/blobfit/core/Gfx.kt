@@ -1,6 +1,10 @@
 package app.blobfit.core
 
-/** The 8 color palette (plus one blob shade). All colors are ARGB. */
+/**
+ * Every color in the app, ARGB. The 8 spec colors, then 6 named helpers: blob shade, panel navy,
+ * hint text, sky blue (sweat drops and cardio screens) and the three trophy metals besides gold.
+ * Nothing outside this object may write a color literal.
+ */
 object Pal {
     const val NAVY = 0xFF161B33.toInt()
     const val DARK_GREEN = 0xFF2E4A3A.toInt()
@@ -14,8 +18,13 @@ object Pal {
     const val SHADE = 0xFFCFC3AE.toInt()
     /** Muted navy for panels and disabled text. */
     const val NAVY_LIGHT = 0xFF2B3358.toInt()
-    /** Quiet text for key hints. */
-    const val HINT = 0xFF5A638C.toInt()
+    /** Quiet text for key hints: 8:1 on navy, 4.7:1 on the dark green ground (WCAG AA). */
+    const val HINT = 0xFFACB4D0.toInt()
+    /** Sweat drops and the green-screen glow of cardio consoles. */
+    const val SKY = 0xFF8EC9F0.toInt()
+    const val BRONZE = 0xFFC07A45.toInt()
+    const val SILVER = 0xFFC9CED8.toInt()
+    const val PLATINUM = 0xFF9FE3E0.toInt()
     const val CLEAR = 0
 }
 

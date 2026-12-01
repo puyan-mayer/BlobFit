@@ -177,10 +177,10 @@ class Stats(val db: Db, val now: Long) {
 }
 
 enum class Tier(val color: Int) {
-    BRONZE(0xFFC07A45.toInt()),
-    SILVER(0xFFC9CED8.toInt()),
+    BRONZE(Pal.BRONZE),
+    SILVER(Pal.SILVER),
     GOLD(Pal.GOLD),
-    PLATINUM(0xFF9FE3E0.toInt()),
+    PLATINUM(Pal.PLATINUM),
 }
 
 /** T9 search over exercise names. */

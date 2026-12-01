@@ -20,7 +20,7 @@ object Equipment {
 
     private val color = mapOf(
         'K' to Pal.BLACK, 'W' to Pal.WHITE, 's' to Pal.SHADE, 'b' to Pal.BROWN, 'g' to Pal.GOLD, 'G' to Pal.SOFT_GREEN,
-        'd' to Pal.DARK_GREEN, 'p' to Pal.PINK, 'n' to Pal.NAVY, 'm' to Pal.NAVY_LIGHT, 'h' to Pal.HINT, 'c' to Blob.SKY,
+        'd' to Pal.DARK_GREEN, 'p' to Pal.PINK, 'n' to Pal.NAVY, 'm' to Pal.NAVY_LIGHT, 'h' to Pal.HINT, 'c' to Pal.SKY,
     )
 
     private fun decode(s: String, size: Int): IntArray {

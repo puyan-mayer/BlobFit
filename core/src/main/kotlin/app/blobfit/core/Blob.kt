@@ -46,7 +46,6 @@ object Blob {
     const val OY = 8
     const val CW = 48
     const val CH = 40
-    const val SKY = 0xFF8EC9F0.toInt()
     private val cache = HashMap<Any, Sprite>()
 
     /** Head anchor of the last built sprite per key: top of the body in cell coordinates. */
@@ -310,7 +309,7 @@ object Blob {
             val sx = (cx + rx * 0.6f).toInt() + 2 + OX
             val sy0 = (cy - ry).toInt() + 1 + OY + (pose.sweat - 1) * 2
             out[sx, sy0] = Pal.WHITE
-            for ((a, b) in listOf(0 to 1, -1 to 2, 0 to 2, 1 to 2, 0 to 3)) out[sx + a, sy0 + b] = SKY
+            for ((a, b) in listOf(0 to 1, -1 to 2, 0 to 2, 1 to 2, 0 to 3)) out[sx + a, sy0 + b] = Pal.SKY
         }
         val top = (cy - ry).toInt() + OY
         val X = ex + OX; val Y = ey + OY

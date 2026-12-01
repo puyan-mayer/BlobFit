@@ -114,16 +114,23 @@ class HowToScreen(
         val ex = list[index]
         val how = HowTos.get(ex)
         Scene.sky(fb, now)
-        val lines = Font.wrap(ex.label().uppercase(), fb.w - 16).take(2)
-        lines.forEachIndexed { i, l -> Font.drawShadow(fb, l, 8, 8 + i * 7, Pal.GOLD) }
-        val sub = "${L.group(ex.group)}  ${L.equip(ex.equip)}"
-        Font.draw(fb, sub, 8, 10 + lines.size * 7, Pal.HINT)
-
         val groundY = 86
-        Scene.ground(fb, groundY, now, lanternX = 200)
-        drawDemo(fb, ex, -1, 0, 40, groundY, 2, loop = true)
+        // The exercise in its gym scene, full width, the blob anchored to the machine or bench.
+        if (Equipment.of(ex.id) != null) {
+            fb.hline(0, groundY, fb.w, Pal.SOFT_GREEN)
+            drawScene(fb, ex, -1, now - (now % 100_000), 60, groundY - 2)
+        } else {
+            Scene.ground(fb, groundY, now, lanternX = 200)
+            drawDemo(fb, ex, -1, 0, 40, groundY, 2, loop = true)
+        }
+        // Title over the scene's empty top rows, the body map small in the corner.
+        val lines = Font.wrap(ex.label().uppercase(), fb.w - 34).take(2)
+        lines.forEachIndexed { i, l -> Font.drawShadow(fb, l, 5, 5 + i * 7, Pal.GOLD) }
+        Equipment.drawBadge(fb, Equipment.badgeOf(ex), 5, 6 + lines.size * 7)
+        Font.draw(fb, L.equip(ex.equip), 18, 8 + lines.size * 7, Pal.HINT)
         val front = BodyMap.bestSide(how)
-        BodyMap.draw(fb, 88, 25, front, how, 2)
+        fb.fill(fb.w - 25, 2, 23, 49, Pal.NAVY)
+        BodyMap.draw(fb, fb.w - 24, 3, front, how, 1)
 
         fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
         val works = how.primary.joinToString(", ") { L.muscle(it) }

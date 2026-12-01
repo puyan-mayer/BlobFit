@@ -196,8 +196,8 @@ class HomeScreen(app: App) : Screen(app) {
         val evo = app.evo()
         // Weekly goal as hearts, one per workout. Consistency stars on the right.
         val playful = !db.minimal
-        if (playful) for (i in 0 until evo.heartSlots) Font.draw(fb, "${Font.HEART}", 8 + i * 7, 19, if (i < evo.hearts) Pal.PINK else Pal.NAVY_LIGHT)
-        if (playful && app.hatched) for (i in 0 until 4) Font.draw(fb, "${Font.STAR}", fb.w - 8 - (4 - i) * 7 + 1, 19, if (i < evo.stars) Pal.GOLD else Pal.NAVY_LIGHT)
+        if (playful) for (i in 0 until evo.heartSlots) if (i < evo.hearts) Font.draw(fb, "${Font.HEART}", 8 + i * 7, 19, Pal.PINK) else Font.draw(fb, "${Font.HEART_EMPTY}", 8 + i * 7, 19, Pal.HINT)
+        if (playful && app.hatched) for (i in 0 until 4) Font.draw(fb, if (i < evo.stars) "${Font.STAR}" else "${Font.STAR_EMPTY}", fb.w - 8 - (4 - i) * 7 + 1, 19, if (i < evo.stars) Pal.GOLD else Pal.HINT)
         if (playful && app.hatched) {
             val f = evo.form
             val tag = L.stage(evo.stage) + (if (f != null) " ${Font.DOT} " + L.form(f) else "")
@@ -715,7 +715,7 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
         if (db.minimal) return
         if (sum.prs > 0) Font.center(fb, L.newPrs(sum.prs), 133, Pal.PINK)
         if (sum.levelUp) Font.center(fb, L.level(sum.level), 142, Pal.GOLD)
-        Font.center(fb, L.seeYou, 152, Pal.NAVY_LIGHT)
+        Font.center(fb, L.seeYou, 152, Pal.HINT)
     }
 
     companion object { const val CLOSE_MS = 600L }
