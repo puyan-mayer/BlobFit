@@ -221,6 +221,15 @@ object L {
     val changeLater get() = t("Change it later in settings.", "Später in den Einstellungen änderbar.")
     val exportData get() = t("EXPORT DATA", "DATEN EXPORTIEREN")
     val restoreBackup get() = t("RESTORE BACKUP", "BACKUP LADEN")
+    val restoreBody get() = t("REPLACES ALL WORKOUTS, TROPHIES AND YOUR BLOB ON THIS PHONE WITH THE BACKUP.",
+        "ERSETZT ALLE TRAININGS, TROPHÄEN UND DEINEN BLOB AUF DIESEM HANDY DURCH DAS BACKUP.")
+    val pickFile get() = t("PICK FILE", "DATEI WÄHLEN")
+    val exported get() = t("EXPORT SAVED", "EXPORT GESPEICHERT")
+    val exportFailed get() = t("COULD NOT SAVE", "SPEICHERN FEHLGESCHLAGEN")
+    val cancel get() = t("CANCEL", "ABBRECHEN")
+    val replace get() = t("REPLACE", "ERSETZEN")
+    fun replacesRoutinesBody(n: Int) = t("REPLACES YOUR $n ROUTINES. YOUR WORKOUT HISTORY STAYS.", "ERSETZT DEINE $n PLÄNE. DEIN TRAININGSVERLAUF BLEIBT.")
+    val poundAgainClears get() = t("# AGAIN CLEARS ALL", "# NOCHMAL LÖSCHT ALLES")
     val about get() = t("ABOUT", "ÜBER")
     val license get() = t("CODE GPL-3.0, ART AND SOUND (C) LEUCHTTURM", "CODE GPL-3.0, GRAFIK UND TON (C) LEUCHTTURM")
     val aboutText get() = t("NO INTERNET. NO ACCOUNTS. YOUR DATA STAYS ON THIS PHONE.",

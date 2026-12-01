@@ -71,8 +71,8 @@ interface Platform {
     fun vibrate(buzz: Buzz)
     /** Close the app (Back on Home). */
     fun exit()
-    /** Save JSON and CSV exports. Returns a short status line to show. */
-    fun export(json: String, csv: String): String
+    /** Save JSON and CSV exports. Returns false when saving failed. */
+    fun export(json: String, csv: String): Boolean
     /** Ask the user to pick a JSON backup file; the result arrives via [App.importBackup]. */
     fun requestImport()
     /** Schedule the rest-over alarm for [untilMs] with the system, so it fires with the screen off, or cancel it when null. */
@@ -87,8 +87,10 @@ class NoPlatform : Platform {
     override fun fx(fx: Fx, semitones: Int) { events += fx; pitches += semitones }
     override fun vibrate(buzz: Buzz) { buzzes += buzz }
     override fun exit() { exited = true }
-    override fun export(json: String, csv: String) = "SAVED"
-    override fun requestImport() {}
+    var exportOk = true
+    override fun export(json: String, csv: String) = exportOk
+    var importRequests = 0
+    override fun requestImport() { importRequests++ }
     override fun restAlarm(untilMs: Long?) {}
 }
 
@@ -161,7 +163,7 @@ class App(
     /** Welcome back plays once per app start. */
     var welcomed = false
     /** Show footer key hints for the first few app starts. */
-    val showHints get() = db.launches <= HINT_LAUNCHES
+    val showHints get() = db.hints ?: (db.launches <= HINT_LAUNCHES)
 
     /** When the app was opened: the blob wakes up and makes a wish right after. */
     val launchAt = clock()

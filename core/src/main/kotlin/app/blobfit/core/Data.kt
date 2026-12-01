@@ -170,6 +170,10 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
     var bedtime: Int
         get() = int("bedtime", 22).coerceIn(18, 26) % 24
         set(v) = putInt("bedtime", v)
+    /** Key hints: null follows the first launches, true or false once chosen in settings. */
+    var hints: Boolean?
+        get() = kv["hints"]?.let { it == "1" }
+        set(v) = put("hints", v?.let { if (it) "1" else "0" })
     var launches: Int
         get() = int("launches", 0)
         set(v) = putInt("launches", v)

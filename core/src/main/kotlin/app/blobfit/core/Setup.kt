@@ -17,9 +17,12 @@ class TextEntryScreen(
     private var lastKey = -1
     private var lastTime = 0L
     private var cycle = 0
+    /** # clears the whole text only on a second press, so one stray key cannot wipe a name. */
+    private var clearArmed = false
 
     override fun key(k: Key) {
         val d = k.digit
+        if (k != Key.POUND) clearArmed = false
         when {
             d >= 0 -> {
                 val letters = T9.letters[('0' + d)] ?: return
@@ -40,7 +43,7 @@ class TextEntryScreen(
             k == Key.BACK -> if (text.isEmpty()) onCancel() else { text = text.dropLast(1); lastKey = -1 }
             k == Key.LEFT -> { text = text.dropLast(1); lastKey = -1 }
             k == Key.OK -> onDone(text.trim())
-            k == Key.POUND -> { text = ""; lastKey = -1 }
+            k == Key.POUND -> { if (clearArmed || text.isEmpty()) text = ""; clearArmed = !clearArmed && text.isNotEmpty(); lastKey = -1 }
             else -> {}
         }
     }
@@ -60,7 +63,8 @@ class TextEntryScreen(
         hint?.let { Font.wrap(it, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 60 + i * 8, Pal.HINT) } }
         Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.save, 22, 124, Pal.WHITE)
         hit(0, 118, fb.w, 16, Key.OK)
-        if (app.showHints) Scene.hint(fb, L.textHint)
+        if (clearArmed) Scene.hint(fb, L.poundAgainClears)
+        else if (app.showHints) Scene.hint(fb, L.textHint)
     }
 
     companion object { const val MULTI_TAP_MS = 900L }
@@ -169,6 +173,13 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
 
     private fun choose() {
         val t = opts[sel]
+        if (!onboarding && t != Template.FREE && db.routines.isNotEmpty()) {
+            app.go(ConfirmScreen(app, L.loadTemplate + "?", L.replacesRoutinesBody(db.routines.size), L.replace,
+                onYes = { load(t) }, onNo = { app.go(this) }))
+        } else load(t)
+    }
+
+    private fun load(t: Template) {
         if (onboarding || t != Template.FREE) {
             db.setRoutines(Templates.routines(t))
             db.nextRoutine = 0
@@ -203,64 +214,95 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
 class SettingsScreen(app: App) : Screen(app) {
     override val animated get() = false
     private var sel = 0
-    private var status: String? = null
+    private var status: Pair<String, Int>? = null
 
-    private val rows: List<Pair<String, String>> get() = listOf(
-        L.blobName to db.blobName.uppercase(),
-        L.weeklyGoal to "${db.weeklyGoal}",
-        L.routines to "${db.routines.size}",
-        L.loadTemplate to "",
-        L.language to if (L.de) "DE" else "EN",
-        L.sound to if (db.soundOn) L.on else L.off,
-        L.keyHints to if (app.showHints) L.on else L.off,
-        L.minimalMode to if (db.minimal) L.on else L.off,
-        L.exportData to "",
-        L.restoreBackup to "",
-        L.about to "",
+    /** One settings row: what it shows, what OK does, and what LEFT and RIGHT do (if anything). */
+    private class Row(val label: String, val value: String = "", val step: ((Int) -> Unit)? = null, val run: () -> Unit)
+
+    private fun toggle(label: String, on: Boolean, set: (Boolean) -> Unit) =
+        Row(label, if (on) L.on else L.off, step = { set(!on) }) { set(!on) }
+
+    private val rows: List<Row> get() = listOf(
+        Row(L.blobName, db.blobName.uppercase()) { app.go(NameScreen(app, false)) },
+        Row(L.weeklyGoal, "${db.weeklyGoal}", step = { db.weeklyGoal = (db.weeklyGoal + it).coerceIn(2, 6) }) { app.go(GoalScreen(app, false)) },
+        Row(L.routines, "${db.routines.size}") { app.go(RoutinesScreen(app)) },
+        Row(L.loadTemplate) { app.go(TemplateScreen(app, false)) },
+        Row(L.language, if (L.de) "DE" else "EN", step = { app.setLang(if (L.de) Lang.EN else Lang.DE) }) { app.go(LanguageScreen(app, false)) },
+        toggle(L.sound, db.soundOn) { db.soundOn = it },
+        toggle(L.keyHints, app.showHints) { db.hints = it },
+        toggle(L.minimalMode, db.minimal) { db.minimal = it },
+        Row(L.exportData) {
+            status = if (app.platform.export(db.exportJson(), db.exportCsv())) L.exported to Pal.SOFT_GREEN else L.exportFailed to Pal.PINK
+        },
+        Row(L.restoreBackup) {
+            app.go(ConfirmScreen(app, L.restoreBackup + "?", L.restoreBody, L.pickFile,
+                onYes = { app.go(this); app.platform.requestImport() }, onNo = { app.go(this) }))
+        },
+        Row(L.about) { app.go(AboutScreen(app)) },
     )
 
     override fun key(k: Key) {
-        val n = rows.size
+        val r = rows
         when (k) {
-            Key.UP -> sel = (sel - 1).mod(n)
-            Key.DOWN -> sel = (sel + 1).mod(n)
-            Key.LEFT, Key.RIGHT -> if (sel == 1) db.weeklyGoal = db.weeklyGoal + if (k == Key.LEFT) -1 else 1 else if (sel in 5..7) activate() else if (sel == 4) app.setLang(if (L.de) Lang.EN else Lang.DE)
-            Key.OK -> activate()
+            Key.UP -> sel = (sel - 1).mod(r.size)
+            Key.DOWN -> sel = (sel + 1).mod(r.size)
+            Key.LEFT -> r[sel].step?.invoke(-1)
+            Key.RIGHT -> r[sel].step?.invoke(1)
+            Key.OK -> r[sel].run()
             Key.BACK, Key.STAR -> app.go(HomeScreen(app))
             else -> {}
         }
     }
 
-    private fun activate() {
-        when (sel) {
-            0 -> app.go(NameScreen(app, false))
-            1 -> app.go(GoalScreen(app, false))
-            2 -> app.go(RoutinesScreen(app))
-            3 -> app.go(TemplateScreen(app, false))
-            4 -> app.go(LanguageScreen(app, false))
-            5 -> db.soundOn = !db.soundOn
-            6 -> db.launches = if (app.showHints) App.HINT_LAUNCHES + 1 else 0
-            7 -> db.minimal = !db.minimal
-            8 -> status = app.platform.export(db.exportJson(), db.exportCsv())
-            9 -> app.platform.requestImport()
-            10 -> app.go(AboutScreen(app))
-        }
-    }
-
-    override fun tapRow(i: Int) { if (i == sel) activate() else sel = i }
+    override fun tapRow(i: Int) { if (i == sel) rows[i].run() else sel = i }
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, L.settings, 8, 10, Pal.GOLD)
-        rows.forEachIndexed { i, (l, v) ->
+        rows.forEachIndexed { i, row ->
             val y = 22 + i * 12
             if (i == sel) fb.panel(4, y, fb.w - 8, 11, Pal.SOFT_GREEN)
             val c = if (i == sel) Pal.BLACK else Pal.WHITE
-            Font.draw(fb, l, 9, y + 3, c)
-            if (v.isNotEmpty()) Font.draw(fb, v, fb.w - 9 - Font.width(v), y + 3, if (i == sel) Pal.BLACK else Pal.SHADE)
+            Font.draw(fb, row.label, 9, y + 3, c)
+            if (row.value.isNotEmpty()) Font.draw(fb, row.value, fb.w - 9 - Font.width(row.value), y + 3, if (i == sel) Pal.BLACK else Pal.SHADE)
             app.hits += Hit(4, y, fb.w - 8, 11, null, i)
         }
-        status?.let { st -> Font.draw(fb, Font.fit(st, fb.w - 16), 8, 154, Pal.SOFT_GREEN) }
+        status?.let { (st, c) -> Font.draw(fb, Font.fit(st, fb.w - 16), 8, 154, c) }
+    }
+}
+
+/**
+ * Asks before a step that replaces data. The safe answer is selected first,
+ * so a quick OK out of habit changes nothing.
+ */
+class ConfirmScreen(
+    app: App, val title: String, val body: String, val yes: String,
+    val onYes: () -> Unit, val onNo: () -> Unit,
+) : Screen(app) {
+    override val animated get() = false
+    private var sel = 0
+
+    override fun key(k: Key) {
+        when (k) {
+            Key.UP, Key.DOWN, Key.LEFT, Key.RIGHT -> sel = 1 - sel
+            Key.OK -> if (sel == 1) onYes() else onNo()
+            Key.BACK, Key.STAR -> onNo()
+            else -> {}
+        }
+    }
+
+    override fun tapRow(i: Int) { if (i == sel) key(Key.OK) else sel = i }
+
+    override fun render(fb: Fb) {
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, Font.fit(title, fb.w - 16), 8, 10, Pal.GOLD)
+        Font.wrap(body, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 30 + i * 8, Pal.SHADE) }
+        listOf(L.cancel, yes).forEachIndexed { i, t ->
+            val y = 92 + i * 18
+            if (i == sel) fb.panel(4, y, fb.w - 8, 14, if (i == 1) Pal.PINK else Pal.SOFT_GREEN)
+            Font.draw(fb, t, 10, y + 5, if (i == sel) Pal.BLACK else Pal.WHITE)
+            app.hits += Hit(4, y, fb.w - 8, 14, null, i)
+        }
     }
 }
 

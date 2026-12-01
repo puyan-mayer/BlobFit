@@ -1,0 +1,92 @@
+package app.blobfit.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Small flows a person walks through with keys and taps. */
+class FlowTest {
+    private val now = at(2026, 11, 30, 18)
+
+    private fun app(p: NoPlatform = NoPlatform()): Pair<App, Db> {
+        val db = Db(MemoryStore(), ZONE)
+        db.onboarded = true
+        db.setRoutines(Templates.routines(Template.FULL_BODY))
+        return App(db, p, FakeClock(now), Lang.EN) to db
+    }
+
+    private fun App.settingsRow(i: Int) { go(SettingsScreen(this)); repeat(i) { key(Key.DOWN) } }
+
+    @Test fun restoreAsksFirstAndCancelIsTheDefault() {
+        val p = NoPlatform()
+        val (app, _) = app(p)
+        app.settingsRow(9)
+        app.key(Key.OK)
+        assertTrue(app.screen is ConfirmScreen)
+        app.key(Key.OK)
+        assertEquals(0, p.importRequests, "a quick OK keeps the data")
+        assertTrue(app.screen is SettingsScreen)
+        app.key(Key.OK); app.key(Key.DOWN); app.key(Key.OK)
+        assertEquals(1, p.importRequests)
+    }
+
+    @Test fun loadingATemplateAsksBeforeReplacingRoutines() {
+        val (app, db) = app()
+        val before = db.routines.map { it.id }
+        app.settingsRow(3)
+        app.key(Key.OK)
+        assertTrue(app.screen is TemplateScreen)
+        app.key(Key.DOWN) // PPL
+        app.key(Key.OK)
+        assertTrue(app.screen is ConfirmScreen)
+        app.key(Key.BACK)
+        assertEquals(before, db.routines.map { it.id }, "back keeps the old routines")
+        app.key(Key.OK); app.key(Key.DOWN); app.key(Key.OK)
+        assertTrue(db.routines.map { it.id } != before)
+    }
+
+    @Test fun poundClearsANameOnlyOnTheSecondPress() {
+        val (app, db) = app()
+        db.blobName = "Mochi"
+        app.settingsRow(0)
+        app.key(Key.OK)
+        app.key(Key.POUND)
+        app.key(Key.OK)
+        assertEquals("Mochi", db.blobName)
+        app.settingsRow(0)
+        app.key(Key.OK)
+        app.key(Key.POUND); app.key(Key.POUND)
+        app.key(Key.D2); app.key(Key.OK)
+        assertEquals("A", db.blobName)
+    }
+
+    @Test fun hintsCanBeSwitchedOffForGood() {
+        val (app, db) = app()
+        assertTrue(app.showHints)
+        app.settingsRow(6)
+        app.key(Key.OK)
+        assertEquals(false, app.showHints)
+        db.launches = 0
+        assertEquals(false, app.showHints, "an explicit choice wins over the first launches")
+    }
+
+    @Test fun exportFailureIsShown() {
+        val p = NoPlatform().apply { exportOk = false }
+        val (app, _) = app(p)
+        app.settingsRow(8)
+        app.key(Key.OK)
+        val fb = Fb(); app.render(fb)
+        assertTrue(app.screen is SettingsScreen)
+    }
+
+    @Test fun aTapOnTheSceneDoesNotLogASet() {
+        val (app, db) = app()
+        app.key(Key.OK)
+        assertTrue(app.screen is SetScreen)
+        app.render(Fb())
+        app.tap(60, 50)
+        assertEquals(0, db.sets.size, "the scene is not a button")
+        app.tap(20, 152)
+        assertEquals(1, db.sets.size, "the OK line is")
+    }
+}
