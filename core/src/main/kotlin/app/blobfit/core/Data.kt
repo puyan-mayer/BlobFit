@@ -135,6 +135,10 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
     var nextRoutine: Int
         get() = int("nextRoutine", 0)
         set(v) = putInt("nextRoutine", v)
+    /** Minimal mode: no hearts, stars, wishes, pokes or trophy toasts; short reactions and summary. */
+    var minimal: Boolean
+        get() = flag("minimal")
+        set(v) = setFlag("minimal", v)
     var soundOn: Boolean
         get() = kv["sound"] != "0"
         set(v) = setFlag("sound", v)

@@ -427,6 +427,7 @@ class App(
         val target = if (cfg.hasRange) cfg.repMin else cfg.reps
         val reaction = when {
             firstEver -> "egg_hatch"
+            db.minimal -> "react_hop"
             pr -> "pr_flash"
             item.finished -> "react_flex"
             reps < target -> "react_phew"
@@ -668,8 +669,11 @@ class App(
             if (got.isEmpty()) return
             for (t in got) {
                 db.unlockTrophy(t.id, now)
-                toast(t.title().uppercase(), t.tier.color, trophy = true, label = L.trophyLabel(t.tier))
-                sound(Fx.trophy(t.tier))
+                // Minimal mode: trophies unlock quietly and wait in Stats.
+                if (!db.minimal) {
+                    toast(t.title().uppercase(), t.tier.color, trophy = true, label = L.trophyLabel(t.tier))
+                    sound(Fx.trophy(t.tier))
+                }
             }
             trophiesThisWorkout += got.size
             db.best(Counters.TROPHIES_IN_WORKOUT, trophiesThisWorkout)

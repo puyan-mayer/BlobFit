@@ -139,7 +139,7 @@ class GoalScreen(app: App, val onboarding: Boolean) : Screen(app) {
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, L.weeklyGoal, 8, 10, Pal.GOLD)
-        if (onboarding) Font.draw(fb, "2/3", fb.w - 8 - Font.width("2/3"), 10, Pal.HINT)
+        if (onboarding) Font.draw(fb, "2/4", fb.w - 8 - Font.width("2/4"), 10, Pal.HINT)
         Font.centerShadow(fb, "$goal", 44, Pal.WHITE, 4)
         Scene.chevrons(fb, 60, 34, 74, Pal.GOLD)
         Font.center(fb, L.workoutsAWeek, 82, Pal.SHADE)
@@ -170,7 +170,7 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
             db.setRoutines(Templates.routines(t))
             db.nextRoutine = 0
         }
-        if (onboarding) { db.onboarded = true; app.go(HomeScreen(app)) }
+        if (onboarding) app.go(StyleScreen(app, true))
         else { app.toast(L.routinesLoaded, Pal.SOFT_GREEN); app.go(SettingsScreen(app)) }
     }
 
@@ -179,7 +179,7 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, if (onboarding) L.starterPlan else L.loadTemplate, 8, 10, Pal.GOLD)
-        if (onboarding) Font.draw(fb, "3/3", fb.w - 8 - Font.width("3/3"), 10, Pal.HINT)
+        if (onboarding) Font.draw(fb, "3/4", fb.w - 8 - Font.width("3/4"), 10, Pal.HINT)
         opts.forEachIndexed { i, t ->
             val y = 30 + i * 18
             if (i == sel) fb.panel(4, y, fb.w - 8, 14, Pal.SOFT_GREEN)
@@ -189,7 +189,7 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
         val desc = L.templateDesc(opts[sel])
         Font.wrap(desc, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 94 + i * 8, Pal.SHADE) }
         if (!onboarding) Font.draw(fb, L.replacesRoutines, 8, 110, Pal.PINK)
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.start, 22, 124, Pal.WHITE)
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, if (onboarding) L.next else L.start, 22, 124, Pal.WHITE)
     }
 }
 
@@ -209,6 +209,7 @@ class SettingsScreen(app: App) : Screen(app) {
         L.language to if (L.de) "DE" else "EN",
         L.sound to if (db.soundOn) L.on else L.off,
         L.keyHints to if (app.showHints) L.on else L.off,
+        L.minimalMode to if (db.minimal) L.on else L.off,
         L.exportData to "",
         L.restoreBackup to "",
         L.about to "",
@@ -219,7 +220,7 @@ class SettingsScreen(app: App) : Screen(app) {
         when (k) {
             Key.UP -> sel = (sel - 1).mod(n)
             Key.DOWN -> sel = (sel + 1).mod(n)
-            Key.LEFT, Key.RIGHT -> if (sel == 1) db.weeklyGoal = db.weeklyGoal + if (k == Key.LEFT) -1 else 1 else if (sel == 5 || sel == 6) activate() else if (sel == 4) app.setLang(if (L.de) Lang.EN else Lang.DE)
+            Key.LEFT, Key.RIGHT -> if (sel == 1) db.weeklyGoal = db.weeklyGoal + if (k == Key.LEFT) -1 else 1 else if (sel in 5..7) activate() else if (sel == 4) app.setLang(if (L.de) Lang.EN else Lang.DE)
             Key.OK -> activate()
             Key.BACK, Key.STAR -> app.go(HomeScreen(app))
             else -> {}
@@ -235,9 +236,10 @@ class SettingsScreen(app: App) : Screen(app) {
             4 -> app.go(LanguageScreen(app, false))
             5 -> db.soundOn = !db.soundOn
             6 -> db.launches = if (app.showHints) App.HINT_LAUNCHES + 1 else 0
-            7 -> status = app.platform.export(db.exportJson(), db.exportCsv())
-            8 -> app.platform.requestImport()
-            9 -> app.go(AboutScreen(app))
+            7 -> db.minimal = !db.minimal
+            8 -> status = app.platform.export(db.exportJson(), db.exportCsv())
+            9 -> app.platform.requestImport()
+            10 -> app.go(AboutScreen(app))
         }
     }
 
@@ -247,14 +249,53 @@ class SettingsScreen(app: App) : Screen(app) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, L.settings, 8, 10, Pal.GOLD)
         rows.forEachIndexed { i, (l, v) ->
-            val y = 24 + i * 13
+            val y = 22 + i * 12
             if (i == sel) fb.panel(4, y, fb.w - 8, 11, Pal.SOFT_GREEN)
             val c = if (i == sel) Pal.BLACK else Pal.WHITE
             Font.draw(fb, l, 9, y + 3, c)
             if (v.isNotEmpty()) Font.draw(fb, v, fb.w - 9 - Font.width(v), y + 3, if (i == sel) Pal.BLACK else Pal.SHADE)
             app.hits += Hit(4, y, fb.w - 8, 11, null, i)
         }
-        status?.let { st -> Font.wrap(st, fb.w - 16).take(2).forEachIndexed { i, l -> Font.draw(fb, l, 8, 144 + i * 7, Pal.SOFT_GREEN) } }
+        status?.let { st -> Font.draw(fb, Font.fit(st, fb.w - 16), 8, 154, Pal.SOFT_GREEN) }
+    }
+}
+
+/** Last onboarding step: playful or minimal. Settings has the same switch. */
+class StyleScreen(app: App, val onboarding: Boolean) : Screen(app) {
+    private var sel = if (db.minimal) 1 else 0
+
+    override fun key(k: Key) {
+        when (k) {
+            Key.UP, Key.DOWN -> sel = 1 - sel
+            Key.OK -> choose()
+            Key.BACK -> app.go(TemplateScreen(app, true))
+            else -> {}
+        }
+    }
+
+    private fun choose() {
+        db.minimal = sel == 1
+        db.onboarded = true
+        app.go(HomeScreen(app))
+    }
+
+    override fun tapRow(i: Int) { if (i == sel) choose() else sel = i }
+
+    override fun render(fb: Fb) {
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, L.style, 8, 10, Pal.GOLD)
+        Font.draw(fb, "4/4", fb.w - 8 - Font.width("4/4"), 10, Pal.HINT)
+        listOf(L.playful, L.minimal).forEachIndexed { i, t ->
+            val y = 30 + i * 18
+            if (i == sel) fb.panel(4, y, fb.w - 8, 14, Pal.SOFT_GREEN)
+            Font.draw(fb, t, 10, y + 5, if (i == sel) Pal.BLACK else Pal.WHITE)
+            app.hits += Hit(4, y, fb.w - 8, 14, null, i)
+        }
+        val desc = if (sel == 0) L.playfulDesc else L.minimalDesc
+        Font.wrap(desc.uppercase(), fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 72 + i * 8, Pal.SHADE) }
+        Font.wrap(L.changeLater.uppercase(), fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 100 + i * 8, Pal.HINT) }
+        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.start, 22, 124, Pal.WHITE)
+        hit(0, 118, fb.w, 16, Key.OK)
     }
 }
 

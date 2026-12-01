@@ -93,6 +93,8 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         press(app, clock, Key.OK)
         shot(app, "onboard-3-template")
         press(app, clock, Key.OK)
+        shot(app, "onboard-4-style")
+        press(app, clock, Key.OK)
         clock.advance(4000)
         shot(app, "home-egg")
         // First set hatches the egg.
@@ -103,6 +105,21 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "hatch")
         clock.advance(500)
         shot(app, "hatch-split")
+    }
+
+    // ---- Minimal mode ----
+    run {
+        val clock = FakeClock(now)
+        val db = Db(MemoryStore(), ZONE)
+        seed(db, now - 86_400_000L, 7)
+        db.minimal = true
+        val app = App(db, NoPlatform(), clock, lang)
+        db.launches = 9
+        clock.advance(1500)
+        shot(app, "minimal-home")
+        app.go(SettingsScreen(app))
+        repeat(7) { press(app, clock, Key.DOWN) }
+        shot(app, "minimal-settings")
     }
 
     // ---- Set screens in their gym scenes ----

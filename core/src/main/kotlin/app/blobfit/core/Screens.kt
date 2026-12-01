@@ -156,7 +156,7 @@ class HomeScreen(app: App) : Screen(app) {
 
     /** Key 0 pokes the blob. Every 10th poke in a row it says HEY!. */
     private fun poke() {
-        if (!app.hatched) return
+        if (!app.hatched || db.minimal) return
         app.pokes++
         db.bump(Counters.POKES)
         if (db.count(Counters.POKES) == 10L) app.checkTrophies(app.stats())
@@ -192,9 +192,10 @@ class HomeScreen(app: App) : Screen(app) {
         Font.draw(fb, lv, fb.w - 8 - Font.width(lv), 10, Pal.SHADE)
         val evo = Evolution(db, now)
         // Weekly goal as hearts, one per workout. Consistency stars on the right.
-        for (i in 0 until evo.heartSlots) Font.draw(fb, "${Font.HEART}", 8 + i * 7, 19, if (i < evo.hearts) Pal.PINK else Pal.NAVY_LIGHT)
-        if (app.hatched) for (i in 0 until 4) Font.draw(fb, "${Font.STAR}", fb.w - 8 - (4 - i) * 7 + 1, 19, if (i < evo.stars) Pal.GOLD else Pal.NAVY_LIGHT)
-        if (app.hatched) {
+        val playful = !db.minimal
+        if (playful) for (i in 0 until evo.heartSlots) Font.draw(fb, "${Font.HEART}", 8 + i * 7, 19, if (i < evo.hearts) Pal.PINK else Pal.NAVY_LIGHT)
+        if (playful && app.hatched) for (i in 0 until 4) Font.draw(fb, "${Font.STAR}", fb.w - 8 - (4 - i) * 7 + 1, 19, if (i < evo.stars) Pal.GOLD else Pal.NAVY_LIGHT)
+        if (playful && app.hatched) {
             val f = evo.form
             val tag = L.stage(evo.stage) + (if (f != null) " ${Font.DOT} " + L.form(f) else "")
             Font.draw(fb, tag, 8, 28, if (f?.secret == true) Pal.GOLD else Pal.HINT)
@@ -236,6 +237,7 @@ class HomeScreen(app: App) : Screen(app) {
             dozing -> null
             night -> null
             active -> null
+            !playful -> null
             sinceOpen < WISH_MS -> evo.wish?.let { L.wish(it) } ?: L.restWish
             evo.restDay -> L.napBubble
             st.sleepy || st.tired -> "..."
@@ -661,6 +663,8 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
 
     override fun enter() {
         start = now
+        // Minimal mode: a short jump and one line.
+        if (db.minimal) { app.play("react_hop", before.copy(look = sum.lookAfter)); return }
         // The one bigger moment, then each change gets its own beat.
         app.play("workout_done", done)
         if (sum.levelUp) app.queue("level_up", before.copy(text = "${L.lv} ${sum.level}"))
@@ -693,7 +697,7 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
         val p = app.oneShot
         if (p != null) {
             // The XP bar, dots and stamp stay up while level up and growth play.
-            if (p.anim.id != "workout_done") {
+            if (p.anim.id != "workout_done" && !db.minimal) {
                 val wd = Anims["workout_done"]
                 Anims.drawEffects(fb, wd, wd.frames.lastIndex, 60, 100, 2, done, 0, setOf("pips", "xp", "stamp"))
             }
@@ -702,6 +706,7 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
         fb.fill(0, 120, fb.w, 40, Pal.NAVY)
         val line = "${L.sets(sum.sets)}  ${if (sum.volumeKg >= 1000) "%.1f T".format(sum.volumeKg / 1000.0) else "${sum.volumeKg} KG"}"
         Font.center(fb, line, 124, Pal.SHADE)
+        if (db.minimal) return
         if (sum.prs > 0) Font.center(fb, L.newPrs(sum.prs), 133, Pal.PINK)
         if (sum.levelUp) Font.center(fb, L.level(sum.level), 142, Pal.GOLD)
         Font.center(fb, L.seeYou, 152, Pal.NAVY_LIGHT)

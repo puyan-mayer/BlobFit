@@ -136,7 +136,8 @@ class Stats(val db: Db, val now: Long) {
     }
 
     private fun computeBody(): Map<Group, Int> {
-        val pts = mutableMapOf(Group.PUSH to 3, Group.PULL to 3, Group.LEGS to 3)
+        // Every part starts weak, so training visibly makes the blob stronger.
+        val pts = mutableMapOf(Group.PUSH to START_POINTS, Group.PULL to START_POINTS, Group.LEGS to START_POINTS)
         val byWeek = finished.groupBy { weekOf(it.start) }
         for (w in weeks) {
             val ws = byWeek[w] ?: emptyList()
@@ -167,6 +168,7 @@ class Stats(val db: Db, val now: Long) {
         const val XP_WORKOUT = 50
         const val XP_PR = 25
         const val MAX_POINTS = 9
+        const val START_POINTS = 1
 
         /** Total XP needed to reach [level]: 0, 100, 300, 600, 1000... */
         fun xpFor(level: Int) = 50 * (level - 1) * level
