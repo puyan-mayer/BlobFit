@@ -1,0 +1,30 @@
+BlobFit ist ein kleiner Gym-Tracker für Tastenhandys. Kein Touchscreen nötig, kein Konto, kein Internet. Nur du, die Zifferntasten und ein kleiner Pixel-Blob, der mit jedem Training stärker wird.
+
+BRÜTE DEINEN BUDDY AUS
+Du startest mit einem Ei. Schließe Trainings ab, damit es schlüpft, und sieh zu, wie dein Blob vom Baby zum Kind, Teenager und Erwachsenen wächst. Wie du trainierst, bestimmt sein Aussehen: viel Drücken, Ziehen oder Beintage führen zu verschiedenen Formen. Manche Formen sind geheim.
+
+GEMACHT FÜR T9
+• Einen Satz mit zwei Tastendrücken loggen: OK bestätigt, die Pfeile ändern Gewicht und Wiederholungen
+• Jede Übung per Tastatur suchen, wie eine SMS von früher
+• Jeder Bildschirm passt auf ein kleines 480x640-Display und läuft mit dem Steuerkreuz
+• Große, klare Pixelschrift, die auch auf Armlänge lesbar bleibt
+
+SMARTER TRAINIEREN
+• 90 Übungen mit Anleitung und kleinen Blob-Demo-Animationen
+• Startpläne: Ganzkörper 3x, Push/Pull/Beine oder freies Training
+• Eigene Routinen, Supersätze und unterstützte Maschinen
+• Pausentimer zwischen den Sätzen mit Hinweis, wenn es weitergeht
+• Hinweise wie „Mehr als letztes Mal“, damit du dein Ziel immer kennst
+
+BLEIB MOTIVIERT
+• XP, Level und Wochen-Streaks
+• 49 Trophäen zum Freischalten, vom ersten Schweißtropfen bis zur Blob-Legende
+• Dein Blob jubelt bei neuen Bestleistungen und wird müde, wenn du das Gym schwänzt
+
+PRIVAT VON GRUND AUF
+BlobFit hat keine Internetberechtigung. Die App kann nichts irgendwohin senden. Keine Werbung, kein Tracking, kein Konto. Deine Trainings bleiben auf deinem Handy.
+
+OPEN SOURCE
+BlobFit ist freie Software unter der Apache-2.0-Lizenz. Quellcode: https://github.com/LeuchtturmEntertainment/BlobFit
+
+Auf Deutsch und Englisch. Getestet auf dem Qin F21 Pro. Läuft auf jedem Android-Handy, mit oder ohne Touchscreen.

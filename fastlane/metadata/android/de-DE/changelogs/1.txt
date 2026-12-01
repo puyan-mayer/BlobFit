@@ -1,0 +1,1 @@
+Erste Version. Lass deinen Blob schlüpfen, logge Sätze per Tastatur und sammle Trophäen.

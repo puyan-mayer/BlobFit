@@ -1,0 +1,30 @@
+BlobFit is a tiny gym tracker made for keypad phones. No touchscreen needed, no account, no internet. Just you, the number keys and a little pixel blob that grows stronger every time you train.
+
+HATCH YOUR BUDDY
+You start with an egg. Finish workouts to hatch it, then watch your blob grow from baby to kid to teen to adult. How you train shapes how it looks: lots of pushing, pulling or leg days lead to different forms. Some forms are secret.
+
+BUILT FOR T9
+• Log a set in two key presses: OK to confirm, arrows to change weight and reps
+• Find any exercise by typing it on the keypad, like an old school SMS
+• Every screen fits a small 480x640 display and works with the D-pad
+• Big, crisp pixel font that stays readable at arm's length
+
+TRAIN SMARTER
+• 90 exercises with how-to tips and little blob demo animations
+• Starter plans: Full Body 3x, Push/Pull/Legs, or train freely
+• Build your own routines, supersets and assisted machines
+• Rest timer between sets with a heads-up when it's time to go
+• "More than last time" hints so you always know your target
+
+STAY MOTIVATED
+• XP, levels and weekly streaks
+• 49 trophies to unlock, from First Sweat to Leg Day Survivor to Blob Legend
+• Your blob cheers when you hit a new personal record, and gets sleepy when you skip the gym
+
+PRIVATE BY DESIGN
+BlobFit has no internet permission. It cannot send anything anywhere. No ads, no tracking, no account. Your workouts stay on your phone.
+
+OPEN SOURCE
+BlobFit is free software under the Apache 2.0 license. Source code: https://github.com/LeuchtturmEntertainment/BlobFit
+
+In English and German. Tested on the Qin F21 Pro. Works on any Android phone, with or without a touchscreen.

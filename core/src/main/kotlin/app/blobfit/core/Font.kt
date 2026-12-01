@@ -45,9 +45,6 @@ object Font {
         g('X', "#.#", "#.#", ".#.", "#.#", "#.#")
         g('Y', "#.#", "#.#", ".#.", ".#.", ".#.")
         g('Z', "###", "..#", ".#.", "#..", "###")
-        g('Ä', "#.#", ".#.", "#.#", "###", "#.#")
-        g('Ö', "#.#", ".#.", "#.#", "#.#", ".#.")
-        g('Ü', "#.#", "...", "#.#", "#.#", "###")
         g('0', "###", "#.#", "#.#", "#.#", "###")
         g('1', ".#.", "##.", ".#.", ".#.", "###")
         g('2', "##.", "..#", ".#.", "#..", "###")
@@ -89,7 +86,10 @@ object Font {
         g(DOT, "...", ".#.", "###", ".#.", "...")
     }
 
-    fun glyph(c: Char): Array<String> = glyphs[c.uppercaseChar()] ?: glyphs['?']!!
+    /** Umlauts are the base letter with two dots one row above the cap line, so Ä never reads as X. */
+    private val umlauts = mapOf('Ä' to 'A', 'Ö' to 'O', 'Ü' to 'U')
+
+    fun glyph(c: Char): Array<String> = c.uppercaseChar().let { u -> glyphs[umlauts[u] ?: u] } ?: glyphs['?']!!
 
     private fun norm(s: String) = if (s.indexOf('ß') >= 0) s.replace("ß", "SS") else s
 
@@ -106,6 +106,9 @@ object Font {
         var cx = x
         for (ch in s) {
             val g = glyph(ch)
+            if (ch.uppercaseChar() in umlauts) for (col in listOf(0, g[0].length - 1)) {
+                if (scale == 1) fb.set(cx + col, y - 2, c) else fb.fill(cx + col * scale, y - 2 * scale, scale, scale, c)
+            }
             for (row in 0 until H) for (col in g[row].indices) {
                 if (g[row][col] == '#') {
                     if (scale == 1) fb.set(cx + col, y + row, c) else fb.fill(cx + col * scale, y + row * scale, scale, scale, c)
