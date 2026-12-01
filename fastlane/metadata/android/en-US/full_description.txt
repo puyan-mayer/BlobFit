@@ -25,6 +25,6 @@ PRIVATE BY DESIGN
 BlobFit has no internet permission. It cannot send anything anywhere. No ads, no tracking, no account. Your workouts stay on your phone.
 
 OPEN SOURCE
-BlobFit is free software under the Apache 2.0 license. Source code: https://github.com/LeuchtturmEntertainment/BlobFit
+BlobFit is open source. Source code: https://github.com/LeuchtturmEntertainment/BlobFit
 
-In English and German. Tested on the Qin F21 Pro. Works on any Android phone, with or without a touchscreen.
+In English and German. Designed for Android keypad phones with a D-pad and number keys.

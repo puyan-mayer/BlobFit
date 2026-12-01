@@ -225,6 +225,7 @@ object L {
     val exportData get() = t("EXPORT DATA", "DATEN EXPORTIEREN")
     val restoreBackup get() = t("RESTORE BACKUP", "BACKUP LADEN")
     val about get() = t("ABOUT", "ÜBER")
+    val license get() = t("CODE GPL-3.0, ART AND SOUND (C) LEUCHTTURM", "CODE GPL-3.0, GRAFIK UND TON (C) LEUCHTTURM")
     val aboutText get() = t("NO INTERNET. NO ACCOUNTS. YOUR DATA STAYS ON THIS PHONE.",
         "KEIN INTERNET. KEIN KONTO. DEINE DATEN BLEIBEN AUF DIESEM HANDY.")
 

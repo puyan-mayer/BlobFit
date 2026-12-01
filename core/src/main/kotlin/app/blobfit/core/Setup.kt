@@ -322,8 +322,9 @@ class AboutScreen(app: App) : Screen(app) {
         drawBlob(fb, 64, 100, 2, Pose(Arms.FLEX, face = Face.HAPPY))
         fb.fill(0, 102, fb.w, 58, Pal.NAVY)
         Font.wrap(L.aboutText, fb.w - 16)
-            .forEachIndexed { i, l -> Font.center(fb, l, 110 + i * 8, Pal.HINT) }
-        Font.center(fb, L.aboutMore, 146, Pal.SHADE)
+            .forEachIndexed { i, l -> Font.center(fb, l, 108 + i * 7, Pal.HINT) }
+        Font.wrap(L.license, fb.w - 16).forEachIndexed { i, l -> Font.center(fb, l, 132 + i * 7, Pal.HINT) }
+        Font.center(fb, L.aboutMore, 150, Pal.SHADE)
     }
 
     companion object { const val VERSION = "1.0" }
