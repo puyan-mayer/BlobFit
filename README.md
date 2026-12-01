@@ -52,7 +52,7 @@ Compiler warnings fail the build, and `HygieneTest` keeps colors in the palette 
 
 ## Status
 
-The core is feature complete and tested on the JVM. The Android shell and real device testing are in progress, see the device test plan in the project notes. Nothing has been verified on a physical keypad phone yet.
+The core is feature complete and tested on the JVM. The Android shell and real device testing are in progress, see [docs/device-test-plan.md](docs/device-test-plan.md). Nothing has been verified on a physical keypad phone yet.
 
 ## License
 
