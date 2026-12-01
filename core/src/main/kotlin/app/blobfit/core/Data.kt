@@ -237,7 +237,7 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
     // ---- export / import ----
     fun exportJson(): String = Json.write(mapOf(
         "app" to "BlobFit",
-        "version" to 1,
+        "version" to Backup.VERSION,
         "workouts" to workouts.map { mapOf("id" to it.id, "start" to it.start, "end" to it.end, "routine" to it.routineId) },
         "sets" to sets.map {
             mapOf("id" to it.id, "workout" to it.workoutId, "exercise" to it.exId, "weight_kg" to it.weight / 100.0,
@@ -246,9 +246,9 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
         "settings" to kv.filterKeys { it != "session" },
     ))
 
+    /** Replaces everything with a backup. Throws [BackupError] and changes nothing when the file does not fit. */
     fun importJson(text: String) {
-        val m = Json.parse(text).obj()
-        require(m.str("app") == "BlobFit") { "Not a BlobFit backup" }
+        val m = Backup.upgrade(runCatching { Json.parse(text).obj() }.getOrElse { throw BackupError.NotBackup })
         val ws = m["workouts"].list().map {
             val o = it.obj()
             Workout(o.long("id"), o.long("start"), (o["end"] as? Number)?.toLong(), o.str("routine"))
@@ -260,6 +260,8 @@ class Db(val store: Store, val zone: ZoneId = ZoneId.systemDefault()) {
                 o.int("reps"), o.long("time"), o.bool("pr"))
         }
         val settings = m["settings"].obj().mapValues { it.value?.toString() ?: "" }
+        if (ws.map { it.id }.toSet().size != ws.size || ss.map { it.id }.toSet().size != ss.size) throw BackupError.Damaged
+        dirty.clear()
         store.replaceAll(Snapshot(ws, ss, settings))
         reload()
     }

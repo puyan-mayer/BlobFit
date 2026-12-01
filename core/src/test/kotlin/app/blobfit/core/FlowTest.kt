@@ -110,4 +110,22 @@ class FlowTest {
         val again = Db(db.store, ZONE)
         assertEquals(Equip.CABLE, again.exercise(picked!!.id)?.equip)
     }
+
+    @Test fun onboardingShowsTheSafetyNoteOnce() {
+        val db = Db(MemoryStore(), ZONE)
+        val app = App(db, NoPlatform(), FakeClock(now), Lang.EN)
+        app.go(LanguageScreen(app, true))
+        app.key(Key.OK)
+        assertTrue(app.screen is SafetyScreen)
+        app.key(Key.OK)
+        assertTrue(app.screen is NameScreen)
+    }
+
+    @Test fun aboutHasTheSafetyNote() {
+        val (app, _) = app()
+        app.go(AboutScreen(app))
+        app.key(Key.DOWN); app.key(Key.DOWN)
+        app.key(Key.OK)
+        assertTrue(app.screen is AboutScreen, "OK on the safety page stays when there is no contact address")
+    }
 }

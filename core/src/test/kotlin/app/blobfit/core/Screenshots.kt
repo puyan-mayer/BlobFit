@@ -87,6 +87,8 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         val app = App(Db(MemoryStore(), ZONE), NoPlatform(), clock, lang)
         shot(app, "onboard-0-language")
         press(app, clock, Key.OK)
+        shot(app, "onboard-0b-safety")
+        press(app, clock, Key.OK)
         shot(app, "onboard-1-name")
         press(app, clock, Key.OK)
         shot(app, "onboard-2-goal")
@@ -237,6 +239,8 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "about")
         press(app, clock, Key.DOWN)
         shot(app, "about-grow")
+        press(app, clock, Key.DOWN)
+        shot(app, "about-safety")
     }
 
     // ---- Free workout and custom exercise ----

@@ -75,6 +75,8 @@ interface Platform {
     fun export(json: String, csv: String): Boolean
     /** Ask the user to pick a JSON backup file; the result arrives via [App.importBackup]. */
     fun requestImport()
+    /** Open the mail app with [to] and [subject] filled in. */
+    fun mail(to: String, subject: String)
     /** Schedule the rest-over alarm for [untilMs] with the system, so it fires with the screen off, or cancel it when null. */
     fun restAlarm(untilMs: Long?)
 }
@@ -91,6 +93,8 @@ class NoPlatform : Platform {
     override fun export(json: String, csv: String) = exportOk
     var importRequests = 0
     override fun requestImport() { importRequests++ }
+    val mails = ArrayList<String>()
+    override fun mail(to: String, subject: String) { mails += to }
     override fun restAlarm(untilMs: Long?) {}
 }
 
@@ -729,7 +733,7 @@ class App(
     fun importBackup(text: String) {
         runCatching { db.importJson(text) }
             .onSuccess { session = null; toast(L.backupRestored, Pal.SOFT_GREEN); go(HomeScreen(this)) }
-            .onFailure { toast(L.notBackup, Pal.PINK) }
+            .onFailure { toast(if (it is BackupError.TooNew) L.backupTooNew else L.notBackup, Pal.PINK) }
     }
 
     /** True when the app needs frequent redraws: a one-shot, a toast, a running rest timer or an idle blob on screen. */

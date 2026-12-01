@@ -87,7 +87,7 @@ class LanguageScreen(app: App, val onboarding: Boolean) : Screen(app) {
         when (k) {
             Key.UP, Key.LEFT -> { sel = (sel - 1).mod(Lang.entries.size); app.setLang(Lang.entries[sel]) }
             Key.DOWN, Key.RIGHT -> { sel = (sel + 1).mod(Lang.entries.size); app.setLang(Lang.entries[sel]) }
-            Key.OK -> { app.setLang(Lang.entries[sel]); app.go(if (onboarding) NameScreen(app, true) else SettingsScreen(app)) }
+            Key.OK -> { app.setLang(Lang.entries[sel]); app.go(if (onboarding) SafetyScreen(app) else SettingsScreen(app)) }
             Key.BACK -> if (!onboarding) app.go(SettingsScreen(app))
             else -> {}
         }
@@ -346,13 +346,37 @@ class StyleScreen(app: App, val onboarding: Boolean) : Screen(app) {
     }
 }
 
+/** Shown once before the name, and again in About: BlobFit is no medical advice. */
+class SafetyScreen(app: App) : Screen(app) {
+    override val animated get() = false
+    override fun key(k: Key) {
+        when (k) {
+            Key.OK -> app.go(NameScreen(app, true))
+            Key.BACK -> app.go(LanguageScreen(app, true))
+            else -> {}
+        }
+    }
+    override fun render(fb: Fb) {
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, L.safetyTitle, 8, 10, Pal.GOLD)
+        Font.wrap(L.safetyText, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 26 + i * 9, Pal.SHADE) }
+        Font.draw(fb, "OK", 8, 136, Pal.GOLD); Font.draw(fb, L.understood, 22, 136, Pal.WHITE)
+        hit(0, 130, fb.w, 14, Key.OK)
+    }
+}
+
 class AboutScreen(app: App) : Screen(app) {
+    override val animated get() = page == 0
     private var page = 0
     override fun key(k: Key) {
         when (k) {
-            Key.DOWN, Key.RIGHT -> { page = 1; if (db.count(Counters.ABOUT) == 0L) { db.bump(Counters.ABOUT); app.checkTrophies(app.stats()) } }
-            Key.UP, Key.LEFT -> page = 0
-            Key.BACK, Key.OK -> if (page == 1) page = 0 else app.go(SettingsScreen(app))
+            Key.DOWN, Key.RIGHT -> {
+                page = minOf(page + 1, 2)
+                if (db.count(Counters.ABOUT) == 0L) { db.bump(Counters.ABOUT); app.checkTrophies(app.stats()) }
+            }
+            Key.UP, Key.LEFT -> page = maxOf(page - 1, 0)
+            Key.OK -> if (page == 2 && CONTACT_EMAIL.isNotEmpty()) app.platform.mail(CONTACT_EMAIL, "BlobFit $VERSION") else if (page > 0) page = 0 else app.go(SettingsScreen(app))
+            Key.BACK -> if (page > 0) page = 0 else app.go(SettingsScreen(app))
             else -> {}
         }
     }
@@ -361,6 +385,20 @@ class AboutScreen(app: App) : Screen(app) {
         if (page == 1) {
             Font.drawShadow(fb, L.growTitle, 8, 10, Pal.GOLD)
             Font.wrap(L.growRules, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 26 + i * 9, Pal.SHADE) }
+            Font.center(fb, L.aboutSafety, 150, Pal.SHADE)
+            return
+        }
+        if (page == 2) {
+            Font.drawShadow(fb, L.safetyTitle, 8, 10, Pal.GOLD)
+            val lines = Font.wrap(L.safetyText, fb.w - 16)
+            lines.forEachIndexed { i, l -> Font.draw(fb, l, 8, 24 + i * 8, Pal.SHADE) }
+            if (CONTACT_EMAIL.isNotEmpty()) {
+                val y = 32 + lines.size * 8
+                Font.drawShadow(fb, L.feedback, 8, y, Pal.GOLD)
+                Font.draw(fb, Font.fit(CONTACT_EMAIL.uppercase(), fb.w - 16), 8, y + 12, Pal.WHITE)
+                Font.draw(fb, "OK", 8, 150, Pal.GOLD); Font.draw(fb, L.writeMail, 22, 150, Pal.WHITE)
+                hit(0, 144, fb.w, 14, Key.OK)
+            }
             return
         }
         Font.centerShadow(fb, "BLOBFIT", 18, Pal.GOLD, 2)
@@ -374,7 +412,11 @@ class AboutScreen(app: App) : Screen(app) {
         Font.center(fb, L.aboutMore, 150, Pal.SHADE)
     }
 
-    companion object { const val VERSION = "1.0" }
+    companion object {
+        const val VERSION = "1.0"
+        /** Public feedback address. Empty hides the feedback lines until it is decided. */
+        const val CONTACT_EMAIL = ""
+    }
 }
 
 // =====================================================================

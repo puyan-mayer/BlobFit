@@ -31,6 +31,12 @@ class TextLimitTest {
         for (a in listOf(L.doneWord, L.skipWord)) fits(a, 120 - 8 - Font.width(L.menuKey) - 22 - 6)
     }
 
+    @Test fun safetyAndToastsFit() = each {
+        assertTrue(Font.wrap(L.safetyText, 104).size <= 11, "${L.lang}: safety note")
+        for (t in listOf(L.backupTooNew, L.notBackup, L.backupRestored)) assertTrue(Font.wrap(t, 104).size <= 2, "${L.lang}: $t")
+        assertTrue(Font.wrap(L.restoreBody, 104).size <= 7)
+    }
+
     @Test fun formsAndStagesFitTheHomeLine() = each {
         for (s in Stage.entries) for (f in Form.entries) fits(L.stage(s) + " ${Font.DOT} " + L.form(f), 104)
     }
