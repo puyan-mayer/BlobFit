@@ -247,7 +247,6 @@ class HomeScreen(app: App) : Screen(app) {
             else -> null
         }
         if (bubble != null) Scene.bubble(fb, bubble, 64, minOf(50, headY - 4))
-        hit(0, 30, fb.w, 80, Key.OK)
 
         // One clear action.
         val label = when {
@@ -410,8 +409,7 @@ class SetScreen(app: App) : Screen(app) {
         stepper(fb, 90, 98, unit, rText, field == 1, 1)
         if (item.done == 0 && db.sets.none { it.exId == ex.id }) Font.center(fb, L.newHowTo, 136, Pal.SOFT_GREEN)
         else if (item.done == 0 && app.progressed(item)) Font.center(fb, L.moreThanLast, 136, Pal.SOFT_GREEN)
-        hit(0, 20, fb.w, 64, Key.OK)
-        if (app.showHints) Scene.hint(fb, L.setHint)
+        Scene.action(app, fb, L.doneWord, app.showHints)
     }
 
     private fun stepper(fb: Fb, cx: Int, y: Int, label: String, value: String, sel: Boolean, idx: Int) {
@@ -468,9 +466,7 @@ class RestScreen(app: App) : Screen(app) {
                 (if (item.open) L.set(item.done + 1) else L.setShort(item.done + 1, item.planned))
             Font.draw(fb, txt, 8, 120, Pal.SHADE)
         }
-        hit(0, 0, fb.w, 100, Key.OK)
-        hit(0, 100, fb.w, 40, Key.STAR)
-        if (app.showHints) Scene.hint(fb, L.restHint)
+        Scene.action(app, fb, L.skipWord, app.showHints)
     }
 }
 
@@ -653,8 +649,6 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
 
 class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
     private var start = 0L
-    private var endAt = 0L
-    private var closed = false
     /** The blob as it was before this workout; later animations change it step by step. */
     private val before = AnimCtx(look = sum.lookBefore, stage = sum.stageBefore ?: sum.stageAfter, form = sum.form)
     private val done = before.copy(
@@ -681,15 +675,8 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
         }
     }
 
-    override fun tick() {
-        if (closed) return
-        if (app.shotRunning) { endAt = 0; return }
-        if (endAt == 0L) endAt = now
-        if (now - endAt > CLOSE_MS && !app.toastShowing) close()
-    }
-
-    override fun key(k: Key) { if (now - start > 400 && !app.shotRunning) close() }
-    private fun close() { closed = true; app.go(HomeScreen(app)); app.platform.exit() }
+    // The summary stays until a key: the person decides when they are done looking.
+    override fun key(k: Key) { if (now - start > 400 && !app.shotRunning) app.go(HomeScreen(app)) }
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
@@ -712,13 +699,12 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
         }
         val line = L.sets(sum.sets) + volume
         Font.center(fb, line, 124, Pal.SHADE)
-        if (db.minimal) return
-        if (sum.prs > 0) Font.center(fb, L.newPrs(sum.prs), 133, Pal.PINK)
-        if (sum.levelUp) Font.center(fb, L.level(sum.level), 142, Pal.GOLD)
-        Font.center(fb, L.seeYou, 152, Pal.HINT)
+        if (!db.minimal) {
+            if (sum.prs > 0) Font.center(fb, L.newPrs(sum.prs), 133, Pal.PINK)
+            if (sum.levelUp) Font.center(fb, L.level(sum.level), 142, Pal.GOLD)
+        }
+        if (!app.shotRunning) Scene.action(app, fb, L.homeWord, menu = false)
     }
-
-    companion object { const val CLOSE_MS = 600L }
 }
 
 // =====================================================================

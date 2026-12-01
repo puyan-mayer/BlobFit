@@ -210,12 +210,14 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "summary-xp")
         clock.advance(600)
         shot(app, "summary")
-        // Level up and growth play after, then the app closes.
+        // Level up and growth play after, then the summary waits for OK.
         var n = 0
-        while (app.screen is SummaryScreen && n++ < 40) {
+        while (app.shotRunning && n++ < 40) {
             clock.advance(250); app.tick()
             if (n == 3) shot(app, "summary-after")
         }
+        shot(app, "summary-end")
+        press(app, clock, Key.OK)
         check(app.screen is HomeScreen) { "summary did not close" }
         press(app, clock, Key.POUND)
         shot(app, "stats")

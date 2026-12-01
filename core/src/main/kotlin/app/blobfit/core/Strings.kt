@@ -50,7 +50,9 @@ object L {
     val superset get() = t("SUPERSET", "SUPERSATZ")
     val newHowTo get() = t("NEW? * HOW TO", "NEU? * ANLEITUNG")
     val moreThanLast get() = t("${Font.UP} MORE THAN LAST TIME", "${Font.UP} MEHR ALS LETZTES MAL")
-    val setHint get() = t("OK DONE   * MENU", "OK FERTIG   * MENÜ")
+    val doneWord get() = t("DONE", "FERTIG")
+    val skipWord get() = t("SKIP REST", "WEITER")
+    val menuKey get() = t("* MENU", "* MENÜ")
     val freeWorkout get() = t("FREE WORKOUT", "FREIES TRAINING")
     val pickExercise get() = t("PICK AN EXERCISE", "ÜBUNG WÄHLEN")
 
@@ -58,7 +60,6 @@ object L {
     val rest get() = t("REST", "PAUSE")
     val nextUp get() = t("NEXT", "ALS NÄCHSTES")
     fun repsOnly(r: Int) = t("$r REPS", "$r WDH")
-    val restHint get() = t("OK SKIP   * MENU", "OK WEITER   * MENÜ")
 
     // Menus
     val workout get() = t("WORKOUT", "TRAINING")
@@ -131,7 +132,7 @@ object L {
     // Summary
     fun sets(n: Int) = if (de) (if (n == 1) "1 SATZ" else "$n SÄTZE") else (if (n == 1) "1 SET" else "$n SETS")
     fun newPrs(n: Int) = if (de) (if (n == 1) "1 NEUER REKORD!" else "$n NEUE REKORDE!") else (if (n == 1) "1 NEW PR!" else "$n NEW PRS!")
-    val seeYou get() = t("SEE YOU NEXT TIME", "BIS ZUM NÄCHSTEN MAL")
+    val homeWord get() = t("BACK HOME", "ZUM START")
 
     // Stats
     val statTabs get() = listOf(t("STATS", "STATISTIK"), t("EXERCISES", "ÜBUNGEN"), t("TROPHIES", "TROPHÄEN"), "BLOBDEX")

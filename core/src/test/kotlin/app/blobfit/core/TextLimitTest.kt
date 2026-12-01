@@ -20,12 +20,15 @@ class TextLimitTest {
     }
 
     @Test fun oneLineHintsFit() = each {
-        for (h in listOf(L.homeHint, L.setHint, L.restHint, L.pickerHint, L.pickerSearchHint, L.routineHint,
+        for (h in listOf(L.homeHint, L.pickerHint, L.pickerSearchHint, L.routineHint,
                 L.freeSwitch, L.freeOnly, L.statsHint, L.moreThanLast, L.newHowTo, L.textHint)) fits(h, 112)
         for (n in 1..9) fits(L.setShort(n, 9), 50)
         fits(L.superset, 50)
         for (g in Group.entries) fits(L.group(g), 60)
         fits(L.bodyweightShort, 26)
+        // Action line: label from x 22 must stay clear of the menu hint on the right.
+        fits(L.homeWord, 120 - 22 - 8)
+        for (a in listOf(L.doneWord, L.skipWord)) fits(a, 120 - 8 - Font.width(L.menuKey) - 22 - 6)
     }
 
     @Test fun formsAndStagesFitTheHomeLine() = each {

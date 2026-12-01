@@ -77,6 +77,20 @@ object Scene {
         Font.center(fb, text, y, Pal.HINT)
     }
 
+    /**
+     * The one action line at the bottom: "OK <label>" always, "* MENU" only with hints on.
+     * It is the only place a tap means OK, so a stray touch on the scene does nothing.
+     */
+    fun action(app: App, fb: Fb, label: String, menu: Boolean, y: Int = fb.h - 8) {
+        Font.draw(fb, "OK", 8, y, Pal.GOLD)
+        Font.draw(fb, label, 22, y, Pal.WHITE)
+        app.hits += Hit(0, y - 4, 72, 14, Key.OK)
+        if (menu) {
+            Font.draw(fb, L.menuKey, fb.w - 8 - Font.width(L.menuKey), y, Pal.HINT)
+            app.hits += Hit(72, y - 4, fb.w - 72, 14, Key.STAR)
+        }
+    }
+
     /** Small gold up and down chevrons around a value. */
     fun chevrons(fb: Fb, cx: Int, top: Int, bottom: Int, c: Int) {
         for (i in 0..2) { fb.hline(cx - i, top + i, 1 + i * 2, c); fb.hline(cx - i, bottom - i, 1 + i * 2, c) }
