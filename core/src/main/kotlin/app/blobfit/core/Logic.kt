@@ -181,57 +181,6 @@ enum class Tier(val label: String, val color: Int) {
     PLATINUM("PLATINUM", 0xFF9FE3E0.toInt()),
 }
 
-class Trophy(
-    val id: String,
-    val name: String,
-    val tier: Tier,
-    val how: String,
-    val secret: Boolean = false,
-    val progress: (Stats) -> Pair<Long, Long>,
-)
-
-/** First draft of the v1 trophy list (16 trophies). */
-object Trophies {
-    private fun maxWorkoutVolume(s: Stats) = s.finished.maxOfOrNull { s.volume(it.id) } ?: 0L
-    private fun totalVolume(s: Stats) = s.db.sets.sumOf { it.weight.toLong() * it.reps } / 100
-    private fun anySetHour(s: Stats, hours: IntRange) = s.db.sets.any {
-        Instant.ofEpochMilli(it.time).atZone(s.zone).hour in hours
-    }
-    private fun balancedWeek(s: Stats): Boolean = s.finished.groupBy { s.weekOf(it.start) }.values.any { ws ->
-        val groups = ws.flatMap { s.db.setsOf(it.id) }.mapNotNull { s.db.exercise(it.exId)?.group }.toSet()
-        groups.containsAll(listOf(Group.PUSH, Group.PULL, Group.LEGS))
-    }
-    private fun b(v: Boolean) = (if (v) 1L else 0L) to 1L
-
-    val all: List<Trophy> = listOf(
-        Trophy("hatched", "Hello world", Tier.BRONZE, "Hatch your egg.", secret = true) { b(it.db.sets.isNotEmpty()) },
-        Trophy("first_workout", "First sweat", Tier.BRONZE, "Finish your first workout.") { it.finished.size.toLong().coerceAtMost(1) to 1 },
-        Trophy("ten_workouts", "Regular", Tier.SILVER, "Finish 10 workouts.") { it.finished.size.toLong().coerceAtMost(10) to 10 },
-        Trophy("fifty_workouts", "Gym furniture", Tier.GOLD, "Finish 50 workouts.") { it.finished.size.toLong().coerceAtMost(50) to 50 },
-        Trophy("goal_week", "Week won", Tier.BRONZE, "Hit your weekly goal once.") { it.bestStreak.toLong().coerceAtMost(1) to 1 },
-        Trophy("streak4", "Four in a row", Tier.SILVER, "Hit your weekly goal 4 weeks in a row.") { it.bestStreak.toLong().coerceAtMost(4) to 4 },
-        Trophy("streak12", "Unstoppable", Tier.PLATINUM, "Hit your weekly goal 12 weeks in a row.") { it.bestStreak.toLong().coerceAtMost(12) to 12 },
-        Trophy("first_pr", "New best", Tier.BRONZE, "Set your first personal record.") { it.totalPrs.toLong().coerceAtMost(1) to 1 },
-        Trophy("pr25", "PR hunter", Tier.GOLD, "Set 25 personal records.") { it.totalPrs.toLong().coerceAtMost(25) to 25 },
-        Trophy("tonne", "One tonne", Tier.SILVER, "Lift 1000 kg in one workout.") { maxWorkoutVolume(it).coerceAtMost(1000) to 1000 },
-        Trophy("hundred_t", "Mountain mover", Tier.PLATINUM, "Lift 100 t in total.") { totalVolume(it).coerceAtMost(100_000) to 100_000 },
-        Trophy("balanced", "Balanced week", Tier.SILVER, "Train Push, Pull and Legs in one week.") { b(balancedWeek(it)) },
-        Trophy("chicken_legs", "Chicken legs no more", Tier.GOLD, "Grow your blob's legs to stompers.") { (it.body[Group.LEGS] ?: 0).toLong() to 2 },
-        Trophy("early_bird", "Early bird", Tier.BRONZE, "Log a set before 7 AM.", secret = true) { b(anySetHour(it, 0..6)) },
-        Trophy("night_owl", "Night owl", Tier.BRONZE, "Log a set after 10 PM.", secret = true) { b(anySetHour(it, 22..23)) },
-        Trophy("combo", "Combo master", Tier.SILVER, "Do 3 supersets in one workout.", secret = true) {
-            (it.db.int("maxSupersets", 0).toLong().coerceAtMost(3)) to 3
-        },
-    )
-
-    fun byId(id: String) = all.firstOrNull { it.id == id }
-
-    /** Trophies that are earned now but not stored yet. */
-    fun newlyEarned(db: Db, stats: Stats): List<Trophy> = all.filter { t ->
-        t.id !in db.trophies && t.progress(stats).let { (c, g) -> c >= g }
-    }
-}
-
 /** T9 search over exercise names. */
 object T9 {
     private val map: Map<Char, Char> = buildMap {

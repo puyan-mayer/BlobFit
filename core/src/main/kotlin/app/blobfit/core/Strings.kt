@@ -47,6 +47,8 @@ object L {
     fun set(n: Int) = t("SET $n", "SATZ $n")
     fun setShort(n: Int, m: Int) = t("SET $n/$m", "SATZ $n/$m")
     val superset get() = t("SUPERSET", "SUPERSATZ")
+    val machineWord get() = t("MACHINE", "MASCHINE")
+    val freeWord get() = t("FREE", "FREI")
     val newHowTo get() = t("NEW? * HOW TO", "NEU? * ANLEITUNG")
     val moreThanLast get() = t("${Font.UP} MORE THAN LAST TIME", "${Font.UP} MEHR ALS LETZTES MAL")
     val setHint get() = t("OK DONE   * MENU", "OK FERTIG   * MENÜ")
@@ -236,24 +238,58 @@ object L {
 }
 
 private val trophyDe = mapOf(
-    "hatched" to ("Hallo Welt" to "Brüte dein Ei aus."),
-    "first_workout" to ("Erster Schweiß" to "Beende dein erstes Training."),
-    "ten_workouts" to ("Stammgast" to "Beende 10 Trainings."),
-    "fifty_workouts" to ("Inventar" to "Beende 50 Trainings."),
-    "goal_week" to ("Woche gewonnen" to "Schaffe einmal dein Wochenziel."),
-    "streak4" to ("Vier am Stück" to "Schaffe dein Wochenziel 4 Wochen in Folge."),
-    "streak12" to ("Unaufhaltsam" to "Schaffe dein Wochenziel 12 Wochen in Folge."),
-    "first_pr" to ("Neue Bestmarke" to "Stelle deinen ersten Rekord auf."),
-    "pr25" to ("Rekordjäger" to "Stelle 25 Rekorde auf."),
-    "tonne" to ("Eine Tonne" to "Bewege 1000 kg in einem Training."),
-    "hundred_t" to ("Bergversetzer" to "Bewege insgesamt 100 t."),
-    "balanced" to ("Ausgewogene Woche" to "Trainiere Push, Pull und Beine in einer Woche."),
-    "chicken_legs" to ("Keine Hühnerbeine mehr" to "Lass die Beine deines Blobs zu Stampfern wachsen."),
-    "early_bird" to ("Frühaufsteher" to "Logge einen Satz vor 7 Uhr."),
-    "night_owl" to ("Nachteule" to "Logge einen Satz nach 22 Uhr."),
-    "combo" to ("Kombi-Meister" to "Mache 3 Supersätze in einem Training."),
+    "first_sweat" to Triple("Erster Schweiß", "Beende dein erstes Training.", ""),
+    "week_won" to Triple("Woche gewonnen", "Schaffe einmal dein Wochenziel.", ""),
+    "regular" to Triple("Stammgast", "Beende 10 Trainings.", ""),
+    "four_in_a_row" to Triple("Vier am Stück", "Schaffe dein Wochenziel 4 Wochen in Folge.", ""),
+    "weekend_warrior" to Triple("Wochenendkrieger", "Trainiere an einem Samstag und dem Sonntag danach.", ""),
+    "gym_furniture" to Triple("Inventar", "Beende 50 Trainings.", ""),
+    "unstoppable" to Triple("Unaufhaltsam", "Schaffe dein Wochenziel 12 Wochen in Folge.", ""),
+    "new_best" to Triple("Neue Bestmarke", "Stelle deinen ersten Rekord auf.", ""),
+    "pr_parade" to Triple("Rekordparade", "Stelle 3 Rekorde in einem Training auf.", ""),
+    "one_tonne" to Triple("Eine Tonne", "Bewege 1.000 kg in einem Training.", ""),
+    "triple_digits" to Triple("Dreistellig", "Hebe 100 kg in einem Satz.", ""),
+    "double_up" to Triple("Verdoppelt", "Verdopple dein erstes Gewicht bei einer Übung.", ""),
+    "pr_hunter" to Triple("Rekordjäger", "Stelle 25 Rekorde auf.", ""),
+    "mountain_mover" to Triple("Bergversetzer", "Bewege insgesamt 250 t.", ""),
+    "explorer" to Triple("Entdecker", "Probiere 10 verschiedene Übungen.", ""),
+    "leg_day_survivor" to Triple("Beintag überlebt", "Beende dein erstes Beintraining.", ""),
+    "own_recipe" to Triple("Eigenes Rezept", "Bau deinen eigenen Plan.", ""),
+    "balanced_week" to Triple("Ausgewogene Woche", "Trainiere Push, Pull und Beine in einer Woche.", ""),
+    "big_guns" to Triple("Dicke Arme", "Lass die Arme deines Blobs stark werden.", ""),
+    "wingspan" to Triple("Spannweite", "Lass den Rücken deines Blobs zum V werden.", ""),
+    "no_more_chicken" to Triple("Keine Hühnerbeine", "Lass die Beine deines Blobs zu Stampfern wachsen.", ""),
+    "peak_blob" to Triple("Gipfel-Blob", "Bring Arme, Rücken und Beine aufs Maximum.", ""),
+    "early_bird" to Triple("Frühaufsteher", "Logge einen Satz vor 07:00.", "Der frühe Blob fängt die Gains."),
+    "night_owl" to Triple("Nachteule", "Logge einen Satz nach 22:00.", "Wer stemmt um diese Zeit?"),
+    "midnight_snack" to Triple("Mitternachtssnack", "Logge einen Satz um genau 00:00.", "Timing ist alles."),
+    "jingle_lifts" to Triple("Jingle Lifts", "Trainiere zwischen 24. und 26. Dezember.", "Ho ho ho."),
+    "the_answer" to Triple("Die Antwort", "Mache genau 42 Wdh. in einem Training.", "Das Leben, das Universum und Wdh."),
+    "elite" to Triple("Elite", "Bewege genau 1.337 kg in einem Training.", "Gamer wissen Bescheid."),
+    "just_one_rep" to Triple("Nur eine Wdh.", "Logge einen Satz mit genau 1 Wdh.", "Manchmal reicht einmal."),
+    "air_lifter" to Triple("Luftstemmer", "Logge einen Satz mit 0 kg.", "Leichter als es aussieht."),
+    "groundhog_day" to Triple("Murmeltiertag", "Mache 10 Sätze einer Übung in einem Training.", "Hatten wir das nicht schon?"),
+    "all_you_can_lift" to Triple("All you can lift", "Mache 8 verschiedene Übungen in einem Training.", "Einmal alles, bitte."),
+    "minimalist" to Triple("Minimalist", "Beende ein Training mit nur 1 Satz.", "Zählt trotzdem!"),
+    "pyramid_scheme" to Triple("Pyramidensystem", "Steigere das Gewicht 5 Sätze in Folge.", "Hoch, hoch, hoch, hoch, hoch."),
+    "coffee_break" to Triple("Kaffeepause", "Pausiere 10+ Minuten zwischen zwei Sätzen.", "Lass dir Zeit."),
+    "hello_world" to Triple("Hallo Welt", "Brüte dein Ei aus.", "Da wackelt etwas..."),
+    "name_tag" to Triple("Namensschild", "Gib deinem Blob einen Namen.", ""),
+    "boop" to Triple("Boop", "Stups deinen Blob 10 Mal an.", "Sieht weich aus."),
+    "rise_and_shine" to Triple("Aufgewacht", "Weck deinen müden Blob mit einem Training.", "Psst, jemand macht ein Nickerchen."),
+    "welcome_back" to Triple("Willkommen zurück", "Trainiere wieder nach 3+ Wochen Pause.", "Dein Blob hat dich vermisst. Nett."),
+    "cheat_code" to Triple("Cheat-Code", "Tippe 2562 (B-L-O-B) auf dem Startbildschirm.", "Versuch mal, etwas zu buchstabieren."),
+    "fine_print" to Triple("Kleingedrucktes", "Lies den Info-Bildschirm bis zum Ende.", "Niemand liest den Abspann."),
+    "oops" to Triple("Hoppla", "Mache 10 Sätze rückgängig.", "Passiert jedem."),
+    "thumb_day" to Triple("Daumentag", "Drücke 1.000 Tasten in der App.", "Deine Daumen trainieren mit."),
+    "rest_respecter" to Triple("Pausenprofi", "Lass den Pausen-Timer 50 Mal ablaufen.", ""),
+    "trophy_shelf" to Triple("Trophäenregal", "Schalte 10 Trophäen frei.", ""),
+    "triple_toast" to Triple("Dreifacher Toast", "Schalte 3 Trophäen in einem Training frei.", "Toast, Toast, Toast."),
+    "half_shelf" to Triple("Halbes Regal", "Schalte die Hälfte aller Trophäen frei.", ""),
+    "blob_legend" to Triple("Blob-Legende", "Schalte alle anderen Trophäen frei.", ""),
 )
 
 fun Trophy.title(): String = (if (L.de) trophyDe[id]?.first else null) ?: name
 fun Trophy.howText(): String = (if (L.de) trophyDe[id]?.second else null) ?: how
+fun Trophy.teaserText(): String = (if (L.de) trophyDe[id]?.third?.takeIf { it.isNotEmpty() } else null) ?: teaser.ifEmpty { L.keepTraining }
 fun trophyHasGerman(id: String) = id in trophyDe

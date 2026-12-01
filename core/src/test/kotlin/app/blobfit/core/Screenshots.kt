@@ -105,6 +105,23 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "hatch-split")
     }
 
+    // ---- Set screens in their gym scenes ----
+    run {
+        val clock = FakeClock(now)
+        val db = Db(MemoryStore(), ZONE)
+        seed(db, now - 86_400_000L, 7)
+        val app = App(db, NoPlatform(), clock, lang)
+        db.launches = 9
+        app.startFree()
+        for ((id, kg) in listOf("chest_press" to 0, "leg_press" to 0, "lat_pulldown" to 0, "rower" to 0, "stairs" to 0, "squat" to 0)) {
+            app.addExercise(db.exercise(id)!!)
+            app.go(SetScreen(app))
+            if (kg > 0) press(app, clock, *"$kg".map { Key.valueOf("D$it") }.toTypedArray())
+            clock.advance(900)
+            shot(app, "set-scene-$id")
+        }
+    }
+
     // ---- Trained blob: home, workout, stats ----
     run {
         val clock = FakeClock(now)
@@ -359,6 +376,47 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         }
     }
     savePng(fixedSheet, File(dir, "sprite-fixed-bars.png"), 3)
+
+    // Equipment: every scene, both frames, at its start weight (scale 1, the blob center at 30).
+    val scenes = Equipment.all()
+    val perRow = 5
+    val eqSheet = Fb(perRow * 2 * 62, ((scenes.size + perRow - 1) / perRow) * 44)
+    eqSheet.clear(Pal.NAVY)
+    scenes.forEachIndexed { n, sc ->
+        val a = Equipment.anim(sc, Anims["idle"])
+        for (i in 0..1) {
+            val cell = Fb(62, 44)
+            cell.clear(if ((n / perRow + n % perRow) % 2 == 0) Pal.NAVY else Pal.NAVY_LIGHT)
+            Equipment.draw(cell, sc, a, i, 31, 41, 1, AnimCtx(kg = sc.startKg), sc.startKg)
+            val cx = (n % perRow) * 124 + i * 62; val cy = (n / perRow) * 44
+            for (y in 0 until 44) System.arraycopy(cell.px, y * 62, eqSheet.px, (cy + y) * eqSheet.w + cx, 62)
+        }
+    }
+    savePng(eqSheet, File(dir, "sprite-equipment.png"), 2)
+
+    // Loads follow the kg: a stack machine and a plate-loaded machine at five weights.
+    val loadRows = listOf("chest_press" to listOf(5, 20, 45, 70, 105), "leg_press" to listOf(20, 60, 100, 140, 200))
+    val loadSheet = Fb(5 * 124, loadRows.size * 96)
+    loadSheet.clear(Pal.NAVY)
+    loadRows.forEachIndexed { r, (id, kgs) ->
+        val sc = Equipment.of(id)!!
+        val a = Equipment.anim(sc, Anims["idle"])
+        kgs.forEachIndexed { c, kg ->
+            val cell = Fb(124, 96)
+            cell.clear(Pal.NAVY)
+            Equipment.draw(cell, sc, a, 0, 62, 82, 2, AnimCtx(kg = kg), kg)
+            cell.hline(0, 84, 124, Pal.SOFT_GREEN)
+            Font.center(cell, "$kg KG", 87, Pal.GOLD, cx = 62)
+            for (y in 0 until 96) System.arraycopy(cell.px, y * 124, loadSheet.px, (r * 96 + y) * loadSheet.w + c * 124, 124)
+        }
+    }
+    savePng(loadSheet, File(dir, "sprite-equipment-loads.png"), 2)
+
+    // The trophy list for the review page.
+    fun js(v: String) = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    File(dir, "${prefix}trophies.json").writeText(Trophies.all.joinToString(",\n", "[\n", "\n]") {
+        "[${js(it.name)},${js(it.tier.name)},${js(it.how)},${it.secret},${js(it.teaser ?: "")}]"
+    })
 
     val badges = Fb(Equip.entries.size * 14 + 2, 12)
     badges.clear(Pal.NAVY)

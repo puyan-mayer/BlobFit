@@ -115,7 +115,7 @@ object Anims {
 
     private fun look(v: Any?): Look? = v.list().takeIf { it.size == 3 }?.let { Look((it[0] as Number).toInt(), (it[1] as Number).toInt(), (it[2] as Number).toInt()) }
 
-    private fun parse(m: Map<String, Any?>): Anim {
+    internal fun parse(m: Map<String, Any?>): Anim {
         val frames = m["frames"].list().map { f0 ->
             val f = f0.obj()
             val p = f["pose"]?.obj()

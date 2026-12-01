@@ -93,6 +93,8 @@ object Scene {
     fun list(
         fb: Fb, items: List<String>, sel: Int, x: Int, y: Int, w: Int, rows: Int,
         rowH: Int = 8, hits: MutableList<Hit>? = null, colors: List<Int>? = null,
+        /** Draws an 11 px icon for row i at (x, y); the text moves right to make room. */
+        icon: ((i: Int, x: Int, y: Int) -> Boolean)? = null,
     ): Int {
         val first = (sel - rows / 2).coerceIn(0, maxOf(0, items.size - rows))
         for (i in first until minOf(items.size, first + rows)) {
@@ -100,7 +102,8 @@ object Scene {
             val s = i == sel
             if (s) fb.panel(x, ry, w, rowH - 1, Pal.SOFT_GREEN)
             val c = if (s) Pal.BLACK else colors?.getOrNull(i) ?: Pal.WHITE
-            Font.draw(fb, Font.fit(items[i], w - 6), x + 3, ry + (rowH - 6) / 2, c)
+            val ix = if (icon?.invoke(i, x + 1, ry + (rowH - 12) / 2) == true) 13 else 0
+            Font.draw(fb, Font.fit(items[i], w - 6 - ix), x + 3 + ix, ry + (rowH - 6) / 2, c)
             hits?.add(Hit(x, ry, w, rowH, null, i))
         }
         if (items.size > rows) {

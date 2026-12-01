@@ -57,6 +57,22 @@ abstract class Screen(val app: App) {
         return Anims.draw(fb, a, idx, cx, groundY, scale, ctx)
     }
 
+    /**
+     * The exercise in its gym scene: machine or bench behind, the blob, then the front parts, with the
+     * stack or plates drawn from [weight] (centi kg). Falls back to [drawDemo] when there is no scene.
+     * [cx] is the blob center, the scene spans 120 px around it at scale 2.
+     */
+    fun drawScene(fb: Fb, ex: Exercise, weight: Int, since: Long, cx: Int, groundY: Int, scale: Int = 2): Int {
+        val scene = Equipment.of(ex.id) ?: return drawDemo(fb, ex, weight, since, cx, groundY, scale)
+        shot()?.let { return Anims.draw(fb, it.anim, it.index(now), cx, groundY, scale, app.oneShotCtx) }
+        val kg = if (weight > 0) weight / 100 else scene.startKg
+        val a = Equipment.anim(scene, demoOf(ex, weight).first)
+        val t = now - since
+        val idx = if (t < a.total * 3L || ex.pattern == Pattern.CARDIO) a.index(t) else 0
+        Equipment.draw(fb, scene, a, idx, cx, groundY, scale, app.blobCtx().copy(kg = kg), kg)
+        return groundY - 32 * scale
+    }
+
     /** Idle, with the strong-arms flex fidget mixed in when the arms are strong. Returns the head's screen y. */
     fun drawIdle(fb: Fb, since: Long, cx: Int, groundY: Int, scale: Int, ctx: AnimCtx = app.blobCtx()): Int {
         val idle = Anims["idle"]
@@ -125,6 +141,7 @@ class HomeScreen(app: App) : Screen(app) {
     /** At night the blob dozes until the first key. */
     private var woke = false
     private var heyUntil = 0L
+    private var code = ""
 
     private var entered = false
 
@@ -141,6 +158,8 @@ class HomeScreen(app: App) : Screen(app) {
     private fun poke() {
         if (!app.hatched) return
         app.pokes++
+        db.bump(Counters.POKES)
+        if (db.count(Counters.POKES) == 10L) app.checkTrophies(app.stats())
         app.play("poke")
         if (app.pokes % 10 == 0) heyUntil = now + 600
     }
@@ -149,6 +168,8 @@ class HomeScreen(app: App) : Screen(app) {
         val active = app.session != null
         woke = true
         if (k != Key.D0) app.pokes = 0
+        // B-L-O-B on the keypad.
+        if (k.digit >= 0) { code = (code + k.digit).takeLast(4); if (code == "2562") { db.bump(Counters.CODE); app.checkTrophies(app.stats()); app.play("poke") } }
         when (k) {
             Key.D0 -> poke()
             Key.OK -> if (active) app.resume() else app.startRoutine()
@@ -355,20 +376,20 @@ class SetScreen(app: App) : Screen(app) {
         sync()
         val ex = db.exercise(item.exId)!!
 
-        // Name and set, nothing else up top.
-        val lines = Font.wrap(ex.label().uppercase(), fb.w - 16).take(2)
-        lines.forEachIndexed { i, l -> Font.drawShadow(fb, l, 8, 8 + i * 7, Pal.GOLD) }
-        val setText = if (item.open) L.set(item.done + 1) else L.setOf(item.done + 1, item.planned)
-        val sy = 10 + lines.size * 7
-        Font.draw(fb, setText, 8, sy, Pal.SHADE)
-        if (item.pair > 0) Font.draw(fb, L.superset, fb.w - 8 - Font.width(L.superset), sy, Pal.PINK)
+        // Name, then badge, group and family, set count on the right.
+        Font.drawShadow(fb, Font.fit(ex.label().uppercase(), fb.w - 10), 5, 5, Pal.GOLD)
+        Equipment.drawBadge(fb, Equipment.badgeOf(ex), 5, 13)
+        val machine = Equipment.of(ex.id)?.machine ?: (ex.equip == Equip.MACHINE || ex.equip == Equip.CABLE)
+        Font.draw(fb, "${L.group(ex.group)}  ${if (machine) L.machineWord else L.freeWord}", 18, 15, Pal.SHADE)
+        val setText = if (item.pair > 0) L.superset else if (item.open) L.set(item.done + 1) else L.setOf(item.done + 1, item.planned)
+        Font.draw(fb, setText, fb.w - 5 - Font.width(setText), 15, if (item.pair > 0) Pal.PINK else Pal.SHADE)
 
-        // Blob doing the exercise.
+        // The blob doing the exercise in its gym scene.
         val groundY = 82
-        Scene.ground(fb, groundY, now, lanternX = 104)
         val key = "${ex.id}/$field/${liveWeight()}/$r/${item.done}"
         if (key != demoKey) { demoKey = key; demoSince = now }
-        drawDemo(fb, ex, liveWeight(), demoSince, 56, groundY, 2)
+        drawScene(fb, ex, liveWeight(), demoSince, 60, groundY - 2)
+        fb.hline(0, groundY, fb.w, Pal.SOFT_GREEN)
 
         // Two steppers on calm ground.
         fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
@@ -558,7 +579,9 @@ class PickerScreen(
         }
         val names = list.map { it.label().uppercase() } + L.newExercise
         val colors = list.map { if (it.custom) Pal.PINK else Pal.WHITE } + Pal.HINT
-        Scene.list(fb, names, sel, 4, 24, fb.w - 9, 10, rowH = 12, hits = app.hits, colors = colors)
+        Scene.list(fb, names, sel, 4, 24, fb.w - 9, 10, rowH = 12, hits = app.hits, colors = colors) { i, x, y ->
+            list.getOrNull(i)?.let { Equipment.drawBadge(fb, Equipment.badgeOf(it), x, y); true } ?: false
+        }
         if (app.showHints) Scene.hint(fb, if (keys.isEmpty()) L.pickerHint else L.pickerSearchHint)
     }
 }
@@ -702,6 +725,9 @@ class StatsScreen(app: App) : Screen(app) {
             Key.RIGHT -> { tab = (tab + 1).mod(tabs.size); sel = 0 }
             Key.UP -> sel = maxOf(0, sel - 1)
             Key.DOWN -> sel = minOf(count() - 1, sel + 1).coerceAtLeast(0)
+            // Trophy grid: 2 and 8 jump a whole row.
+            Key.D2 -> if (tab == 2) sel = maxOf(0, sel - 7)
+            Key.D8 -> if (tab == 2) sel = minOf(count() - 1, sel + 7)
             Key.BACK, Key.POUND, Key.OK -> app.go(HomeScreen(app))
             else -> {}
         }
@@ -805,26 +831,33 @@ class StatsScreen(app: App) : Screen(app) {
         sel = sel.coerceIn(0, all.size - 1)
         val got = db.trophies
         Font.draw(fb, "${got.size}/${all.size}", 8, 19, Pal.HINT)
-        all.forEachIndexed { i, t ->
-            val x = 12 + (i % 6) * 17
-            val y = 30 + (i / 6) * 16
+        // 7 cups per row, 3 rows visible; the row with the selection stays in view.
+        val cols = 7; val rows = 3
+        val rowSel = sel / cols
+        val first = (rowSel - 1).coerceIn(0, maxOf(0, (all.size + cols - 1) / cols - rows))
+        for (i in first * cols until minOf(all.size, (first + rows) * cols)) {
+            val t = all[i]
+            val x = 7 + (i % cols) * 16
+            val y = 30 + (i / cols - first) * 16
             val unlocked = t.id in got
             if (i == sel) fb.rect(x - 3, y - 3, 15, 15, Pal.WHITE)
             Scene.cup(fb, x, y, if (unlocked) t.tier.color else Pal.NAVY_LIGHT)
+            if (t.secret && !unlocked) Font.draw(fb, "?", x + 2, y + 1, Pal.HINT)
             app.hits += Hit(x - 3, y - 3, 15, 15, null, i)
         }
         val t = all[sel]
         val unlocked = t.id in got
         val hidden = t.secret && !unlocked
-        val y = 88
-        Font.drawShadow(fb, if (hidden) L.secret else t.title().uppercase(), 8, y, if (unlocked) t.tier.color else Pal.WHITE)
+        val y = 84
+        Font.drawShadow(fb, if (hidden) L.secret else Font.fit(t.title().uppercase(), fb.w - 16), 8, y, if (unlocked) t.tier.color else Pal.WHITE)
         Font.draw(fb, L.tier(t.tier), 8, y + 9, if (unlocked) t.tier.color else Pal.HINT)
-        val how = if (hidden) L.keepTraining else t.howText().uppercase()
-        Font.wrap(how, fb.w - 16).take(3).forEachIndexed { i, l -> Font.draw(fb, l, 8, y + 22 + i * 8, Pal.SHADE) }
+        // Locked secrets show their teaser and no progress bar.
+        val how = if (hidden) t.teaserText().uppercase() else t.howText().uppercase()
+        Font.wrap(how, fb.w - 16).take(3).forEachIndexed { i, l -> Font.draw(fb, l, 8, y + 21 + i * 8, Pal.SHADE) }
         if (!hidden && !unlocked) {
-            val (c, g) = t.progress(st)
-            fb.bar(8, y + 50, fb.w - 40, 4, c.toFloat() / g, t.tier.color)
-            Font.draw(fb, "${fmtNum(minOf(c, g))}/${fmtNum(g)}", fb.w - 28, y + 49, Pal.HINT)
+            val (c, g) = Trophies.progress(t, st)
+            fb.bar(8, y + 48, fb.w - 40, 4, c.toFloat() / g, t.tier.color)
+            Font.draw(fb, "${fmtNum(minOf(c, g))}/${fmtNum(g)}", fb.w - 28, y + 47, Pal.HINT)
         }
     }
 

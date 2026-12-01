@@ -204,6 +204,8 @@ class App(
 
     fun key(k: Key) {
         now = clock()
+        db.bump(Counters.KEYS)
+        if (db.count(Counters.KEYS) == 1000L) checkTrophies(stats())
         // Any key during a one-shot jumps to its last frame, then is handled normally.
         // On the summary the first key only skips, a second one closes.
         val skipped = oneShot?.skip(now) == true
@@ -341,6 +343,7 @@ class App(
         val w = Workout(db.newId(), now, null, routineId)
         db.addWorkout(w)
         session = Session(w.id, routineId, q, lastActive = now)
+        trophiesThisWorkout = 0
         saveSession()
     }
 
@@ -388,6 +391,8 @@ class App(
         val before = stats()
         val levelBefore = before.level
         val firstEver = db.sets.isEmpty()
+        // The first set after a missed week wakes the blob up.
+        if (db.setsOf(s.workoutId).isEmpty() && (before.sleepy || before.tired)) db.bump(Counters.WAKEUPS)
         val pr = Progression.isPr(db, ex, weight, reps)
         db.addSet(SetLog(db.newId(), s.workoutId, ex.id, weight, reps, now, pr))
         item.done++
@@ -466,7 +471,7 @@ class App(
         val s = session ?: return
         s.restUntil = 0
         platform.restAlarm(null)
-        if (alarm) platform.fx(Fx.REST_OVER)
+        if (alarm) { platform.fx(Fx.REST_OVER); db.bump(Counters.RESTS) }
         saveSession()
         go(SetScreen(this))
     }
@@ -564,6 +569,7 @@ class App(
         val s = session ?: return false
         val last = db.sets.lastOrNull { it.workoutId == s.workoutId } ?: return false
         db.deleteSet(last.id)
+        db.bump(Counters.UNDOS)
         val idx = s.queue.indexOfFirst { it.exId == last.exId && it.done > 0 }
         if (idx >= 0) { s.queue[idx].done--; s.cur = idx }
         s.drafts[last.exId] = last.weight to last.reps
@@ -615,11 +621,21 @@ class App(
             evoAfter.form?.let { L.form(it) } ?: "", after.doneThisWeek, after.goal)))
     }
 
+    /** Trophies unlocked since the workout started (Triple Toast). */
+    private var trophiesThisWorkout = 0
+
     fun checkTrophies(st: Stats) {
-        for (t in Trophies.newlyEarned(db, st)) {
-            db.unlockTrophy(t.id, now)
-            toast(t.title().uppercase(), t.tier.color, trophy = true, label = L.trophyLabel(t.tier))
-            platform.fx(Fx.TROPHY)
+        // Unlocking can unlock more (Trophy Shelf, Triple Toast), so check until nothing new comes.
+        repeat(4) {
+            val got = Trophies.newlyEarned(db, st)
+            if (got.isEmpty()) return
+            for (t in got) {
+                db.unlockTrophy(t.id, now)
+                toast(t.title().uppercase(), t.tier.color, trophy = true, label = L.trophyLabel(t.tier))
+                platform.fx(Fx.TROPHY)
+            }
+            trophiesThisWorkout += got.size
+            db.best(Counters.TROPHIES_IN_WORKOUT, trophiesThisWorkout)
         }
     }
 

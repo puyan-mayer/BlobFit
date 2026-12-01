@@ -262,7 +262,7 @@ class AboutScreen(app: App) : Screen(app) {
     private var page = 0
     override fun key(k: Key) {
         when (k) {
-            Key.DOWN, Key.RIGHT -> page = 1
+            Key.DOWN, Key.RIGHT -> { page = 1; if (db.count(Counters.ABOUT) == 0L) { db.bump(Counters.ABOUT); app.checkTrophies(app.stats()) } }
             Key.UP, Key.LEFT -> page = 0
             Key.BACK, Key.OK -> if (page == 1) page = 0 else app.go(SettingsScreen(app))
             else -> {}
@@ -312,6 +312,8 @@ class RoutinesScreen(app: App) : Screen(app) {
                 if (name.isNotBlank()) {
                     val r = Routine("r${db.newId()}", name.trim().replaceFirstChar { it.uppercase() }, emptyList())
                     db.setRoutines(db.routines + r)
+                    db.bump(Counters.ROUTINES)
+                    app.checkTrophies(app.stats())
                     app.go(RoutineEditScreen(app, db.routines.size - 1))
                 } else app.go(this)
             }, onCancel = { app.go(this) }))
