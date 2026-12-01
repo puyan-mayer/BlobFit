@@ -153,7 +153,7 @@ class HomeScreen(app: App) : Screen(app) {
         since = now
         val st = app.stats()
         // First Home view after 8 or more days away: once per app start.
-        if (app.hatched && !app.welcomed && st.daysAway >= 8) { app.welcomed = true; app.play("welcome_back") }
+        if (app.hatched && !app.welcomed && st.daysAway >= Rules.WELCOME_BACK_DAYS) { app.welcomed = true; app.play("welcome_back") }
         app.welcomed = true
     }
 
@@ -211,7 +211,7 @@ class HomeScreen(app: App) : Screen(app) {
         val active = app.session != null
         val dozing = night && !woke && app.hatched
         val ctx = app.blobCtx().let { c ->
-            // Body parts trained in the last 48 hours glow softly.
+            // Body parts trained in the last Rules.RECOVERY_HOURS glow softly.
             val g = when {
                 Group.PUSH in evo.recovering -> GlowPart.ARMS
                 Group.LEGS in evo.recovering -> GlowPart.LEGS
@@ -381,12 +381,12 @@ class SetScreen(app: App) : Screen(app) {
         sync()
         val ex = db.exercise(item.exId)!!
 
-        // Name, then badge, group and family, set count on the right.
+        // Name, then the equipment badge and the muscle group, set count on the right.
+        // The badge alone tells machine from free weight, so no word competes with "free workout".
         Font.drawShadow(fb, Font.fit(ex.label().uppercase(), fb.w - 10), 5, 5, Pal.GOLD)
         Equipment.drawBadge(fb, Equipment.badgeOf(ex), 5, 13)
-        val machine = Equipment.of(ex.id)?.machine ?: (ex.equip == Equip.MACHINE || ex.equip == Equip.CABLE)
-        Font.draw(fb, "${L.group(ex.group)}  ${if (machine) L.machineWord else L.freeWord}", 18, 15, Pal.SHADE)
-        val setText = if (item.pair > 0) L.superset else if (item.open) L.set(item.done + 1) else L.setOf(item.done + 1, item.planned)
+        Font.draw(fb, L.group(ex.group), 18, 15, Pal.SHADE)
+        val setText = if (item.pair > 0) L.superset else if (item.open) L.set(item.done + 1) else L.setShort(item.done + 1, item.planned)
         Font.draw(fb, setText, fb.w - 5 - Font.width(setText), 15, if (item.pair > 0) Pal.PINK else Pal.SHADE)
 
         // The blob doing the exercise in its gym scene.
@@ -399,14 +399,14 @@ class SetScreen(app: App) : Screen(app) {
         // Two steppers on calm ground.
         fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
         val wText = when {
-            field == 0 && typing.isNotEmpty() -> typing
+            field == 0 && typing.isNotEmpty() -> Kg.showTyped(typing)
             ex.timed && w == 0 -> "-"
-            ex.bodyweight && w == 0 -> "BW"
-            else -> Kg.fmt(w)
+            ex.bodyweight && w == 0 -> L.bodyweightShort
+            else -> Kg.show(w)
         }
         val rText = if (field == 1 && typing.isNotEmpty()) typing else "$r"
         val unit = when (ex.unit) { Measure.MIN -> L.min; Measure.SEC -> L.sec; Measure.REPS -> L.reps }
-        stepper(fb, 30, 98, if (ex.assisted) L.assistKg else "KG", wText, field == 0, 0)
+        stepper(fb, 30, 98, if (ex.assisted) L.assistKg else L.kg, wText, field == 0, 0)
         stepper(fb, 90, 98, unit, rText, field == 1, 1)
         if (item.done == 0 && db.sets.none { it.exId == ex.id }) Font.center(fb, L.newHowTo, 136, Pal.SOFT_GREEN)
         else if (item.done == 0 && app.progressed(item)) Font.center(fb, L.moreThanLast, 136, Pal.SOFT_GREEN)
@@ -464,7 +464,7 @@ class RestScreen(app: App) : Screen(app) {
             Font.draw(fb, L.nextUp, 8, 104, Pal.HINT)
             Font.draw(fb, Font.fit((ex?.label() ?: "").uppercase(), fb.w - 16), 8, 112, Pal.WHITE)
             val (w, r) = app.draft(item)
-            val txt = (if (w == 0) L.repsOnly(r) else "${Kg.fmt(w)} KG x $r") + "   " +
+            val txt = (if (w == 0) L.repsOnly(r) else "${Kg.show(w)} ${L.kg} x $r") + "   " +
                 (if (item.open) L.set(item.done + 1) else L.setShort(item.done + 1, item.planned))
             Font.draw(fb, txt, 8, 120, Pal.SHADE)
         }
@@ -624,7 +624,7 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
             L.goalReps to "${cfg.reps}",
             L.rangeMin to if (cfg.repMin == 0) L.off else "${cfg.repMin}",
             L.rangeMax to if (cfg.repMax == 0) L.off else "${cfg.repMax}",
-            L.stepKg to Kg.fmt(cfg.step.takeIf { it > 0 } ?: ex.defaultStep),
+            L.stepKg to Kg.show(cfg.step.takeIf { it > 0 } ?: ex.defaultStep),
             L.rest to Scene.mmss(if (cfg.rest == 0) ex.rest else cfg.rest),
         )
         rows.forEachIndexed { i, (l, v) ->
@@ -639,7 +639,7 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
         val help = when {
             ex.assisted -> L.assistHelp
             cfg.hasRange -> L.rangeHelp(cfg.repMax)
-            else -> L.goalHelp(Kg.fmt(cfg.step.takeIf { it > 0 } ?: ex.defaultStep))
+            else -> L.goalHelp(Kg.show(cfg.step.takeIf { it > 0 } ?: ex.defaultStep))
         }
         Font.wrap(help, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 108 + i * 8, Pal.HINT) }
     }
@@ -676,8 +676,8 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
         val old = sum.stageBefore
         if (old != null && old != sum.stageAfter) {
             val after = before.copy(look = b, stage = sum.stageAfter, oldStage = old)
-            if (sum.stageAfter == LifeStage.ADULT) app.queue("evolve_adult", after.copy(bubble = "${sum.formName}!"))
-            else app.queue("stage_up", after.copy(bubble = "${L.stage(Stage.valueOf(sum.stageAfter.name))}!"))
+            if (sum.stageAfter == Stage.ADULT) app.queue("evolve_adult", after.copy(bubble = "${sum.formName}!"))
+            else app.queue("stage_up", after.copy(bubble = "${L.stage(sum.stageAfter)}!"))
         }
     }
 
@@ -704,7 +704,13 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
             Anims.draw(fb, p.anim, p.index(now), 60, 100, 2, app.oneShotCtx)
         } else drawBlob(fb, 60, 100, 2, Pose(Arms.FLEX, face = Face.HAPPY), sum.lookAfter)
         fb.fill(0, 120, fb.w, 40, Pal.NAVY)
-        val line = "${L.sets(sum.sets)}  ${if (sum.volumeKg >= 1000) "%.1f T".format(sum.volumeKg / 1000.0) else "${sum.volumeKg} KG"}"
+        // Volume only when something was lifted: bodyweight-only workouts show just the sets.
+        val volume = when {
+            sum.volumeKg <= 0 -> ""
+            sum.volumeKg >= 1000 -> "  " + Kg.show(((sum.volumeKg + 50) / 100 * 10).toInt()).let { "$it T" }
+            else -> "  ${sum.volumeKg} ${L.kg}"
+        }
+        val line = L.sets(sum.sets) + volume
         Font.center(fb, line, 124, Pal.SHADE)
         if (db.minimal) return
         if (sum.prs > 0) Font.center(fb, L.newPrs(sum.prs), 133, Pal.PINK)
@@ -758,7 +764,7 @@ class StatsScreen(app: App) : Screen(app) {
     }
 
     private fun overview(fb: Fb, st: Stats) {
-        Font.draw(fb, "LEVEL", 8, 28, Pal.HINT)
+        Font.draw(fb, L.levelWord, 8, 28, Pal.HINT)
         Font.drawShadow(fb, "${st.level}", 8, 36, Pal.WHITE, 3)
         val lo = Stats.xpFor(st.level); val hi = Stats.xpFor(st.level + 1)
         fb.bar(40, 44, fb.w - 48, 4, (st.xp - lo).toFloat() / (hi - lo))
@@ -816,7 +822,7 @@ class StatsScreen(app: App) : Screen(app) {
         } else Font.center(fb, L.moreData, gy + 14, Pal.HINT)
     }
 
-    private fun fmtSet(s: SetLog) = if (s.weight == 0) L.repsOnly(s.reps) else "${Kg.fmt(s.weight)} KG x ${s.reps}"
+    private fun fmtSet(s: SetLog) = if (s.weight == 0) L.repsOnly(s.reps) else "${Kg.show(s.weight)} ${L.kg} x ${s.reps}"
 
     private fun line(fb: Fb, x0: Int, y0: Int, x1: Int, y1: Int, c: Int) {
         var x = x0; var y = y0
@@ -888,7 +894,7 @@ class StatsScreen(app: App) : Screen(app) {
             val got = f in evo.formsReached
             if (i == sel) fb.rect(x - 1, 89, 30, 33, Pal.WHITE)
             // The adult form's own sprite; an unknown shape in flat navy until it is reached.
-            val pose = Pose(face = Face.HAPPY, stage = LifeStage.ADULT, form = if (got) f.body else BodyForm.UNKNOWN)
+            val pose = Pose(face = Face.HAPPY, stage = Stage.ADULT, form = if (got) f else Form.UNKNOWN)
             val spr = Blob.sprite(Look(), pose)
             for (yy in 0 until spr.h) for (xx in 0 until spr.w) {
                 val c = spr[xx, yy]

@@ -279,7 +279,7 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
     run {
         val clock = FakeClock(now)
         val db = Db(MemoryStore(), ZONE)
-        seed(db, now - 8 * 86_400_000L, 3, perWeek = 1)
+        seed(db, now - Rules.WELCOME_BACK_DAYS * 86_400_000L, 3, perWeek = 1)
         val app = App(db, NoPlatform(), clock, lang)
         clock.advance(400)
         shot(app, "home-welcome-back")
@@ -366,8 +366,8 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
     for (a in Anims.all()) {
         val strip = Fb(a.frames.size * 120, 120)
         var ctx = AnimCtx(look = a.look, xp = 180, pips = 3, pipTotal = 3, goalHit = true, label = "60 KG")
-        if (a.id == "stage_up") ctx = ctx.copy(stage = LifeStage.KID, oldStage = LifeStage.BABY)
-        if (a.id == "evolve_adult") ctx = ctx.copy(stage = LifeStage.ADULT, oldStage = LifeStage.TEEN, form = BodyForm.SPROUT)
+        if (a.id == "stage_up") ctx = ctx.copy(stage = Stage.KID, oldStage = Stage.BABY)
+        if (a.id == "evolve_adult") ctx = ctx.copy(stage = Stage.ADULT, oldStage = Stage.TEEN, form = Form.LEGS)
         if (a.id == "glow_up") ctx = ctx.copy(look = Look(2, 1, 1), oldLook = Look(1, 1, 1))
         a.frames.indices.forEach { i ->
             val cell = Fb(120, 120)

@@ -3119,42 +3119,42 @@
      "ms": 300,
      "pose": {
       "stage": "teen",
-      "form": "sprout"
+      "form": "legs"
      }
     },
     {
      "ms": 70,
      "pose": {
       "stage": "adult",
-      "form": "sprout"
+      "form": "legs"
      }
     },
     {
      "ms": 70,
      "pose": {
       "stage": "teen",
-      "form": "sprout"
+      "form": "legs"
      }
     },
     {
      "ms": 70,
      "pose": {
       "stage": "adult",
-      "form": "sprout"
+      "form": "legs"
      }
     },
     {
      "ms": 70,
      "pose": {
       "stage": "teen",
-      "form": "sprout"
+      "form": "legs"
      }
     },
     {
      "ms": 100,
      "pose": {
       "stage": "adult",
-      "form": "sprout",
+      "form": "legs",
       "squash": 2
      }
     },
@@ -3162,7 +3162,7 @@
      "ms": 100,
      "pose": {
       "stage": "adult",
-      "form": "sprout",
+      "form": "legs",
       "dy": -3,
       "squash": -1,
       "face": "HAPPY"
@@ -3188,7 +3188,7 @@
      "ms": 80,
      "pose": {
       "stage": "adult",
-      "form": "sprout",
+      "form": "legs",
       "squash": 1,
       "face": "HAPPY"
      }
@@ -3197,7 +3197,7 @@
      "ms": 600,
      "pose": {
       "stage": "adult",
-      "form": "sprout",
+      "form": "legs",
       "arms": "FLEX",
       "face": "HAPPY"
      },

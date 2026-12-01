@@ -8,16 +8,16 @@ import java.time.Instant
  */
 enum class Stage(val workouts: Int) { EGG(0), BABY(0), KID(4), TEEN(12), ADULT(30) }
 
-enum class Form(val secret: Boolean = false) {
-    BALANCED, PUSH, PULL, LEGS, CARDIO,
-    GOLDEN(true), NIGHT_OWL(true), EARLY_BIRD(true), ELDER(true),
-}
-
-/** The silhouette each form draws with. */
-val Form.body: BodyForm get() = when (this) {
-    Form.BALANCED -> BodyForm.MOCHI; Form.PUSH -> BodyForm.BULWARK; Form.PULL -> BodyForm.ARROW; Form.LEGS -> BodyForm.SPROUT
-    Form.CARDIO -> BodyForm.BREEZE; Form.GOLDEN -> BodyForm.GOLDEN; Form.NIGHT_OWL -> BodyForm.OWL
-    Form.EARLY_BIRD -> BodyForm.BIRD; Form.ELDER -> BodyForm.ELDER
+/**
+ * The adult form, named as the UI names it. The numbers are the silhouette deltas the renderer uses:
+ * rx, ry, widen factor and extra leg width (a teen gets half, an adult the full delta).
+ * UNKNOWN is the locked silhouette in the Blobdex, never a real form.
+ */
+enum class Form(val secret: Boolean, val drx: Float, val dry: Float, val k: Float, val lw: Int) {
+    BALANCED(false, 0f, 0f, 0f, 0), PUSH(false, 1.5f, -0.5f, -0.22f, 0), PULL(false, -0.5f, 1.2f, -0.3f, 0),
+    LEGS(false, 1.0f, -1.0f, 0.22f, 1), CARDIO(false, -1.5f, 0.3f, 0f, 0),
+    GOLDEN(true, 0f, 0f, 0f, 0), NIGHT_OWL(true, 0.5f, -0.3f, 0.05f, 0), EARLY_BIRD(true, -0.5f, 0f, 0f, 0),
+    ELDER(true, 0.5f, 0f, 0.1f, 0), UNKNOWN(false, 0f, 0f, 0f, 0),
 }
 
 /** One entry in the Blobdex: a stage or form reached, and when. */
@@ -31,11 +31,8 @@ class Evolution(val db: Db, val now: Long) {
     // ---- stages ----
     val stage: Stage get() = stageAt(now)
 
-    /** The body the renderer draws (the egg is drawn separately). */
-    val lifeStage: LifeStage get() = when (stage) {
-        Stage.EGG, Stage.BABY -> LifeStage.BABY; Stage.KID -> LifeStage.KID; Stage.TEEN -> LifeStage.TEEN; Stage.ADULT -> LifeStage.ADULT
-    }
-    val bodyForm: BodyForm get() = form?.body ?: BodyForm.MOCHI
+    /** The form the renderer draws (balanced until one shows). */
+    val shownForm: Form get() = form ?: Form.BALANCED
 
     fun stageAt(t: Long): Stage {
         if (db.sets.none { it.time <= t }) return Stage.EGG
@@ -82,8 +79,8 @@ class Evolution(val db: Db, val now: Long) {
             if (Form.GOLDEN !in out && weeks.values.count { it.containsAll(listOf(Group.PUSH, Group.PULL, Group.LEGS)) } >= 20) out[Form.GOLDEN] = s.time
         }
         fun hour(t: Long) = Instant.ofEpochMilli(t).atZone(zone).hour
-        workouts.filter { hour(it.start) >= 20 }.getOrNull(SECRET_TIMES - 1)?.let { out[Form.NIGHT_OWL] = it.start }
-        workouts.filter { hour(it.start) < 8 }.getOrNull(SECRET_TIMES - 1)?.let { out[Form.EARLY_BIRD] = it.start }
+        workouts.filter { Rules.isNight(hour(it.start)) }.getOrNull(Rules.SECRET_TIMES - 1)?.let { out[Form.NIGHT_OWL] = it.start }
+        workouts.filter { Rules.isMorning(hour(it.start)) }.getOrNull(Rules.SECRET_TIMES - 1)?.let { out[Form.EARLY_BIRD] = it.start }
         // Elder: 52 goal weeks in total.
         var goalWeeks = 0
         for (w in stats.weeks) {
@@ -164,7 +161,7 @@ class Evolution(val db: Db, val now: Long) {
     }
 
     /** Groups trained in the last 48 hours: their body part glows. */
-    val recovering: Set<Group> get() = db.sets.filter { it.time > now - 48 * HOUR && it.time <= now }
+    val recovering: Set<Group> get() = db.sets.filter { it.time > now - Rules.RECOVERY_HOURS * HOUR && it.time <= now }
         .mapNotNull { db.exercise(it.exId)?.group }.filter { it != Group.CORE }.toSet()
 
     // ---- wish ----
@@ -182,7 +179,6 @@ class Evolution(val db: Db, val now: Long) {
         const val HOUR = 3_600_000L
         const val WEEK = 7 * 24 * HOUR
         const val WAKE_HOUR = 7
-        const val SECRET_TIMES = 25
         const val ELDER_WEEKS = 52
     }
 }

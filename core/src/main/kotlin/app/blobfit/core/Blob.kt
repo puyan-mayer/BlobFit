@@ -7,15 +7,7 @@ enum class Arms { DOWN, UP, OUT, BENT, CHEST, FLEX, HALF, LOW, HANG, TILT, NUP, 
 enum class Item { NONE, BAR, DB, DB1, KB }
 enum class Face { NORMAL, BLINK, HAPPY, SLEEPY, EFFORT, SLEEP, LOOK, WOW, YAWN, CONTENT }
 enum class Base { STAND, SEAT, KNEEL, LIE }
-enum class LifeStage { BABY, KID, TEEN, ADULT }
 enum class GlowPart { ARMS, LEGS, POSTURE }
-
-/** Silhouette deltas per evolution form: rx, ry, widen factor, extra leg width. Teen gets half, adult the full delta. */
-enum class BodyForm(val drx: Float, val dry: Float, val k: Float, val lw: Int) {
-    MOCHI(0f, 0f, 0f, 0), BULWARK(1.5f, -0.5f, -0.22f, 0), ARROW(-0.5f, 1.2f, -0.3f, 0), SPROUT(1.0f, -1.0f, 0.22f, 1),
-    BREEZE(-1.5f, 0.3f, 0f, 0), GOLDEN(0f, 0f, 0f, 0), OWL(0.5f, -0.3f, 0.05f, 0), BIRD(-0.5f, 0f, 0f, 0),
-    ELDER(0.5f, 0f, 0.1f, 0), UNKNOWN(0f, 0f, 0f, 0),
-}
 
 data class Pose(
     val arms: Arms = Arms.DOWN,
@@ -34,8 +26,8 @@ data class Pose(
     /** Right arm, when it differs from the left one. */
     val armsR: Arms? = null,
     val look: Int = 0,
-    val stage: LifeStage = LifeStage.TEEN,
-    val form: BodyForm = BodyForm.MOCHI,
+    val stage: Stage = Stage.TEEN,
+    val form: Form = Form.BALANCED,
     val base: Base = Base.STAND,
     val kick: Int = 0,
     val slouch: Int = 0,
@@ -225,10 +217,10 @@ object Blob {
         var flw = form.lw
         var eyeDx = 4
         when (pose.stage) {
-            LifeStage.BABY -> { baseRx = 7f; baseRy = 6.5f; legH = 1; la = 0; ll = 0; fk = 0f; flw = 0; eyeDx = 3 }
-            LifeStage.KID -> { baseRx = 8.5f; baseRy = 7.8f; legH = 2; la = 0; ll = 0; fk *= 0.3f; flw = 0 }
-            LifeStage.TEEN -> { baseRx += form.drx / 2; baseRy += form.dry / 2; fk /= 2 }
-            LifeStage.ADULT -> { baseRx += form.drx + 0.5f; baseRy += form.dry + 0.5f }
+            Stage.EGG, Stage.BABY -> { baseRx = 7f; baseRy = 6.5f; legH = 1; la = 0; ll = 0; fk = 0f; flw = 0; eyeDx = 3 }
+            Stage.KID -> { baseRx = 8.5f; baseRy = 7.8f; legH = 2; la = 0; ll = 0; fk *= 0.3f; flw = 0 }
+            Stage.TEEN -> { baseRx += form.drx / 2; baseRy += form.dry / 2; fk /= 2 }
+            Stage.ADULT -> { baseRx += form.drx + 0.5f; baseRy += form.dry + 0.5f }
         }
         var rx = baseRx + squash * 0.7f
         var ry = baseRy - squash * 0.8f
@@ -242,7 +234,7 @@ object Blob {
         val bcy = cy + (if (ls == 0) 1 else 0)
 
         val legs = Sprite(CW, CH)
-        val legW = intArrayOf(3, 3, 5)[ll] + flw - (if (pose.stage == LifeStage.BABY) 1 else 0)
+        val legW = intArrayOf(3, 3, 5)[ll] + flw - (if (pose.stage <= Stage.BABY) 1 else 0)
         val gap = intArrayOf(3, 3, 2)[ll]
         val lx = (cx - gap / 2f - legW).toInt()
         val rxl = (cx + gap / 2f + (if (gap % 2 == 1) 1 else 0)).toInt()
@@ -283,7 +275,7 @@ object Blob {
         var ey = (cy - ry * 0.15f).toInt() + (if (ls == 0) 2 else 0) + pose.eyeDy
         if (base == Base.LIE) ey = (cy - ry * 0.6f).toInt()
         val faceS = Sprite(CW, CH)
-        if (form == BodyForm.OWL && (face == Face.NORMAL || face == Face.LOOK)) face = Face.WOW
+        if (form == Form.NIGHT_OWL && (face == Face.NORMAL || face == Face.LOOK)) face = Face.WOW
         drawFace(faceS, ex + OX, ey + OY, eyeDx, face, pose.look)
         comp(out, faceS)
         feet?.let { comp(out, it) }
@@ -330,35 +322,35 @@ object Blob {
             }
             for ((xx, yy) in near) if (xx in 0 until CW && yy in 0 until CH && out[xx, yy] == Pal.CLEAR && (xx + yy + pose.glowPhase) % 2 == 0) out[xx, yy] = Pal.GOLD
         }
-        if (form == BodyForm.GOLDEN) {
+        if (form == Form.GOLDEN) {
             for (i in out.px.indices) { if (out.px[i] == Pal.WHITE) out.px[i] = Pal.GOLD else if (out.px[i] == Pal.SHADE) out.px[i] = Pal.BROWN }
             for ((a, b) in listOf(-9 to -2, 10 to 1, -7 to 9)) out[X + a, top + 4 + b] = Pal.WHITE
         }
-        if (pose.stage == LifeStage.ADULT) {
+        if (pose.stage == Stage.ADULT) {
             val acc = HashMap<Pair<Int, Int>, Int>()
             when (form) {
-                BodyForm.MOCHI -> for ((a, b) in listOf(0 to 0, -1 to 0, 1 to 0, 0 to -1, 0 to 1)) acc[(X - 5 + a) to (top + 2 + b)] = Pal.GOLD
-                BodyForm.ARROW -> { for (b in 1..3) acc[X to (top - b)] = Pal.WHITE; acc[(X - 1) to (top - 2)] = Pal.WHITE; acc[(X + 1) to (top - 2)] = Pal.WHITE }
-                BodyForm.SPROUT -> {
+                Form.BALANCED -> for ((a, b) in listOf(0 to 0, -1 to 0, 1 to 0, 0 to -1, 0 to 1)) acc[(X - 5 + a) to (top + 2 + b)] = Pal.GOLD
+                Form.PULL -> { for (b in 1..3) acc[X to (top - b)] = Pal.WHITE; acc[(X - 1) to (top - 2)] = Pal.WHITE; acc[(X + 1) to (top - 2)] = Pal.WHITE }
+                Form.LEGS -> {
                     acc[X to (top - 1)] = Pal.SOFT_GREEN; acc[X to (top - 2)] = Pal.SOFT_GREEN
                     for ((a, b) in listOf(-1 to -3, -2 to -3, -2 to -4, 1 to -3, 2 to -3, 2 to -2)) acc[(X + a) to (top + b)] = Pal.SOFT_GREEN
                 }
-                BodyForm.BIRD -> for ((a, b) in listOf(0 to -1, 1 to -2, 1 to -3, -1 to -2)) acc[(X + a) to (top + b)] = Pal.PINK
-                BodyForm.OWL -> for (side in intArrayOf(-1, 1)) for ((a, b) in listOf(5 to 1, 6 to 0, 6 to -1, 7 to -2)) acc[(X + side * a) to (top + b + 2)] = Pal.BROWN
+                Form.EARLY_BIRD -> for ((a, b) in listOf(0 to -1, 1 to -2, 1 to -3, -1 to -2)) acc[(X + a) to (top + b)] = Pal.PINK
+                Form.NIGHT_OWL -> for (side in intArrayOf(-1, 1)) for ((a, b) in listOf(5 to 1, 6 to 0, 6 to -1, 7 to -2)) acc[(X + side * a) to (top + b + 2)] = Pal.BROWN
                 else -> {}
             }
             if (acc.isNotEmpty()) stamp(out, acc)
             when (form) {
-                BodyForm.BULWARK -> {
+                Form.PUSH -> {
                     val by = (cy + ry * 0.55f).toInt() + OY
                     for (xx in 0 until CW) for (yy in intArrayOf(by, by + 1)) if (body[xx, yy] != Pal.CLEAR) out[xx, yy] = Pal.BROWN
                     out.fill(X - 1, by, 3, 2, Pal.GOLD)
                 }
-                BodyForm.BREEZE -> {
+                Form.CARDIO -> {
                     val by = top + 3
                     for (xx in 0 until CW) for (yy in intArrayOf(by, by + 1)) if (body[xx, yy] != Pal.CLEAR) out[xx, yy] = Pal.SOFT_GREEN
                 }
-                BodyForm.ELDER -> {
+                Form.ELDER -> {
                     out.fill(X - 6, Y - 2, 4, 1, Pal.SHADE); out.fill(X + 2, Y - 2, 4, 1, Pal.SHADE)
                     for (yy in Y + 4 until Y + 8) {
                         val w = 4 - (yy - Y - 4)
@@ -373,8 +365,8 @@ object Blob {
                 else -> {}
             }
         }
-        if (form == BodyForm.BIRD) stamp(out, mapOf((X - 1) to (Y + 2) to Pal.GOLD, X to (Y + 2) to Pal.GOLD, (X - 1) to (Y + 3) to Pal.GOLD, X to (Y + 3) to Pal.GOLD))
-        if (form == BodyForm.UNKNOWN) {
+        if (form == Form.EARLY_BIRD) stamp(out, mapOf((X - 1) to (Y + 2) to Pal.GOLD, X to (Y + 2) to Pal.GOLD, (X - 1) to (Y + 3) to Pal.GOLD, X to (Y + 3) to Pal.GOLD))
+        if (form == Form.UNKNOWN) {
             for (yy in 0 until CH) for (xx in 0 until CW) {
                 val c = out[xx, yy]
                 if (c != Pal.CLEAR && c != Pal.BLACK) out[xx, yy] = Pal.NAVY_LIGHT

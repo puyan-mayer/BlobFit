@@ -162,7 +162,7 @@ class App(
         val w = db.workouts.firstOrNull { it.id == s.workoutId }
         if (w == null || w.end != null) { db.put("session", null); return }
         // A workout left alone for 6 hours is closed quietly.
-        if (now - maxOf(s.lastActive, w.start) > 6 * 3_600_000L) {
+        if (now - maxOf(s.lastActive, w.start) > Rules.STALE_WORKOUT_HOURS * 3_600_000L) {
             session = s
             finishWorkout(quiet = true)
             return
@@ -284,7 +284,7 @@ class App(
     /** The blob as it is now, for animations. */
     fun blobCtx(): AnimCtx {
         val e = evo()
-        return AnimCtx(look = lookCache, stage = e.lifeStage, form = e.bodyForm)
+        return AnimCtx(look = lookCache, stage = e.stage, form = e.shownForm)
     }
 
     /** Tap at logical pixel coordinates. */
@@ -456,9 +456,8 @@ class App(
             reps < target -> "react_phew"
             else -> "react_hop"
         }
-        val unit = if (ex.unit == Measure.REPS) "" else ""
-        play(reaction, blobCtx().copy(label = if (weight > 0) "${Kg.fmt(weight)} KG$unit" else "$reps", bubble = if (firstEver) L.hello else null))
-        if (pr && !firstEver) toast(L.newPr(Font.fit(ex.label().uppercase(), 56), Kg.fmt(weight)), Pal.GOLD)
+        play(reaction, blobCtx().copy(label = if (weight > 0) "${Kg.show(weight)} ${L.kg}" else "$reps", bubble = if (firstEver) L.hello else null))
+        if (pr && !firstEver) toast(L.newPr(Font.fit(ex.label().uppercase(), 56), Kg.show(weight)), Pal.GOLD)
 
         val after = stats()
         if (after.level > levelBefore) toast(L.level(after.level), Pal.GOLD)
@@ -633,7 +632,7 @@ class App(
     class Summary(
         val xp: Int, val sets: Int, val prs: Int, val volumeKg: Long, val level: Int, val levelUp: Boolean,
         val lookBefore: Look = Look(), val lookAfter: Look = Look(),
-        val stageBefore: LifeStage? = null, val stageAfter: LifeStage = LifeStage.TEEN, val form: BodyForm = BodyForm.MOCHI,
+        val stageBefore: Stage? = null, val stageAfter: Stage = Stage.TEEN, val form: Form = Form.BALANCED,
         val formName: String = "", val weekDone: Int = 0, val goal: Int = 3,
     )
 
@@ -665,9 +664,9 @@ class App(
         checkTrophies(after)
         if (quiet) return
         val evoAfter = Evolution(db, now)
-        val stageBefore = evoBefore.lifeStage.takeIf { evoBefore.stage != evoAfter.stage && evoBefore.stage != Stage.EGG }
+        val stageBefore = evoBefore.stage.takeIf { evoBefore.stage != evoAfter.stage && evoBefore.stage != Stage.EGG }
         go(SummaryScreen(this, Summary(after.xp - xpBefore, sets.size, sets.count { it.pr }, after.volume(s.workoutId), after.level, levelUp,
-            lookBefore, look(after), stageBefore, evoAfter.lifeStage, evoAfter.bodyForm,
+            lookBefore, look(after), stageBefore, evoAfter.stage, evoAfter.shownForm,
             evoAfter.form?.let { L.form(it) } ?: "", after.doneThisWeek, after.goal)))
     }
 
@@ -718,6 +717,5 @@ class App(
         const val TOAST_MS = 1300L
         const val TOAST_GAP_MS = 200L
         const val HINT_LAUNCHES = 6
-        val REACTIONS = listOf("*HUFF*", "ONE MORE!", "NICE!", "*PUFF*", "STRONG!", "YEAH!", "*SWEAT*")
     }
 }

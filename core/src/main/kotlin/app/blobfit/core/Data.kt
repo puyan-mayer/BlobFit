@@ -64,6 +64,11 @@ object Kg {
             else -> "$whole.${"%02d".format(frac)}"
         }
     }
+
+    /** For the screen: like [fmt], with a decimal comma in German (22,5). Files keep the point. */
+    fun show(cg: Int): String = fmt(cg).let { if (L.de) it.replace('.', ',') else it }
+    /** Typed digits as shown on screen. */
+    fun showTyped(s: String): String = if (L.de) s.replace('.', ',') else s
 }
 
 /** In-memory view of all data, writing through to a [Store]. */

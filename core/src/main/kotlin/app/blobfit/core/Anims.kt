@@ -14,8 +14,8 @@ class AnimFrame(
     val ms: Int,
     /** Null for egg only frames. */
     val pose: Pose?,
-    val stage: LifeStage?,
-    val form: BodyForm?,
+    val stage: Stage?,
+    val form: Form?,
     val hasKg: Boolean,
     val lookOverride: Look?,
     val egg: EggFrame?,
@@ -46,15 +46,15 @@ class Anim(val id: String, val loop: Boolean, val frames: List<AnimFrame>, val l
 /** What the screen knows that the spec only shows as an example: the real blob, weight, texts. */
 data class AnimCtx(
     val look: Look = Look(),
-    val stage: LifeStage = LifeStage.TEEN,
-    val form: BodyForm = BodyForm.MOCHI,
+    val stage: Stage = Stage.TEEN,
+    val form: Form = Form.BALANCED,
     /** Item for demos, from the equipment. Null keeps the spec's item. */
     val item: Item? = null,
     val kg: Int? = null,
     /** Look before a glow-up (frames that show the old part). */
     val oldLook: Look? = null,
-    val oldStage: LifeStage? = null,
-    val oldForm: BodyForm? = null,
+    val oldStage: Stage? = null,
+    val oldForm: Form? = null,
     val bubble: String? = null,
     val label: String? = null,
     val text: String? = null,
@@ -117,8 +117,8 @@ object Anims {
             val p = f["pose"]?.obj()
             val egg = f["egg"]?.obj()?.let { EggFrame(it.int("crack"), it.int("dx"), it.int("split")) }
             var pose: Pose? = if (p == null && egg != null) null else Pose()
-            var stage: LifeStage? = null
-            var form: BodyForm? = null
+            var stage: Stage? = null
+            var form: Form? = null
             if (p != null && pose != null) {
                 val arms = p["arms"]
                 val (al, ar) = when (arms) {
@@ -127,8 +127,8 @@ object Anims {
                     else -> Arms.DOWN to null
                 }
                 val glow = p["glow"].list()
-                stage = p.str("stage")?.let { LifeStage.valueOf(it.uppercase()) }
-                form = p.str("form")?.let { BodyForm.valueOf(it.uppercase()) }
+                stage = p.str("stage")?.let { Stage.valueOf(it.uppercase()) }
+                form = p.str("form")?.let { Form.valueOf(it.uppercase()) }
                 pose = Pose(
                     arms = al, armsR = ar,
                     item = p.str("item")?.let { Item.valueOf(it) } ?: Item.NONE,

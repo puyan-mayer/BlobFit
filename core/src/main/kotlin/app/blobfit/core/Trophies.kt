@@ -67,8 +67,8 @@ class TrophyFacts(val s: Stats) {
         ws.flatMap { groupOf(it.id) }.filter { it != Group.CORE }.toSet().size
     }?.toLong() ?: 0
     val body = s.body
-    val early = db.sets.any { time(it.time).hour < 7 }
-    val late = db.sets.any { time(it.time).hour >= 22 }
+    val early = db.sets.any { Rules.isMorning(time(it.time).hour) }
+    val late = db.sets.any { Rules.isNight(time(it.time).hour) }
     val midnight = db.sets.any { time(it.time).let { t -> t.hour == 0 && t.minute == 0 } }
     val xmas = workouts.any { time(it.start).let { t -> t.monthValue == 12 && t.dayOfMonth in 24..26 } }
     val reps42 = workouts.any { lifts(it.id).sumOf { s -> s.reps } == 42 }
@@ -88,7 +88,7 @@ class TrophyFacts(val s: Stats) {
     }?.toLong() ?: 0
     val longRest = setsBy.values.any { l -> l.zipWithNext().any { (a, b) -> b.time - a.time >= 10 * 60_000L } }
     /** A workout after 3 or more weeks without one. */
-    val comeback = workouts.zipWithNext().any { (a, b) -> b.start - (a.end ?: a.start) >= 21 * 86_400_000L }
+    val comeback = workouts.zipWithNext().any { (a, b) -> b.start - (a.end ?: a.start) >= Rules.WELCOME_BACK_DAYS * 86_400_000L }
     val unlocked = db.trophies.size.toLong()
 }
 
@@ -128,9 +128,9 @@ object Trophies {
         t("no_more_chicken", "No More Chicken", G, "Grow your blob's legs to stompers.") { b((it.body[Group.LEGS] ?: 0) >= 2) },
         t("peak_blob", "Peak Blob", P, "Max out arms, back and legs.") { n(it.body.values.count { v -> v >= 2 }.toLong(), 3) },
         // Fun
-        x("early_bird", "Early Bird", B, "Log a set before 07:00.", "The early blob gets the gains.") { b(it.early) },
-        x("night_owl", "Night Owl", B, "Log a set after 22:00.", "Who lifts at this hour?") { b(it.late) },
-        x("midnight_snack", "Midnight Snack", S, "Log a set at exactly 00:00.", "Timing is everything.") { b(it.midnight) },
+        x("early_bird", "Early Bird", B, "Do a set before ${"%02d".format(Rules.MORNING_UNTIL)}:00.", "The early blob gets the gains.") { b(it.early) },
+        x("night_owl", "Night Owl", B, "Do a set after ${Rules.NIGHT_FROM}:00.", "Who lifts at this hour?") { b(it.late) },
+        x("midnight_snack", "Midnight Snack", S, "Do a set at exactly 00:00.", "Timing is everything.") { b(it.midnight) },
         x("jingle_lifts", "Jingle Lifts", B, "Train between Dec 24 and 26.", "Ho ho ho.") { b(it.xmas) },
         x("the_answer", "The Answer", B, "Do exactly 42 reps in one workout.", "Life, the universe and reps.") { b(it.reps42) },
         x("elite", "Elite", S, "Lift exactly 1,337 kg in one workout.", "Gamers will know.") { b(it.vol1337) },
@@ -145,7 +145,7 @@ object Trophies {
         t("name_tag", "Name Tag", B, "Give your blob a name.") { b(it.db.onboarded && it.db.blobName.isNotBlank()) },
         x("boop", "Boop", B, "Poke your blob 10 times.", "It looks squishy.") { n(it.db.count(Counters.POKES), 10) },
         x("rise_and_shine", "Rise and Shine", B, "Wake your sleepy blob with a workout.", "Shh, someone is napping.") { n(it.db.count(Counters.WAKEUPS), 1) },
-        x("welcome_back", "Welcome Back", S, "Train again after 3+ weeks away.", "Your blob missed you. Nicely.") { b(it.comeback) },
+        x("welcome_back", "Welcome Back", S, "Train again after ${Rules.WELCOME_BACK_DAYS / 7} weeks away.", "Your blob missed you.") { b(it.comeback) },
         x("cheat_code", "Cheat Code", B, "Type 2562 (B-L-O-B) on the Home screen.", "Try spelling something.") { n(it.db.count(Counters.CODE), 1) },
         x("fine_print", "Fine Print", B, "Read the About screen to the end.", "Nobody reads the credits.") { n(it.db.count(Counters.ABOUT), 1) },
         x("oops", "Oops", B, "Undo or delete 10 sets.", "Happens to everyone.") { n(it.db.count(Counters.UNDOS), 10) },
