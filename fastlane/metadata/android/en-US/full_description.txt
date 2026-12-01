@@ -1,30 +1,18 @@
-BlobFit is a tiny gym tracker made for keypad phones. No touchscreen needed, no account, no internet. Just you, the number keys and a little pixel blob that grows stronger every time you train.
+Log a set with one press of OK. BlobFit fills in your weight and reps from last time, so most sets take a single key on your keypad phone. Every set feeds a small pixel blob that hatches from its egg on your first set and grows with the way you train.
 
-HATCH YOUR BUDDY
-You start with an egg. Finish workouts to hatch it, then watch your blob grow from baby to kid to teen to adult. How you train shapes how it looks: lots of pushing, pulling or leg days lead to different forms. Some forms are secret.
+WHAT YOU GET
+• One key per set. Weight and reps are prefilled from last time. Change them with the D-pad when you want more.
+• 90 exercises with short how-to notes and blob demos. Find any of them by typing the name on the number keys.
+• Templates to start with (Full Body 3x, Push/Pull/Legs), your own routines, or a free workout.
+• A rest timer after every set. Supersets rest after the round.
+• Weekly goals instead of daily streaks. Rest days count as part of training.
+• PRs, levels and 49 trophies. A minimal mode that hides the extras is coming.
 
-BUILT FOR T9
-• Log a set in two key presses: OK to confirm, arrows to change weight and reps
-• Find any exercise by typing it on the keypad, like an old school SMS
-• Every screen fits a small 480x640 display and works with the D-pad
-• Big, crisp pixel font that stays readable at arm's length
+OFFLINE BY DESIGN
+BlobFit has no internet permission. No account, no ads, no tracking. Your workouts stay on your phone.
 
-TRAIN SMARTER
-• 90 exercises with how-to tips and little blob demo animations
-• Starter plans: Full Body 3x, Push/Pull/Legs, or train freely
-• Build your own routines, supersets and assisted machines
-• Rest timer between sets with a heads-up when it's time to go
-• "More than last time" hints so you always know your target
+MADE FOR KEYPAD PHONES
+Drawn for 2.8 inch screens at 480x640 and built around the number keys, the D-pad and OK. Made for phones like the Dumber Mini, the Sidephone and the Qin F21 Pro. Device testing is in progress, and each release lists the phones confirmed to work.
 
-STAY MOTIVATED
-• XP, levels and weekly streaks
-• 49 trophies to unlock, from First Sweat to Leg Day Survivor to Blob Legend
-• Your blob cheers when you hit a new personal record, and gets sleepy when you skip the gym
-
-PRIVATE BY DESIGN
-BlobFit has no internet permission. It cannot send anything anywhere. No ads, no tracking, no account. Your workouts stay on your phone.
-
-OPEN SOURCE
-BlobFit is open source. Source code: https://github.com/LeuchtturmEntertainment/BlobFit
-
-In English and German. Designed for Android keypad phones with a D-pad and number keys.
+Open source, in English and German.
+Source code: https://github.com/LeuchtturmEntertainment/BlobFit

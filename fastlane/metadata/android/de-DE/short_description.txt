@@ -1,1 +1,1 @@
-Offline Pixel-Gym-Tracker für T9-Tastenhandys. Trainier und dein Blob wächst.
+Eine Taste pro Satz: Gym-Tracker fürs Tastenhandy. Dein Pixel-Blob wächst mit.

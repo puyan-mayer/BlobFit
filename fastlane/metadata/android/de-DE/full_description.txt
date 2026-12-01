@@ -1,30 +1,18 @@
-BlobFit ist ein kleiner Gym-Tracker für Tastenhandys. Kein Touchscreen nötig, kein Konto, kein Internet. Nur du, die Zifferntasten und ein kleiner Pixel-Blob, der mit jedem Training stärker wird.
+Ein Satz, ein Tastendruck: OK. BlobFit übernimmt Gewicht und Wiederholungen vom letzten Mal, die meisten Sätze brauchen auf deinem Tastenhandy also genau eine Taste. Jeder Satz füttert einen kleinen Pixel-Blob, der beim ersten Satz aus seinem Ei schlüpft und mit deinem Training wächst.
 
-BRÜTE DEINEN BUDDY AUS
-Du startest mit einem Ei. Schließe Trainings ab, damit es schlüpft, und sieh zu, wie dein Blob vom Baby zum Kind, Teenager und Erwachsenen wächst. Wie du trainierst, bestimmt sein Aussehen: viel Drücken, Ziehen oder Beintage führen zu verschiedenen Formen. Manche Formen sind geheim.
+DAS STECKT DRIN
+• Eine Taste pro Satz. Gewicht und Wiederholungen stehen schon da. Mit dem Steuerkreuz änderst du sie, wenn du mehr schaffst.
+• 90 Übungen mit kurzer Anleitung und Blob-Demo. Du findest jede, indem du den Namen über die Zifferntasten eintippst.
+• Vorlagen für den Start (Ganzkörper 3x, Push/Pull/Legs), eigene Pläne oder freies Training.
+• Ein Pausentimer nach jedem Satz. Bei Supersätzen kommt die Pause nach der Runde.
+• Wochenziele statt täglicher Streaks. Ruhetage gehören zum Training dazu.
+• Rekorde, Level und 49 Trophäen. Ein Minimal-Modus, der die Extras ausblendet, kommt bald.
 
-GEMACHT FÜR T9
-• Einen Satz mit zwei Tastendrücken loggen: OK bestätigt, die Pfeile ändern Gewicht und Wiederholungen
-• Jede Übung per Tastatur suchen, wie eine SMS von früher
-• Jeder Bildschirm passt auf ein kleines 480x640-Display und läuft mit dem Steuerkreuz
-• Große, klare Pixelschrift, die auch auf Armlänge lesbar bleibt
+OFFLINE GEBAUT
+BlobFit hat keine Internetberechtigung. Kein Konto, keine Werbung, kein Tracking. Deine Trainings bleiben auf deinem Handy.
 
-SMARTER TRAINIEREN
-• 90 Übungen mit Anleitung und kleinen Blob-Demo-Animationen
-• Startpläne: Ganzkörper 3x, Push/Pull/Beine oder freies Training
-• Eigene Routinen, Supersätze und unterstützte Maschinen
-• Pausentimer zwischen den Sätzen mit Hinweis, wenn es weitergeht
-• Hinweise wie „Mehr als letztes Mal“, damit du dein Ziel immer kennst
+FÜR TASTENHANDYS GEMACHT
+Gezeichnet für 2,8-Zoll-Displays mit 480x640 Pixeln und gebaut für Zifferntasten, Steuerkreuz und OK. Gemacht für Handys wie das Dumber Mini, das Sidephone und das Qin F21 Pro. Die Gerätetests laufen noch, jede Version nennt die bestätigten Handys.
 
-BLEIB MOTIVIERT
-• XP, Level und Wochen-Streaks
-• 49 Trophäen zum Freischalten, vom ersten Schweißtropfen bis zur Blob-Legende
-• Dein Blob jubelt bei neuen Bestleistungen und wird müde, wenn du das Gym schwänzt
-
-PRIVAT VON GRUND AUF
-BlobFit hat keine Internetberechtigung. Die App kann nichts irgendwohin senden. Keine Werbung, kein Tracking, kein Konto. Deine Trainings bleiben auf deinem Handy.
-
-OPEN SOURCE
-BlobFit ist Open Source. Quellcode: https://github.com/LeuchtturmEntertainment/BlobFit
-
-Auf Deutsch und Englisch. Gemacht für Android-Tastenhandys mit Steuerkreuz und Zifferntasten.
+Open Source, auf Deutsch und Englisch.
+Quellcode: https://github.com/LeuchtturmEntertainment/BlobFit

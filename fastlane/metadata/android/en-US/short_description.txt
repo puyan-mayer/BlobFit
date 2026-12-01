@@ -1,1 +1,1 @@
-Offline pixel gym tracker for T9 keypad phones. Train and your blob grows.
+Log a set with one key on your keypad phone. A pixel blob grows as you train.

@@ -1,1 +1,1 @@
-Erste Version. Lass deinen Blob schlüpfen, logge Sätze per Tastatur und sammle Trophäen.
+Erste Version. Sätze mit einer Taste eintragen, dein Blob schlüpft beim ersten Satz.

@@ -1,1 +1,1 @@
-First release. Hatch your blob, log your sets with the keypad and start collecting trophies.
+First release. Log sets with one key, and watch your blob hatch on your first set.
