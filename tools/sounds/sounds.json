@@ -1,0 +1,1325 @@
+{
+ "sample_rate": 22050,
+ "motif": [
+  "C6",
+  "E6",
+  "G6",
+  "C7",
+  "E7",
+  "G7",
+  "C8"
+ ],
+ "sounds": {
+  "click": {
+   "label": "Tick",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 12,
+     "vol": 1,
+     "attack": 2,
+     "duty": 0.125
+    }
+   ],
+   "gain": 0.3,
+   "note": "T0. 1 note, 12 ms, thin pulse, quietest sound"
+  },
+  "set_ok": {
+   "label": "Up",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 45,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 45,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 95,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    }
+   ],
+   "gain": 0.55,
+   "note": "T1. C to G, the first leap of the motif"
+  },
+  "error": {
+   "label": "Down",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 783.99,
+     "f1": 783.99,
+     "dur": 45,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.5
+    },
+    {
+     "t": 45,
+     "wave": "square",
+     "f0": 554.37,
+     "f1": 554.37,
+     "dur": 110,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.5
+    }
+   ],
+   "gain": 0.55,
+   "note": "T1. Mirror of set confirmed: falls a tritone, only sound outside the key"
+  },
+  "xp": {
+   "label": "Climb 4",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 45,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 30,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 45,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 60,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 45,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 90,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 100,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    }
+   ],
+   "gain": 0.6,
+   "note": "T2. First 4 notes of the motif, fast"
+  },
+  "rest_over": {
+   "label": "Get up",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 70,
+     "vol": 0.8,
+     "attack": 1,
+     "duty": 0.5
+    },
+    {
+     "t": 80,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 110,
+     "vol": 0.8,
+     "attack": 1,
+     "duty": 0.5
+    },
+    {
+     "t": 260,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 70,
+     "vol": 0.8,
+     "attack": 1,
+     "duty": 0.5
+    },
+    {
+     "t": 340,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 110,
+     "vol": 0.8,
+     "attack": 1,
+     "duty": 0.5
+    },
+    {
+     "t": 520,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 60,
+     "vol": 0.8,
+     "attack": 1,
+     "duty": 0.5
+    },
+    {
+     "t": 580,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 60,
+     "vol": 0.8,
+     "attack": 1,
+     "duty": 0.5
+    },
+    {
+     "t": 640,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 60,
+     "vol": 0.8,
+     "attack": 1,
+     "duty": 0.5
+    },
+    {
+     "t": 700,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 260,
+     "vol": 0.8,
+     "attack": 1,
+     "duty": 0.5
+    }
+   ],
+   "gain": 0.95,
+   "note": "Alert. Call and call again, then a climb. Loudest, hollow 50% pulse to cut through gym noise"
+  },
+  "level_up": {
+   "label": "Full climb",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 80,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 55,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 80,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 110,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 80,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 165,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 80,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 220,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 80,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 275,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 80,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 330,
+     "wave": "square",
+     "f0": 4186.01,
+     "f1": 4186.01,
+     "dur": 380,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25,
+     "vib": {
+      "rate": 6,
+      "depth": 0.3
+     }
+    },
+    {
+     "t": 0,
+     "wave": "triangle",
+     "f0": 523.25,
+     "f1": 523.25,
+     "dur": 80,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 55,
+     "wave": "triangle",
+     "f0": 659.26,
+     "f1": 659.26,
+     "dur": 80,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 110,
+     "wave": "triangle",
+     "f0": 783.99,
+     "f1": 783.99,
+     "dur": 80,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 165,
+     "wave": "triangle",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 80,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 220,
+     "wave": "triangle",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 80,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 275,
+     "wave": "triangle",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 80,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 330,
+     "wave": "triangle",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 380,
+     "vol": 0.55,
+     "attack": 2
+    }
+   ],
+   "gain": 0.8,
+   "note": "T3. The whole motif up to C8 with a triangle bass"
+  },
+  "pr": {
+   "label": "Fanfare",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 70,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 90,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 70,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 180,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 190,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 380,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 470,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 260,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25,
+     "vib": {
+      "rate": 6,
+      "depth": 0.35
+     }
+    },
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 70,
+     "vol": 0.5,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 90,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 70,
+     "vol": 0.5,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 180,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 190,
+     "vol": 0.5,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 380,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 90,
+     "vol": 0.5,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 470,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 260,
+     "vol": 0.5,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 180,
+     "wave": "triangle",
+     "f0": 523.25,
+     "f1": 523.25,
+     "dur": 190,
+     "vol": 0.6,
+     "attack": 2
+    },
+    {
+     "t": 380,
+     "wave": "triangle",
+     "f0": 783.99,
+     "f1": 783.99,
+     "dur": 90,
+     "vol": 0.6,
+     "attack": 2
+    },
+    {
+     "t": 470,
+     "wave": "triangle",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 260,
+     "vol": 0.6,
+     "attack": 2
+    }
+   ],
+   "gain": 0.82,
+   "note": "T3. Ta ta TAA ta TAA: motif notes in a fanfare rhythm, 2 pulses plus bass"
+  },
+  "trophy_bronze": {
+   "label": "Layered jingle",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 60,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 120,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 180,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 240,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 520,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    }
+   ],
+   "gain": 0.84,
+   "note": "T4. Same jingle, melody only, ends on C7"
+  },
+  "trophy_silver": {
+   "label": "Layered jingle",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 60,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 120,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 180,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 240,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 560,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25,
+     "vib": {
+      "rate": 6,
+      "depth": 0.3
+     }
+    },
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 783.99,
+     "f1": 783.99,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 60,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 120,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 180,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 240,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 560,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    }
+   ],
+   "gain": 0.86,
+   "note": "T4. Same jingle, + harmony pulse, ends on E7"
+  },
+  "trophy_gold": {
+   "label": "Layered jingle",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 60,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 120,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 180,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 240,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 300,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 600,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25,
+     "vib": {
+      "rate": 6,
+      "depth": 0.3
+     }
+    },
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 783.99,
+     "f1": 783.99,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 60,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 120,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 180,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 240,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 300,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 600,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 0,
+     "wave": "triangle",
+     "f0": 523.25,
+     "f1": 523.25,
+     "dur": 300,
+     "vol": 0.6,
+     "attack": 2
+    },
+    {
+     "t": 300,
+     "wave": "triangle",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 600,
+     "vol": 0.6,
+     "attack": 2
+    }
+   ],
+   "gain": 0.88,
+   "note": "T4. Same jingle, + triangle bass + echo, ends on G7",
+   "echo": {
+    "delay": 110,
+    "feedback": 0.3,
+    "repeats": 2
+   }
+  },
+  "trophy_platinum": {
+   "label": "Layered jingle",
+   "events": [
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 60,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 120,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 180,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 240,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 300,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 90,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 360,
+     "wave": "square",
+     "f0": 4186.01,
+     "f1": 4186.01,
+     "dur": 700,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25,
+     "vib": {
+      "rate": 6,
+      "depth": 0.3
+     }
+    },
+    {
+     "t": 0,
+     "wave": "square",
+     "f0": 783.99,
+     "f1": 783.99,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 60,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 120,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 180,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 240,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 300,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 90,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 360,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 700,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 0,
+     "wave": "triangle",
+     "f0": 523.25,
+     "f1": 523.25,
+     "dur": 360,
+     "vol": 0.6,
+     "attack": 2
+    },
+    {
+     "t": 360,
+     "wave": "triangle",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 700,
+     "vol": 0.6,
+     "attack": 2
+    },
+    {
+     "t": 910,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 45,
+     "vol": 0.35,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 955,
+     "wave": "square",
+     "f0": 4186.01,
+     "f1": 4186.01,
+     "dur": 45,
+     "vol": 0.35,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 1000,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 45,
+     "vol": 0.35,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 1045,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 45,
+     "vol": 0.35,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 1090,
+     "wave": "square",
+     "f0": 4186.01,
+     "f1": 4186.01,
+     "dur": 45,
+     "vol": 0.35,
+     "attack": 2,
+     "duty": 0.125
+    }
+   ],
+   "gain": 0.9,
+   "note": "T4. Same jingle, + sparkle + longer echo, ends on C8",
+   "echo": {
+    "delay": 110,
+    "feedback": 0.4,
+    "repeats": 3
+   }
+  },
+  "egg_hatch": {
+   "label": "Hatch",
+   "events": [
+    {
+     "t": 0,
+     "wave": "noise",
+     "f0": 4000.0,
+     "f1": 1500.0,
+     "dur": 35,
+     "vol": 0.5,
+     "attack": 2
+    },
+    {
+     "t": 350,
+     "wave": "noise",
+     "f0": 4000.0,
+     "f1": 1500.0,
+     "dur": 35,
+     "vol": 0.65,
+     "attack": 2
+    },
+    {
+     "t": 560,
+     "wave": "noise",
+     "f0": 4000.0,
+     "f1": 1500.0,
+     "dur": 35,
+     "vol": 0.8,
+     "attack": 2
+    },
+    {
+     "t": 680,
+     "wave": "noise",
+     "f0": 4000.0,
+     "f1": 1500.0,
+     "dur": 35,
+     "vol": 0.9,
+     "attack": 2
+    },
+    {
+     "t": 760,
+     "wave": "noise",
+     "f0": 3500.0,
+     "f1": 700.0,
+     "dur": 180,
+     "vol": 0.7,
+     "attack": 2
+    },
+    {
+     "t": 940,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 75,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 990,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 75,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 1040,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 75,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 1090,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 75,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 1140,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 75,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 1190,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 75,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 1240,
+     "wave": "square",
+     "f0": 4186.01,
+     "f1": 4186.01,
+     "dur": 75,
+     "vol": 0.8,
+     "attack": 2,
+     "duty": 0.25
+    },
+    {
+     "t": 940,
+     "wave": "triangle",
+     "f0": 523.25,
+     "f1": 523.25,
+     "dur": 75,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 990,
+     "wave": "triangle",
+     "f0": 659.26,
+     "f1": 659.26,
+     "dur": 75,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 1040,
+     "wave": "triangle",
+     "f0": 783.99,
+     "f1": 783.99,
+     "dur": 75,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 1090,
+     "wave": "triangle",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 75,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 1140,
+     "wave": "triangle",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 75,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 1190,
+     "wave": "triangle",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 75,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 1240,
+     "wave": "triangle",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 75,
+     "vol": 0.55,
+     "attack": 2
+    },
+    {
+     "t": 940,
+     "wave": "square",
+     "f0": 783.99,
+     "f1": 783.99,
+     "dur": 75,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 990,
+     "wave": "square",
+     "f0": 1046.5,
+     "f1": 1046.5,
+     "dur": 75,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 1040,
+     "wave": "square",
+     "f0": 1318.51,
+     "f1": 1318.51,
+     "dur": 75,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 1090,
+     "wave": "square",
+     "f0": 1567.98,
+     "f1": 1567.98,
+     "dur": 75,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 1140,
+     "wave": "square",
+     "f0": 2093.0,
+     "f1": 2093.0,
+     "dur": 75,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 1190,
+     "wave": "square",
+     "f0": 2637.02,
+     "f1": 2637.02,
+     "dur": 75,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 1240,
+     "wave": "square",
+     "f0": 3135.96,
+     "f1": 3135.96,
+     "dur": 75,
+     "vol": 0.45,
+     "attack": 2,
+     "duty": 0.125
+    },
+    {
+     "t": 1320,
+     "wave": "triangle",
+     "f0": 1567.98,
+     "f1": 2093.0,
+     "dur": 110,
+     "vol": 1,
+     "attack": 2
+    },
+    {
+     "t": 1460,
+     "wave": "triangle",
+     "f0": 1567.98,
+     "f1": 2637.02,
+     "dur": 150,
+     "vol": 1,
+     "attack": 2
+    }
+   ],
+   "gain": 0.95,
+   "note": "T5. Cracks speed up, burst, full motif on all voices, then two baby chirps",
+   "echo": {
+    "delay": 110,
+    "feedback": 0.25,
+    "repeats": 2
+   }
+  }
+ }
+}

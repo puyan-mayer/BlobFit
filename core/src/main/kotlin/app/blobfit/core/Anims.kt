@@ -101,11 +101,7 @@ object Anims {
     fun all(): List<Anim> = byId.values.toList()
     val ids get() = byId.keys
 
-    private fun sound(name: String): Fx? = when (name.substringBefore(' ')) {
-        "click" -> Fx.CLICK; "set_ok" -> Fx.SET; "xp" -> Fx.XP; "level_up" -> Fx.LEVEL_UP; "pr" -> Fx.PR
-        "egg_hatch" -> Fx.HATCH; "rest_over" -> Fx.REST_OVER; "error" -> Fx.ERROR
-        else -> if (name.startsWith("trophy")) Fx.TROPHY else null
-    }
+    private fun sound(name: String): Fx? = Fx.byFile(name.substringBefore(' '))
 
     private fun load(): Map<String, Anim> {
         val text = Anims::class.java.getResourceAsStream("animations.json")!!.bufferedReader(Charsets.UTF_8).readText()

@@ -174,7 +174,7 @@ class HomeScreen(app: App) : Screen(app) {
             Key.D0 -> poke()
             Key.OK -> if (active) app.resume() else app.startRoutine()
             Key.LEFT -> if (!active) app.startFree()
-            Key.RIGHT -> if (!active && db.routines.size > 1) { db.nextRoutine = (db.nextRoutine + 1).mod(db.routines.size); app.platform.fx(Fx.CLICK) }
+            Key.RIGHT -> if (!active && db.routines.size > 1) { db.nextRoutine = (db.nextRoutine + 1).mod(db.routines.size); app.sound(Fx.CLICK) }
             Key.STAR -> app.go(SettingsScreen(app))
             Key.POUND -> app.go(StatsScreen(app))
             Key.BACK -> app.platform.exit()
@@ -544,7 +544,7 @@ class PickerScreen(
     private fun close() { back?.invoke() ?: app.go(SetScreen(app)) }
 
     private fun pick(ex: Exercise) {
-        app.platform.fx(Fx.CLICK)
+        app.sound(Fx.CLICK)
         if (onPick != null) { onPick.invoke(ex); return }
         when (mode) {
             PickMode.ADD -> app.addExercise(ex)

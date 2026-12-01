@@ -12,10 +12,34 @@ enum class Key {
 }
 
 /** Sound and vibration events. The platform decides what to play based on the phone's sound mode. */
-enum class Fx { CLICK, SET, SWITCH, REST_OVER, PR, TROPHY, LEVEL_UP, HATCH, ERROR, XP }
+/**
+ * Sound kit v2, one WAV per sound in resources/app/blobfit/core/sounds/<file>.wav (see sounds/README.md).
+ * One key, rising means good, bigger moments add layers. [tier] orders them: a sound never plays on top of
+ * another, a bigger or equal one replaces the one that is playing, a smaller one is dropped. Rest over is the alert.
+ */
+enum class Fx(val file: String, val tier: Int, val ms: Int) {
+    CLICK("click", 0, 12),
+    SET_OK("set_ok", 1, 140),
+    ERROR("error", 1, 155),
+    XP("xp", 2, 190),
+    LEVEL_UP("level_up", 3, 710),
+    PR("pr", 3, 730),
+    TROPHY_BRONZE("trophy_bronze", 4, 760),
+    TROPHY_SILVER("trophy_silver", 4, 800),
+    TROPHY_GOLD("trophy_gold", 4, 900),
+    TROPHY_PLATINUM("trophy_platinum", 4, 1135),
+    EGG_HATCH("egg_hatch", 5, 1610),
+    REST_OVER("rest_over", 6, 960);
+
+    companion object {
+        fun byFile(name: String) = entries.firstOrNull { it.file == name }
+        fun trophy(t: Tier) = when (t) { Tier.BRONZE -> TROPHY_BRONZE; Tier.SILVER -> TROPHY_SILVER; Tier.GOLD -> TROPHY_GOLD; Tier.PLATINUM -> TROPHY_PLATINUM }
+    }
+}
 
 /** Everything the core needs from Android. */
 interface Platform {
+    /** Play [fx], stopping any sound that is still playing. The core already decided it may play. */
     fun fx(fx: Fx)
     /** Close the app (after the workout summary). */
     fun exit()
@@ -229,7 +253,7 @@ class App(
 
     private fun tickShots() {
         val p = oneShot ?: return
-        p.sounds(now) { platform.fx(it) }
+        p.sounds(now) { sound(it) }
         if (p.done(now) && shotQueue.isNotEmpty()) {
             val (id, ctx) = shotQueue.removeFirst()
             oneShot = Player(Anims[id], now); oneShotCtx = ctx
@@ -386,7 +410,7 @@ class App(
     fun confirmSet(weight: Int, reps: Int) {
         val s = session ?: return
         val item = s.item ?: return
-        if (reps <= 0) { platform.fx(Fx.ERROR); return }
+        if (reps <= 0) { sound(Fx.ERROR); return }
         val ex = db.exercise(item.exId) ?: return
         val before = stats()
         val levelBefore = before.level
@@ -424,7 +448,7 @@ class App(
             if (partner != null && !partner.finished && partner.done < item.done) {
                 // First half of the round: straight to the partner.
                 s.cur = partnerIdx
-                platform.fx(Fx.SWITCH)
+                sound(Fx.CLICK)
                 saveSession()
                 go(SetScreen(this))
                 return
@@ -471,7 +495,7 @@ class App(
         val s = session ?: return
         s.restUntil = 0
         platform.restAlarm(null)
-        if (alarm) { platform.fx(Fx.REST_OVER); db.bump(Counters.RESTS) }
+        if (alarm) { sound(Fx.REST_OVER); db.bump(Counters.RESTS) }
         saveSession()
         go(SetScreen(this))
     }
@@ -491,7 +515,7 @@ class App(
         val s = session ?: return
         if (s.queue.size < 2) return
         s.cur = (s.cur + dir).mod(s.queue.size)
-        platform.fx(Fx.CLICK)
+        sound(Fx.CLICK)
         saveSession()
     }
 
@@ -621,6 +645,19 @@ class App(
             evoAfter.form?.let { L.form(it) } ?: "", after.doneThisWeek, after.goal)))
     }
 
+    private var soundFx: Fx? = null
+    private var soundUntil = 0L
+
+    /** The one place sounds go out: never two at once, a smaller sound never cuts a bigger one. */
+    fun sound(fx: Fx) {
+        if (!db.soundOn) return
+        val t = clock()
+        val cur = soundFx
+        if (cur != null && t < soundUntil && fx.tier < cur.tier) return
+        soundFx = fx; soundUntil = t + fx.ms
+        platform.fx(fx)
+    }
+
     /** Trophies unlocked since the workout started (Triple Toast). */
     private var trophiesThisWorkout = 0
 
@@ -632,7 +669,7 @@ class App(
             for (t in got) {
                 db.unlockTrophy(t.id, now)
                 toast(t.title().uppercase(), t.tier.color, trophy = true, label = L.trophyLabel(t.tier))
-                platform.fx(Fx.TROPHY)
+                sound(Fx.trophy(t.tier))
             }
             trophiesThisWorkout += got.size
             db.best(Counters.TROPHIES_IN_WORKOUT, trophiesThisWorkout)
