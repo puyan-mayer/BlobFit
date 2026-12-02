@@ -58,7 +58,7 @@ Compiler warnings fail the build, and `HygieneTest` keeps colors in the palette 
 
 ## Status
 
-The core is feature complete and tested on the JVM. The Android shell exists but has only been type-checked, not yet run on an emulator or device, see [docs/device-test-plan.md](docs/device-test-plan.md). Nothing has been verified on a physical keypad phone yet.
+The core is feature complete and tested on the JVM. The Android shell builds and launches on a 480x640 API 34 emulator; testing on a real keypad phone is still open, see [docs/device-test-plan.md](docs/device-test-plan.md). Nothing has been verified on a physical keypad phone yet.
 
 ## License
 
