@@ -17,6 +17,21 @@ class FlowTest {
 
     private fun App.settingsRow(i: Int) { go(SettingsScreen(this)); repeat(i) { key(Key.DOWN) } }
 
+    @Test fun pickerSearchesByLettersFromAKeyboardAndByKeypadDigits() {
+        val (app, _) = app()
+        var picked: String? = null
+        app.go(PickerScreen(app, PickMode.ROUTINE, onPick = { picked = it.id }))
+        "bench".forEach { app.char(it) }
+        app.key(Key.OK)
+        assertEquals("bench", picked)
+
+        picked = null
+        app.go(PickerScreen(app, PickMode.ROUTINE, onPick = { picked = it.id }))
+        listOf(2, 3, 6, 2, 4).forEach { app.key(Key.digit(it)) }
+        app.key(Key.OK)
+        assertEquals("bench", picked)
+    }
+
     @Test fun restoreAsksFirstAndCancelIsTheDefault() {
         val p = NoPlatform()
         val (app, _) = app(p)

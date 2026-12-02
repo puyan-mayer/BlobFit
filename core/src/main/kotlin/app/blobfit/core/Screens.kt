@@ -683,6 +683,22 @@ class PickerScreen(
         }
     }
 
+    /** A hardware keyboard types letters: search with their keypad digits, the same as T9. */
+    override fun char(c: Char) {
+        val d = T9.digits(c.toString())
+        if (d.isNotEmpty()) { keys += d; sel = 0 }
+    }
+
+    /** The search as letters: the start of the best match ("236" on Bench press shows BEN), else the digits. */
+    private fun shownSearch(list: List<Exercise>): String {
+        val ex = list.firstOrNull() ?: return keys
+        for (name in listOf(ex.label(), ex.name)) {
+            val word = name.split(' ', '-', '(', ')').firstOrNull { it.length >= keys.length && T9.digits(it).startsWith(keys) }
+            if (word != null && T9.digits(word.take(keys.length)).length == keys.length) return word.take(keys.length).uppercase()
+        }
+        return keys
+    }
+
     private fun close() { back?.invoke() ?: app.go(SetScreen(app)) }
 
     private fun pick(ex: Exercise) {
@@ -722,7 +738,7 @@ class PickerScreen(
             hit(0, 0, 60, 22, Key.LEFT); hit(60, 0, 60, 22, Key.RIGHT)
         } else {
             Font.draw(fb, L.search, 8, 10, Pal.HINT)
-            Font.drawShadow(fb, keys, 12 + Font.width(L.search), 10, Pal.GOLD)
+            Font.drawShadow(fb, shownSearch(list), 12 + Font.width(L.search), 10, Pal.GOLD)
         }
         val names = list.map { it.label().uppercase() } + L.newExercise
         val colors = list.map { if (it.custom) Pal.PINK else Pal.WHITE } + Pal.HINT

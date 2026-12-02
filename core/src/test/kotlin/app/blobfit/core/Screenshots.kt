@@ -183,7 +183,7 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         press(app, clock, Key.POUND)
         shot(app, "howto-bench")
         press(app, clock, Key.BACK)
-        press(app, clock, Key.D2, Key.D6)
+        press(app, clock, Key.D2, Key.D3, Key.D6)
         shot(app, "picker-t9")
         press(app, clock, Key.BACK, Key.BACK, Key.BACK, Key.BACK)
         // Superset with the next exercise: menu digit 5, then skip the rest.
