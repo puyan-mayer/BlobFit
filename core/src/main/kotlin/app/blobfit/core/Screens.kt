@@ -1101,8 +1101,8 @@ class StatsScreen(app: App) : Screen(app) {
             else if (n > 0) { fb.rect(x, y, 7, 7, Pal.SOFT_GREEN) }
             else fb.rect(x, y, 7, 7, Pal.NAVY_LIGHT)
         }
-        // Stars for the last 4 weeks and the stage, moved here from Home.
-        if (app.hatched && !db.minimal) {
+        // Stars for the last 4 weeks and the stage live here in both modes (A10), never on Home.
+        if (app.hatched) {
             val evo = app.evo()
             for (i in 0 until 4) Font.draw(fb, if (i < evo.stars) "${Font.STAR}" else "${Font.STAR_EMPTY}", 8 + i * 7, 124, if (i < evo.stars) Pal.GOLD else Pal.HINT)
             val f = evo.form
