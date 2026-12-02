@@ -132,15 +132,15 @@ class HowToScreen(
         fb.fill(fb.w - 25, 2, 23, 49, Pal.NAVY)
         BodyMap.draw(fb, fb.w - 24, 3, front, how, 1)
 
-        fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
+        fb.fill(0, groundY + 2, fb.w, Scene.BAR_Y - groundY - 2, Pal.NAVY)
         val works = how.primary.joinToString(", ") { L.muscle(it) }
         val worksLines = Font.wrap("${L.works} $works", fb.w - 16).take(2)
         worksLines.forEachIndexed { i, l -> Font.draw(fb, l, 8, 93 + i * 7, Pal.GOLD) }
         val cueY = 93 + worksLines.size * 7 + 5
         Font.wrap(HowTos.cueText(ex).uppercase(), fb.w - 16).take(4)
             .forEachIndexed { i, l -> Font.draw(fb, l, 8, cueY + i * 8, Pal.WHITE) }
-        Font.draw(fb, "OK", 8, 148, Pal.GOLD); Font.draw(fb, okLabel, 22, 148, Pal.WHITE)
-        if (list.size > 1) Font.draw(fb, "${Font.UP}${Font.DOWN}", fb.w - 8 - Font.width("${Font.UP}${Font.DOWN}"), 148, Pal.HINT)
-        hit(0, 142, fb.w, 18, Key.OK)
+        if (list.size > 1) Font.draw(fb, "${Font.UP}${Font.DOWN}", fb.w - 8 - Font.width("${Font.UP}${Font.DOWN}"), 144, Pal.HINT)
     }
+
+    override val softKeys get() = SoftKeys(center = okLabel, right = L.skBack)
 }

@@ -85,17 +85,11 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
     run {
         val clock = FakeClock(now)
         val app = App(Db(MemoryStore(), ZONE), NoPlatform(), clock, lang)
-        shot(app, "onboard-0-language")
-        press(app, clock, Key.OK)
-        shot(app, "onboard-0b-safety")
-        press(app, clock, Key.OK)
         shot(app, "onboard-1-name")
         press(app, clock, Key.OK)
         shot(app, "onboard-2-goal")
         press(app, clock, Key.OK)
         shot(app, "onboard-3-template")
-        press(app, clock, Key.OK)
-        shot(app, "onboard-4-style")
         press(app, clock, Key.OK)
         clock.advance(4000)
         shot(app, "home-egg")
@@ -182,8 +176,7 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "rest")
         press(app, clock, Key.STAR)
         shot(app, "rest-menu")
-        press(app, clock, Key.BACK)
-        press(app, clock, Key.D5)
+        press(app, clock, Key.D4)
         shot(app, "picker-recent")
         press(app, clock, Key.RIGHT)
         shot(app, "picker-push")
@@ -192,20 +185,21 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         press(app, clock, Key.BACK)
         press(app, clock, Key.D2, Key.D6)
         shot(app, "picker-t9")
-        press(app, clock, Key.BACK, Key.BACK, Key.BACK)
-        // Superset with the next exercise.
-        press(app, clock, Key.D7)
+        press(app, clock, Key.BACK, Key.BACK, Key.BACK, Key.BACK)
+        // Superset with the next exercise: menu digit 5, then skip the rest.
+        press(app, clock, Key.STAR, Key.D5)
         press(app, clock, Key.OK)
         shot(app, "set-superset")
         press(app, clock, Key.STAR)
         shot(app, "action-menu")
-        press(app, clock, Key.UP, Key.UP)
-        press(app, clock, Key.OK)
+        press(app, clock, Key.D6)
+        shot(app, "menu-exercise")
+        press(app, clock, Key.DOWN, Key.DOWN, Key.OK)
         shot(app, "exercise-setup")
         press(app, clock, Key.BACK)
         press(app, clock, Key.BACK)
         shot(app, "home-workout-open")
-        press(app, clock, Key.OK, Key.STAR, Key.UP, Key.OK)
+        press(app, clock, Key.OK, Key.STAR, Key.D9)
         clock.advance(250)
         shot(app, "summary-jump")
         clock.advance(650)
@@ -214,10 +208,11 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "summary")
         // Level up and growth play after, then the summary waits for OK.
         var n = 0
-        while (app.shotRunning && n++ < 40) {
+        while (!(app.screen as SummaryScreen).final && n++ < 60) {
             clock.advance(250); app.tick()
             if (n == 3) shot(app, "summary-after")
         }
+        clock.advance(500)
         shot(app, "summary-end")
         press(app, clock, Key.OK)
         check(app.screen is HomeScreen) { "summary did not close" }
@@ -227,7 +222,7 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "stats-exercises")
         press(app, clock, Key.RIGHT, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN)
         shot(app, "stats-trophies")
-        press(app, clock, Key.RIGHT, Key.RIGHT)
+        press(app, clock, Key.RIGHT)
         shot(app, "stats-blobdex")
         press(app, clock, Key.BACK, Key.STAR)
         shot(app, "settings")
@@ -241,6 +236,34 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         shot(app, "about-grow")
         press(app, clock, Key.DOWN)
         shot(app, "about-safety")
+    }
+
+    // ---- A workout with new records: each PR gets its own beat ----
+    run {
+        val clock = FakeClock(now)
+        val db = Db(MemoryStore(), ZONE)
+        seed(db, now - 86_400_000L, 7)
+        val app = App(db, NoPlatform(), clock, lang)
+        db.launches = 20
+        clock.advance(9000)
+        app.startRoutine()
+        val s = app.session!!
+        for (i in 0 until 2) {
+            val ex = db.exercise(s.item!!.exId)!!
+            val best = db.sets.filter { it.exId == ex.id }.maxOfOrNull { it.weight } ?: 4000
+            app.confirmSet(best + db.stepFor(ex), 8)
+            clock.advance(2000); app.tick()
+            if (app.screen is RestScreen) press(app, clock, Key.OK)
+            app.session?.let { ss -> ss.cur = app.nextUnfinished(ss.cur).coerceAtLeast(0) }
+        }
+        app.clearToasts()
+        app.finishWorkout()
+        clock.advance(2300); app.tick()
+        shot(app, "summary-pr")
+        var n = 0
+        while (!(app.screen as SummaryScreen).final && n++ < 80) { clock.advance(250); app.tick() }
+        clock.advance(500)
+        shot(app, "summary-prs")
     }
 
     // ---- Free workout and custom exercise ----
@@ -285,7 +308,7 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         app.addExercise(db.exercise("goblet_squat")!!)
         app.go(SetScreen(app))
         shot(app, "set-new-exercise")
-        press(app, clock, Key.STAR)
+        press(app, clock, Key.STAR, Key.D6)
         shot(app, "menu-how-to")
     }
 
@@ -475,7 +498,6 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
     Scene.cup(comp, 70, 108, Tier.BRONZE.color); Scene.cup(comp, 81, 108, Tier.SILVER.color)
     Scene.cup(comp, 92, 108, Tier.GOLD.color); Scene.cup(comp, 103, 108, Tier.PLATINUM.color)
     comp.panel(4, 124, 37, 12, Pal.NAVY_LIGHT); Font.draw(comp, "0", 7, 128, Pal.GOLD); Font.draw(comp, "BUSY", 13, 128, Pal.WHITE)
-    Scene.footer(comp, "* MENU  BACK UNDO")
     savePng(comp, File(dir, "components.png"), 4)
 
     // Font specimen.

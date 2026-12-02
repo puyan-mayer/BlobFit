@@ -66,6 +66,14 @@ class Fb(val w: Int = W, val h: Int = H) {
         for (yy in y until y + hh) for (xx in x until x + ww) if ((xx + yy + phase) and 1 == 0) set(xx, yy, c)
     }
 
+    /** A chunky primary button: soft green face with a brown drop edge, label centered. */
+    fun button(x: Int, y: Int, ww: Int, hh: Int, label: String) {
+        fill(x + 1, y, ww - 2, hh - 1, Pal.SOFT_GREEN)
+        fill(x, y + 1, ww, hh - 3, Pal.SOFT_GREEN)
+        fill(x + 1, y + hh - 2, ww - 2, 2, Pal.BROWN)
+        Font.draw(this, label, x + (ww - Font.width(label)) / 2, y + (hh - 2 - 5) / 2, Pal.BLACK)
+    }
+
     fun panel(x: Int, y: Int, ww: Int, hh: Int, bg: Int = Pal.NAVY_LIGHT) {
         fill(x + 1, y, ww - 2, hh, bg)
         fill(x, y + 1, ww, hh - 2, bg)

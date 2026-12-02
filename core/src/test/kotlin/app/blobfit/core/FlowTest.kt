@@ -86,8 +86,8 @@ class FlowTest {
         app.render(Fb())
         app.tap(60, 50)
         assertEquals(0, db.sets.size, "the scene is not a button")
-        app.tap(20, 152)
-        assertEquals(1, db.sets.size, "the OK line is")
+        app.tap(60, 155)
+        assertEquals(1, db.sets.size, "the OK key in the bar is")
     }
 
     @Test fun t9IgnoresSmallWords() {
@@ -111,14 +111,16 @@ class FlowTest {
         assertEquals(Equip.CABLE, again.exercise(picked!!.id)?.equip)
     }
 
-    @Test fun onboardingShowsTheSafetyNoteOnce() {
+    @Test fun firstLaunchToFirstSetIsFivePresses() {
         val db = Db(MemoryStore(), ZONE)
-        val app = App(db, NoPlatform(), FakeClock(now), Lang.EN)
-        app.go(LanguageScreen(app, true))
-        app.key(Key.OK)
-        assertTrue(app.screen is SafetyScreen)
-        app.key(Key.OK)
-        assertTrue(app.screen is NameScreen)
+        val app = App(db, NoPlatform(), FakeClock(now), Lang.DE)
+        assertTrue(app.screen is NameScreen, "no language screen: the phone's language is used")
+        repeat(3) { app.key(Key.OK) } // name, goal, plan
+        assertTrue(app.screen is HomeScreen)
+        assertEquals(false, db.minimal, "everyone starts playful")
+        app.key(Key.OK) // start
+        app.key(Key.OK) // log
+        assertEquals(1, db.sets.size)
     }
 
     @Test fun aboutHasTheSafetyNote() {

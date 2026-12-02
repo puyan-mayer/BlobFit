@@ -12,6 +12,10 @@ class TextEntryScreen(
     val onDone: (String) -> Unit,
     val onCancel: () -> Unit,
     val hint: String? = null,
+    /** Onboarding: which of the three questions this is (pips and the egg), -1 elsewhere. */
+    val step: Int = -1,
+    /** False when there is nowhere to go back to (the first onboarding question). */
+    val canCancel: Boolean = true,
 ) : Screen(app) {
     private var text = initial
     private var lastKey = -1
@@ -40,7 +44,7 @@ class TextEntryScreen(
                 if (text.length < maxLen) text += " "; lastKey = -1
             }
             k == Key.RIGHT -> lastKey = -1
-            k == Key.BACK -> if (text.isEmpty()) onCancel() else { text = text.dropLast(1); lastKey = -1 }
+            k == Key.BACK -> if (text.isEmpty()) { if (canCancel) onCancel() } else { text = text.dropLast(1); lastKey = -1 }
             k == Key.LEFT -> { text = text.dropLast(1); lastKey = -1 }
             k == Key.OK -> onDone(text.trim())
             k == Key.POUND -> { if (clearArmed || text.isEmpty()) text = ""; clearArmed = !clearArmed && text.isNotEmpty(); lastKey = -1 }
@@ -52,19 +56,30 @@ class TextEntryScreen(
         if (text.length < maxLen && (c.isLetterOrDigit() || c in " .,!?-'")) { text += c; lastKey = -1 }
     }
 
+    override val softKeys get() = SoftKeys(
+        center = if (step >= 0) L.next else L.save,
+        right = if (text.isNotEmpty()) L.skDelete else if (canCancel) L.skBack else "",
+    )
+
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.drawShadow(fb, title, 8, 10, Pal.GOLD)
-        val shown = Font.fit(text.uppercase(), fb.w - 20)
-        val x = Font.draw(fb, shown, 8, 40, Pal.WHITE, 1)
-        fb.hline(8, 48, fb.w - 16, Pal.NAVY_LIGHT)
+        Font.drawShadow(fb, title, 8, 8, Pal.GOLD)
+        var fieldY = 34
+        if (step >= 0) {
+            Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(3), 9, step, 3)
+            Scene.ground(fb, 74, now)
+            drawAnim(fb, "egg_idle", 0, 64, 74, 2)
+            fb.fill(0, 76, fb.w, Scene.BAR_Y - 76, Pal.NAVY)
+            fieldY = 86
+        }
+        fb.fill(8, fieldY, fb.w - 16, 16, Pal.NAVY_LIGHT)
+        val shown = Font.fit(text.uppercase(), fb.w - 26)
+        val x = Font.draw(fb, shown, 12, fieldY + 6, Pal.WHITE, 1)
         val pending = now - lastTime < MULTI_TAP_MS && lastKey >= 0
-        if (pending) fb.hline(x - 4, 47, 3, Pal.GOLD) else if ((now / 400) % 2 == 0L) fb.vline(x, 39, 7, Pal.GOLD)
-        hint?.let { Font.wrap(it, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 60 + i * 8, Pal.HINT) } }
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.save, 22, 124, Pal.WHITE)
-        hit(0, 118, fb.w, 16, Key.OK)
-        if (clearArmed) Scene.hint(fb, L.poundAgainClears)
-        else if (app.showHints) Scene.hint(fb, L.textHint)
+        if (pending) fb.hline(x - 4, fieldY + 12, 3, Pal.GOLD) else if ((now / 400) % 2 == 0L) fb.vline(x + 1, fieldY + 4, 7, Pal.WHITE)
+        hint?.let { Font.wrap(it, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, fieldY + 24 + i * 8, Pal.SHADE) } }
+        if (clearArmed) Font.center(fb, L.poundAgainClears, 142, Pal.PINK)
+        else if (app.showHints) Font.center(fb, L.textHint, 142, Pal.HINT)
     }
 
     companion object { const val MULTI_TAP_MS = 900L }
@@ -87,7 +102,7 @@ class LanguageScreen(app: App, val onboarding: Boolean) : Screen(app) {
         when (k) {
             Key.UP, Key.LEFT -> { sel = (sel - 1).mod(Lang.entries.size); app.setLang(Lang.entries[sel]) }
             Key.DOWN, Key.RIGHT -> { sel = (sel + 1).mod(Lang.entries.size); app.setLang(Lang.entries[sel]) }
-            Key.OK -> { app.setLang(Lang.entries[sel]); app.go(if (onboarding) SafetyScreen(app) else SettingsScreen(app)) }
+            Key.OK -> { app.setLang(Lang.entries[sel]); app.go(if (onboarding) NameScreen(app, true) else SettingsScreen(app)) }
             Key.BACK -> if (!onboarding) app.go(SettingsScreen(app))
             else -> {}
         }
@@ -105,9 +120,10 @@ class LanguageScreen(app: App, val onboarding: Boolean) : Screen(app) {
             app.hits += Hit(4, y, fb.w - 8, 14, null, i)
         }
         Scene.ground(fb, 120, now, lanternX = 200)
-        Font.draw(fb, "OK", 8, 136, Pal.GOLD); Font.draw(fb, L.next, 22, 136, Pal.WHITE)
-        hit(0, 130, fb.w, 14, Key.OK)
+        fb.fill(0, 122, fb.w, Scene.BAR_Y - 122, Pal.DARK_GREEN)
     }
+
+    override val softKeys get() = SoftKeys(center = if (onboarding) L.next else L.save, right = if (onboarding) "" else L.skBack)
 }
 
 class NameScreen(app: App, val onboarding: Boolean) : Screen(app) {
@@ -121,10 +137,14 @@ class NameScreen(app: App, val onboarding: Boolean) : Screen(app) {
             if (onboarding) app.go(GoalScreen(app, true)) else app.go(SettingsScreen(app))
         },
         onCancel = { if (!onboarding) app.go(SettingsScreen(app)) },
+        step = if (onboarding) 0 else -1,
+        canCancel = !onboarding,
     )
 
     override fun key(k: Key) = entry.key(k)
+    override fun char(c: Char) = entry.char(c)
     override fun render(fb: Fb) = entry.render(fb)
+    override val softKeys get() = entry.softKeys
 }
 
 class GoalScreen(app: App, val onboarding: Boolean) : Screen(app) {
@@ -145,15 +165,15 @@ class GoalScreen(app: App, val onboarding: Boolean) : Screen(app) {
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, L.weeklyGoal, 8, 10, Pal.GOLD)
-        if (onboarding) Font.draw(fb, "2/4", fb.w - 8 - Font.width("2/4"), 10, Pal.HINT)
+        if (onboarding) Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(3), 11, 1, 3)
         Font.centerShadow(fb, "$goal", 44, Pal.WHITE, 4)
         Scene.chevrons(fb, 60, 34, 74, Pal.GOLD)
         Font.center(fb, L.workoutsAWeek, 82, Pal.SHADE)
         hit(0, 20, fb.w, 34, Key.UP); hit(0, 56, fb.w, 34, Key.DOWN)
         Font.wrap(L.noDaily, fb.w - 16).forEachIndexed { i, l -> Font.center(fb, l, 100 + i * 8, Pal.HINT) }
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.next, 22, 124, Pal.WHITE)
-        hit(0, 118, fb.w, 16, Key.OK)
     }
+
+    override val softKeys get() = SoftKeys(center = if (onboarding) L.next else L.save, right = L.skBack)
 }
 
 class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
@@ -184,8 +204,11 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
             db.setRoutines(Templates.routines(t))
             db.nextRoutine = 0
         }
-        if (onboarding) app.go(StyleScreen(app, true))
-        else { app.toast(L.routinesLoaded, Pal.SOFT_GREEN); app.go(SettingsScreen(app)) }
+        if (onboarding) {
+            // Last of the three questions: everyone starts playful, Home waits with the egg.
+            db.onboarded = true
+            app.go(HomeScreen(app))
+        } else { app.toast(L.routinesLoaded, Pal.SOFT_GREEN); app.go(SettingsScreen(app)) }
     }
 
     override fun tapRow(i: Int) { if (i == sel) choose() else sel = i }
@@ -193,7 +216,7 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, if (onboarding) L.starterPlan else L.loadTemplate, 8, 10, Pal.GOLD)
-        if (onboarding) Font.draw(fb, "3/4", fb.w - 8 - Font.width("3/4"), 10, Pal.HINT)
+        if (onboarding) Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(3), 11, 2, 3)
         opts.forEachIndexed { i, t ->
             val y = 30 + i * 18
             if (i == sel) fb.panel(4, y, fb.w - 8, 14, Pal.SOFT_GREEN)
@@ -202,9 +225,12 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
         }
         val desc = L.templateDesc(opts[sel])
         Font.wrap(desc, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 94 + i * 8, Pal.SHADE) }
-        if (!onboarding) Font.draw(fb, L.replacesRoutines, 8, 110, Pal.PINK)
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, if (onboarding) L.next else L.start, 22, 124, Pal.WHITE)
+        if (!onboarding) Font.draw(fb, L.replacesRoutines, 8, 118, Pal.PINK)
+        // The health note, once, before the first workout. The full text is in About.
+        else Font.wrap(L.safetyShort, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 126 + i * 8, Pal.HINT) }
     }
+
+    override val softKeys get() = SoftKeys(center = if (onboarding) L.start else L.pick, right = L.skBack)
 }
 
 // =====================================================================
@@ -214,7 +240,6 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
 class SettingsScreen(app: App) : Screen(app) {
     override val animated get() = false
     private var sel = 0
-    private var status: Pair<String, Int>? = null
 
     /** One settings row: what it shows, what OK does, and what LEFT and RIGHT do (if anything). */
     private class Row(val label: String, val value: String = "", val step: ((Int) -> Unit)? = null, val run: () -> Unit)
@@ -232,7 +257,7 @@ class SettingsScreen(app: App) : Screen(app) {
         toggle(L.keyHints, app.showHints) { db.hints = it },
         toggle(L.minimalMode, db.minimal) { db.minimal = it },
         Row(L.exportData) {
-            status = if (app.platform.export(db.exportJson(), db.exportCsv())) L.exported to Pal.SOFT_GREEN else L.exportFailed to Pal.PINK
+            if (app.platform.export(db.exportJson(), db.exportCsv())) app.toast(L.exported, Pal.SOFT_GREEN) else app.toast(L.exportFailed, Pal.PINK)
         },
         Row(L.restoreBackup) {
             app.go(ConfirmScreen(app, L.restoreBackup + "?", L.restoreBody, L.pickFile,
@@ -260,15 +285,16 @@ class SettingsScreen(app: App) : Screen(app) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, L.settings, 8, 10, Pal.GOLD)
         rows.forEachIndexed { i, row ->
-            val y = 22 + i * 12
-            if (i == sel) fb.panel(4, y, fb.w - 8, 11, Pal.SOFT_GREEN)
+            val y = 22 + i * 11
+            if (i == sel) fb.panel(4, y, fb.w - 8, 10, Pal.SOFT_GREEN)
             val c = if (i == sel) Pal.BLACK else Pal.WHITE
             Font.draw(fb, row.label, 9, y + 3, c)
             if (row.value.isNotEmpty()) Font.draw(fb, row.value, fb.w - 9 - Font.width(row.value), y + 3, if (i == sel) Pal.BLACK else Pal.SHADE)
             app.hits += Hit(4, y, fb.w - 8, 11, null, i)
         }
-        status?.let { (st, c) -> Font.draw(fb, Font.fit(st, fb.w - 16), 8, 154, c) }
     }
+
+    override val softKeys get() = SoftKeys(center = L.pick, right = L.skBack)
 }
 
 /**
@@ -293,6 +319,8 @@ class ConfirmScreen(
 
     override fun tapRow(i: Int) { if (i == sel) key(Key.OK) else sel = i }
 
+    override val softKeys get() = SoftKeys(center = L.pick, right = L.skBack)
+
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, Font.fit(title, fb.w - 16), 8, 10, Pal.GOLD)
@@ -306,67 +334,11 @@ class ConfirmScreen(
     }
 }
 
-/** Last onboarding step: playful or minimal. Settings has the same switch. */
-class StyleScreen(app: App, val onboarding: Boolean) : Screen(app) {
-    override val animated get() = false
-    private var sel = if (db.minimal) 1 else 0
 
-    override fun key(k: Key) {
-        when (k) {
-            Key.UP, Key.DOWN -> sel = 1 - sel
-            Key.OK -> choose()
-            Key.BACK -> app.go(TemplateScreen(app, true))
-            else -> {}
-        }
-    }
-
-    private fun choose() {
-        db.minimal = sel == 1
-        db.onboarded = true
-        app.go(HomeScreen(app))
-    }
-
-    override fun tapRow(i: Int) { if (i == sel) choose() else sel = i }
-
-    override fun render(fb: Fb) {
-        Scene.sky(fb, now)
-        Font.drawShadow(fb, L.style, 8, 10, Pal.GOLD)
-        Font.draw(fb, "4/4", fb.w - 8 - Font.width("4/4"), 10, Pal.HINT)
-        listOf(L.playful, L.minimal).forEachIndexed { i, t ->
-            val y = 30 + i * 18
-            if (i == sel) fb.panel(4, y, fb.w - 8, 14, Pal.SOFT_GREEN)
-            Font.draw(fb, t, 10, y + 5, if (i == sel) Pal.BLACK else Pal.WHITE)
-            app.hits += Hit(4, y, fb.w - 8, 14, null, i)
-        }
-        val desc = if (sel == 0) L.playfulDesc else L.minimalDesc
-        Font.wrap(desc.uppercase(), fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 72 + i * 8, Pal.SHADE) }
-        Font.wrap(L.changeLater.uppercase(), fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 100 + i * 8, Pal.HINT) }
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.start, 22, 124, Pal.WHITE)
-        hit(0, 118, fb.w, 16, Key.OK)
-    }
-}
-
-/** Shown once before the name, and again in About: BlobFit is no medical advice. */
-class SafetyScreen(app: App) : Screen(app) {
-    override val animated get() = false
-    override fun key(k: Key) {
-        when (k) {
-            Key.OK -> app.go(NameScreen(app, true))
-            Key.BACK -> app.go(LanguageScreen(app, true))
-            else -> {}
-        }
-    }
-    override fun render(fb: Fb) {
-        Scene.sky(fb, now)
-        Font.drawShadow(fb, L.safetyTitle, 8, 10, Pal.GOLD)
-        Font.wrap(L.safetyText, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 26 + i * 9, Pal.SHADE) }
-        Font.draw(fb, "OK", 8, 136, Pal.GOLD); Font.draw(fb, L.understood, 22, 136, Pal.WHITE)
-        hit(0, 130, fb.w, 14, Key.OK)
-    }
-}
 
 class AboutScreen(app: App) : Screen(app) {
     override val animated get() = page == 0
+    override val softKeys get() = SoftKeys(center = if (page == 2 && CONTACT_EMAIL.isNotEmpty()) L.writeMail else "", right = L.skBack)
     private var page = 0
     override fun key(k: Key) {
         when (k) {
@@ -385,7 +357,7 @@ class AboutScreen(app: App) : Screen(app) {
         if (page == 1) {
             Font.drawShadow(fb, L.growTitle, 8, 10, Pal.GOLD)
             Font.wrap(L.growRules, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 26 + i * 9, Pal.SHADE) }
-            Font.center(fb, L.aboutSafety, 150, Pal.SHADE)
+            Font.center(fb, L.aboutSafety, 142, Pal.SHADE)
             return
         }
         if (page == 2) {
@@ -396,8 +368,6 @@ class AboutScreen(app: App) : Screen(app) {
                 val y = 32 + lines.size * 8
                 Font.drawShadow(fb, L.feedback, 8, y, Pal.GOLD)
                 Font.draw(fb, Font.fit(CONTACT_EMAIL.uppercase(), fb.w - 16), 8, y + 12, Pal.WHITE)
-                Font.draw(fb, "OK", 8, 150, Pal.GOLD); Font.draw(fb, L.writeMail, 22, 150, Pal.WHITE)
-                hit(0, 144, fb.w, 14, Key.OK)
             }
             return
         }
@@ -405,11 +375,12 @@ class AboutScreen(app: App) : Screen(app) {
         Font.center(fb, "T9 GYM BUDDY  $VERSION", 34, Pal.SHADE)
         Scene.ground(fb, 100, now)
         drawBlob(fb, 64, 100, 2, Pose(Arms.FLEX, face = Face.HAPPY))
-        fb.fill(0, 102, fb.w, 58, Pal.NAVY)
-        Font.wrap(L.aboutText, fb.w - 16)
-            .forEachIndexed { i, l -> Font.center(fb, l, 108 + i * 7, Pal.HINT) }
-        Font.wrap(L.license, fb.w - 16).forEachIndexed { i, l -> Font.center(fb, l, 132 + i * 7, Pal.HINT) }
-        Font.center(fb, L.aboutMore, 150, Pal.SHADE)
+        fb.fill(0, 102, fb.w, Scene.BAR_Y - 102, Pal.NAVY)
+        var y = 106
+        Font.wrap(L.aboutText, fb.w - 16).forEach { l -> Font.center(fb, l, y, Pal.HINT); y += 7 }
+        y += 1
+        Font.wrap(L.license, fb.w - 16).forEach { l -> Font.center(fb, l, y, Pal.HINT); y += 7 }
+        Font.center(fb, L.aboutMore, maxOf(y + 1, 144), Pal.SHADE)
     }
 
     companion object {
@@ -459,9 +430,11 @@ class RoutinesScreen(app: App) : Screen(app) {
         Font.drawShadow(fb, L.routines, 8, 10, Pal.GOLD)
         val names = db.routines.map { L.routineName(it.id, it.name).uppercase() + "  " + it.items.size } + L.newRoutine
         val colors = db.routines.mapIndexed { i, _ -> if (i == db.nextRoutine.mod(maxOf(1, db.routines.size))) Pal.GOLD else Pal.WHITE } + Pal.HINT
-        Scene.list(fb, names, sel, 4, 24, fb.w - 9, 10, rowH = 13, hits = app.hits, colors = colors)
-        if (app.showHints) Scene.hint(fb, L.goldNext)
+        Scene.list(fb, names, sel, 4, 24, fb.w - 9, 9, rowH = 13, hits = app.hits, colors = colors)
+        if (app.showHints) Font.center(fb, L.goldNext, 144, Pal.HINT)
     }
+
+    override val softKeys get() = SoftKeys(center = L.pick, right = L.skBack)
 }
 
 class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
@@ -531,7 +504,9 @@ class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
         val names = routine.items.map { "${it.sets}X  " + (db.exercise(it.exId)?.label()?.uppercase() ?: "?") } + L.addExerciseRow
         val colors = routine.items.map { Pal.WHITE } + Pal.HINT
         Scene.list(fb, names, sel, 4, 24, fb.w - 9, 9, rowH = 13, hits = app.hits, colors = colors)
-        if (confirmDelete) Scene.hint(fb, L.pressToDelete, fb.h - 10)
-        else if (app.showHints) Scene.hint(fb, L.routineHint)
+        if (confirmDelete) Font.center(fb, L.pressToDelete, 144, Pal.PINK)
+        else if (app.showHints) Font.center(fb, L.routineHint, 144, Pal.HINT)
     }
+
+    override val softKeys get() = SoftKeys(left = L.skMenu, center = L.skSwap, right = L.skBack)
 }

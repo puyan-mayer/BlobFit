@@ -42,11 +42,12 @@ class AnimTest {
         assertEquals("workout_done", app.oneShot?.anim?.id)
         var n = 0
         val fb = Fb()
-        while (app.shotRunning && n++ < 200) { clock.advance(250); app.tick(); app.render(fb) }
+        while (!(app.screen as SummaryScreen).final && n++ < 200) { clock.advance(250); app.tick(); app.render(fb) }
+        clock.advance(1000); app.tick()
         assertTrue(app.screen is SummaryScreen, "summary waits for a key")
         app.key(Key.OK)
-        assertTrue(app.screen is HomeScreen, "OK goes home")
-        assertTrue(!(app.platform as NoPlatform).exited, "the app does not close itself")
+        assertTrue(app.screen is HomeScreen, "OK closes")
+        assertTrue((app.platform as NoPlatform).exited, "close leaves the app, as on a real phone")
     }
 
     @Test fun pokeEveryTenthSaysHey() {

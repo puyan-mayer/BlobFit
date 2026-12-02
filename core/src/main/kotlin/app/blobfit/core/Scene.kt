@@ -57,39 +57,49 @@ object Scene {
     }
 
     /** Gold headline bar at the top. */
-    fun header(fb: Fb, title: String, right: String? = null) {
-        fb.fill(0, 0, fb.w, 9, Pal.BLACK)
-        val maxW = fb.w - 4 - (right?.let { Font.width(it) + 4 } ?: 0)
-        Font.draw(fb, Font.fit(title, maxW), 2, 2, Pal.GOLD)
-        if (right != null) Font.draw(fb, right, fb.w - 2 - Font.width(right), 2, Pal.WHITE)
-    }
-
-    /** Footer key hints (one or two lines). */
-    fun footer(fb: Fb, vararg lines: String) {
-        val h = lines.size * 7 + 1
-        val y = fb.h - h
-        fb.fill(0, y, fb.w, h, Pal.BLACK)
-        lines.forEachIndexed { i, l -> Font.center(fb, l, y + 1 + i * 7, Pal.SHADE) }
-    }
-
-    /** One quiet hint line at the bottom, no bar. */
-    fun hint(fb: Fb, text: String, y: Int = fb.h - 8) {
-        Font.center(fb, text, y, Pal.HINT)
-    }
+    /** Top of the soft key bar: everything a screen draws stays above this line. */
+    const val BAR_Y = 151
 
     /**
-     * The one action line at the bottom: "OK <label>" always, "* MENU" only with hints on.
-     * It is the only place a tap means OK, so a stray touch on the scene does nothing.
+     * The soft key bar at the bottom of every screen: left is * (or the left soft key), center OK,
+     * right BACK (or the right soft key). It never hides, so every key is always labelled.
+     * Taps on the bar press the key under the finger.
      */
-    fun action(app: App, fb: Fb, label: String, menu: Boolean, y: Int = fb.h - 8) {
-        Font.draw(fb, "OK", 8, y, Pal.GOLD)
-        Font.draw(fb, label, 22, y, Pal.WHITE)
-        app.hits += Hit(0, y - 4, 72, 14, Key.OK)
-        if (menu) {
-            Font.draw(fb, L.menuKey, fb.w - 8 - Font.width(L.menuKey), y, Pal.HINT)
-            app.hits += Hit(72, y - 4, fb.w - 72, 14, Key.STAR)
+    fun softbar(app: App, fb: Fb, k: SoftKeys) {
+        val y = BAR_Y
+        fb.fill(0, y, fb.w, fb.h - y, Pal.BLACK)
+        fb.hline(0, y, fb.w, Pal.NAVY_LIGHT)
+        if (k.left.isNotEmpty()) {
+            Font.draw(fb, k.left, 2, y + 2, Pal.SHADE)
+            app.hits += Hit(0, y - 3, 40, fb.h - y + 3, k.leftKey)
+        }
+        if (k.center.isNotEmpty()) {
+            val w = Font.width("OK ") + Font.width(k.center)
+            val x = (fb.w - w) / 2
+            Font.draw(fb, "OK", x, y + 2, Pal.GOLD)
+            Font.draw(fb, k.center, x + Font.width("OK "), y + 2, Pal.WHITE)
+            app.hits += Hit(40, y - 3, 40, fb.h - y + 3, Key.OK)
+        }
+        if (k.right.isNotEmpty()) {
+            Font.draw(fb, k.right, fb.w - 2 - Font.width(k.right), y + 2, Pal.SHADE)
+            app.hits += Hit(80, y - 3, 40, fb.h - y + 3, k.rightKey)
         }
     }
+
+    /** Pixel boxes for sets: done filled green, the current one gold, the rest dim. */
+    fun pips(fb: Fb, x: Int, y: Int, done: Int, total: Int) {
+        for (i in 0 until total) {
+            val px = x + i * 6
+            when {
+                i < done -> fb.fill(px, y, 4, 4, Pal.SOFT_GREEN)
+                i == done -> fb.rect(px, y, 4, 4, Pal.GOLD)
+                else -> fb.rect(px, y, 4, 4, Pal.NAVY_LIGHT)
+            }
+        }
+    }
+
+    /** Width of [total] pips. */
+    fun pipsWidth(total: Int) = if (total <= 0) 0 else total * 6 - 2
 
     /** Small gold up and down chevrons around a value. */
     fun chevrons(fb: Fb, cx: Int, top: Int, bottom: Int, c: Int) {

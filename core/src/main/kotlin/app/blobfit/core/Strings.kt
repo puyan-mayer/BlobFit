@@ -39,20 +39,28 @@ object L {
     val continueWorkout get() = t("CONTINUE WORKOUT", "TRAINING FORTSETZEN")
     val startFree get() = t("START FREE WORKOUT", "FREIES TRAINING")
     fun startRoutine(name: String) = t("START $name", "$name STARTEN")
-    val freeSwitch get() = t("${Font.LEFT} FREE WORKOUT  NEXT ${Font.RIGHT}", "${Font.LEFT} FREIES TRAINING  PLAN ${Font.RIGHT}")
-    val freeOnly get() = t("${Font.LEFT} FREE WORKOUT", "${Font.LEFT} FREIES TRAINING")
-    val homeHint get() = t("* MENU    # STATS", "* MENÜ    # STATISTIK")
+    fun weekLine(done: Int, goal: Int) = t("$done OF $goal THIS WEEK", "$done VON $goal DIESE WOCHE")
+    val freeShort get() = t("FREE", "FREI")
 
     // Set screen
-    fun setOf(n: Int, m: Int) = t("SET $n OF $m", "SATZ $n VON $m")
     fun set(n: Int) = t("SET $n", "SATZ $n")
     fun setShort(n: Int, m: Int) = t("SET $n/$m", "SATZ $n/$m")
+    fun setOf(n: Int, m: Int) = t("SET $n OF $m", "SATZ $n VON $m")
+    fun lastTime(v: String) = t("LAST TIME $v", "LETZTES MAL $v")
+    fun prevSet(n: Int, v: String) = t("SET $n: $v", "SATZ $n: $v")
+    val setTeach get() = t("${Font.LEFT}${Font.RIGHT} SWITCH  0-9 TYPE", "${Font.LEFT}${Font.RIGHT} WECHSELN  0-9 TIPPEN")
     val superset get() = t("SUPERSET", "SUPERSATZ")
     val newHowTo get() = t("NEW? * HOW TO", "NEU? * ANLEITUNG")
-    val moreThanLast get() = t("${Font.UP} MORE THAN LAST TIME", "${Font.UP} MEHR ALS LETZTES MAL")
-    val doneWord get() = t("DONE", "FERTIG")
-    val skipWord get() = t("SKIP REST", "WEITER")
-    val menuKey get() = t("* MENU", "* MENÜ")
+    // Soft key bar labels.
+    val skMenu get() = t("MENU", "MENÜ")
+    val skStats get() = "STATS"
+    val skLog get() = t("LOG SET", "EINTRAGEN")
+    val skSkip get() = t("SKIP", "WEITER")
+    val skUndo get() = t("UNDO", "ZURÜCK")
+    val skBack get() = t("BACK", "ZURÜCK")
+    val skClose get() = t("CLOSE", "SCHLIESSEN")
+    val skDelete get() = t("DELETE", "LÖSCHEN")
+    val skClear get() = t("CLEAR", "LEEREN")
     val freeWorkout get() = t("FREE WORKOUT", "FREIES TRAINING")
     val pickExercise get() = t("PICK AN EXERCISE", "ÜBUNG WÄHLEN")
 
@@ -64,9 +72,9 @@ object L {
     // Menus
     val workout get() = t("WORKOUT", "TRAINING")
     val howToDoIt get() = t("HOW TO DO IT", "ANLEITUNG")
-    val undoLastSet get() = t("UNDO LAST SET", "LETZTEN SATZ RÜCKGÄNGIG")
-    val nextExercise get() = t("NEXT EXERCISE", "NÄCHSTE ÜBUNG")
-    val machineBusy get() = t("MACHINE BUSY", "GERÄT BELEGT")
+    val undoLastSet get() = t("UNDO LAST SET", "SATZ RÜCKGÄNGIG")
+    val doItLater get() = t("DO IT LATER", "SPÄTER MACHEN")
+    val thisExercise get() = t("THIS EXERCISE...", "DIESE ÜBUNG...")
     val supersetWithNext get() = t("SUPERSET WITH NEXT", "SUPERSATZ MIT NÄCHSTER")
     val unlinkSuperset get() = t("UNLINK SUPERSET", "SUPERSATZ LÖSEN")
     val addExercise get() = t("ADD EXERCISE", "ÜBUNG HINZUFÜGEN")
@@ -74,9 +82,6 @@ object L {
     val extraSet get() = t("EXTRA SET", "EXTRASATZ")
     val exerciseSetup get() = t("EXERCISE SETUP", "ÜBUNG EINRICHTEN")
     val finishWorkout get() = t("FINISH WORKOUT", "TRAINING BEENDEN")
-    val restOptions get() = t("REST MENU", "PAUSENMENÜ")
-    val lessRest get() = t("15 S LESS REST", "15 S KÜRZER")
-    val moreRest get() = t("15 S MORE REST", "15 S LÄNGER")
 
     // Toasts and reactions
     val movedToEnd get() = t("MOVED TO END", "ANS ENDE VERSCHOBEN")
@@ -100,9 +105,8 @@ object L {
     val groupWord get() = t("GROUP", "GRUPPE")
     val equipWord get() = t("EQUIPMENT", "AUSRÜSTUNG")
     val pickerHint get() = t("2-9 SEARCH   # HOW TO", "2-9 SUCHE   # ANLEITUNG")
-    val pickerSearchHint get() = t("* CLEAR   # HOW TO", "* LÖSCHEN   # ANLEITUNG")
     val works get() = t("WORKS", "TRAINIERT")
-    val backToSet get() = t("BACK TO SET", "ZURÜCK ZUM SATZ")
+    val backToSet get() = t("BACK TO SET", "ZUM SATZ")
 
     /** Muscle groups: gym words in English, all four translated in German. */
     fun group(g: Group) = when (g) {
@@ -134,8 +138,17 @@ object L {
 
     // Summary
     fun sets(n: Int) = if (de) (if (n == 1) "1 SATZ" else "$n SÄTZE") else (if (n == 1) "1 SET" else "$n SETS")
+    val newPrBig get() = t("NEW PR!", "REKORD!")
+    val newPrCard get() = t("NEW PR", "NEUER REKORD")
+    fun moreKg(kg: String) = t("+$kg KG ON YOUR BEST", "+$kg KG ÜBER DEINEM BESTWERT")
+    fun lessHelp(kg: String) = t("$kg KG LESS HELP", "$kg KG WENIGER HILFE")
+    fun moreReps(n: Int) = if (de) (if (n == 1) "+1 WDH ÜBER DEINEM BESTWERT" else "+$n WDH ÜBER DEINEM BESTWERT") else (if (n == 1) "+1 REP ON YOUR BEST" else "+$n REPS ON YOUR BEST")
+    fun morePrs(n: Int) = t("+$n MORE", "+$n WEITERE")
+    fun xpPlus(n: Int) = "+$n XP"
+    val weekGoalHit get() = t("WEEK GOAL HIT!", "WOCHENZIEL!")
+    fun minutes(n: Int) = "$n MIN"
+    val minimalTip get() = t("TIP: MINIMAL MODE IN * MENU", "TIPP: MINIMAL-MODUS IM * MENÜ")
     fun newPrs(n: Int) = if (de) (if (n == 1) "1 NEUER REKORD!" else "$n NEUE REKORDE!") else (if (n == 1) "1 NEW PR!" else "$n NEW PRS!")
-    val homeWord get() = t("BACK HOME", "ZUM START")
 
     // Stats
     val statTabs get() = listOf(t("STATS", "STATISTIK"), t("EXERCISES", "ÜBUNGEN"), t("TROPHIES", "TROPHÄEN"), "BLOBDEX")
@@ -175,7 +188,7 @@ object L {
     val safetyText get() = t(
         "BLOBFIT IS A LOGBOOK, NOT MEDICAL ADVICE. WARM UP, START LIGHT AND STOP IF SOMETHING HURTS. IF YOU HAVE A HEALTH CONDITION, ASK A DOCTOR FIRST.",
         "BLOBFIT IST EIN TRAININGSBUCH, KEINE MEDIZINISCHE BERATUNG. WÄRM DICH AUF, STARTE LEICHT UND HÖR AUF, WENN ETWAS WEHTUT. MIT VORERKRANKUNG ERST ÄRZTLICH ABKLÄREN.")
-    val understood get() = t("GOT IT", "VERSTANDEN")
+    val safetyShort get() = t("NOT MEDICAL ADVICE. START LIGHT, STOP IF IT HURTS.", "KEINE MEDIZINISCHE BERATUNG. LEICHT STARTEN, BEI SCHMERZ AUFHÖREN.")
     val feedback get() = t("FEEDBACK", "FEEDBACK")
     val writeMail get() = t("WRITE", "SCHREIBEN")
     val aboutSafety get() = "${Font.DOWN} $safetyTitle"
@@ -198,7 +211,7 @@ object L {
     fun tier(tr: Tier) = when (tr) { Tier.BRONZE -> "BRONZE"; Tier.SILVER -> t("SILVER", "SILBER"); Tier.GOLD -> "GOLD"; Tier.PLATINUM -> t("PLATINUM", "PLATIN") }
 
     // Onboarding
-    val nameYourBlob get() = t("NAME YOUR BLOB", "WIE HEISST DEIN BLOB?")
+    val nameYourBlob get() = t("NAME YOUR BLOB", "DEIN BLOB HEISST")
     val blobName get() = t("BLOB NAME", "BLOB-NAME")
     val nameHint get() = t("TYPE A NAME OR PRESS OK TO KEEP THIS ONE.", "TIPPE EINEN NAMEN ODER BEHALTE IHN MIT OK.")
     val textHint get() = t("BACK DELETE   0 SPACE", "ZURÜCK LÖSCHT   0 LEER")
@@ -227,9 +240,6 @@ object L {
     val style get() = t("STYLE", "STIL")
     val playful get() = t("PLAYFUL", "VERSPIELT")
     val minimal get() = t("MINIMAL", "MINIMAL")
-    val playfulDesc get() = t("Hearts, stars, wishes, trophy toasts and big celebrations.", "Herzen, Sterne, Wünsche, Trophäen-Popups und große Feiern.")
-    val minimalDesc get() = t("Just logging, the rest timer and a growing blob. Trophies unlock quietly in stats.", "Nur Sätze, Pausentimer und ein wachsender Blob. Trophäen landen leise in der Statistik.")
-    val changeLater get() = t("Change it later in settings.", "Später in den Einstellungen änderbar.")
     val exportData get() = t("EXPORT DATA", "DATEN EXPORTIEREN")
     val restoreBackup get() = t("RESTORE BACKUP", "BACKUP LADEN")
     val restoreBody get() = t("REPLACES ALL WORKOUTS, TROPHIES AND YOUR BLOB ON THIS PHONE WITH THE BACKUP.",
@@ -251,7 +261,8 @@ object L {
     val newRoutineTitle get() = t("NEW ROUTINE", "NEUER PLAN")
     val goldNext get() = t("GOLD = NEXT UP", "GOLD = ALS NÄCHSTES")
     val addExerciseRow get() = t("+ ADD EXERCISE", "+ ÜBUNG HINZUFÜGEN")
-    val routineHint get() = t("OK SWAP  ${Font.LEFT}${Font.RIGHT} SETS  * MENU", "OK ÜBUNG  ${Font.LEFT}${Font.RIGHT} SÄTZE  * MENÜ")
+    val routineHint get() = t("${Font.LEFT}${Font.RIGHT} SETS   5 ADD   0 REMOVE", "${Font.LEFT}${Font.RIGHT} SÄTZE   5 NEU   0 WEG")
+    val skSwap get() = t("SWAP", "TAUSCHEN")
     val removeExercise get() = t("REMOVE EXERCISE", "ÜBUNG ENTFERNEN")
     val moveUp get() = t("MOVE UP", "NACH OBEN")
     val moveDown get() = t("MOVE DOWN", "NACH UNTEN")

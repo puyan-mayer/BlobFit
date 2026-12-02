@@ -20,15 +20,31 @@ class TextLimitTest {
     }
 
     @Test fun oneLineHintsFit() = each {
-        for (h in listOf(L.homeHint, L.pickerHint, L.pickerSearchHint, L.routineHint,
-                L.freeSwitch, L.freeOnly, L.statsHint, L.moreThanLast, L.newHowTo, L.textHint)) fits(h, 112)
+        for (h in listOf(L.pickerHint, L.routineHint, L.statsHint, L.newHowTo, L.textHint, L.setTeach,
+                L.goldNext, L.pressToDelete, L.poundAgainClears)) fits(h, 112)
         for (n in 1..9) fits(L.setShort(n, 9), 50)
         fits(L.superset, 50)
         for (g in Group.entries) fits(L.group(g), 60)
         fits(L.bodyweightShort, 26)
-        // Action line: label from x 22 must stay clear of the menu hint on the right.
-        fits(L.homeWord, 120 - 22 - 8)
-        for (a in listOf(L.doneWord, L.skipWord)) fits(a, 120 - 8 - Font.width(L.menuKey) - 22 - 6)
+    }
+
+    /** The three soft key labels never touch each other (A1). */
+    @Test fun softKeyBarsFit() = each {
+        val bars = listOf(
+            SoftKeys(L.skMenu, "", L.skStats), SoftKeys(L.skMenu, L.skLog, L.skDelete), SoftKeys(L.skMenu, L.pick, ""),
+            SoftKeys(L.skMenu, L.skSkip, L.skUndo), SoftKeys("", L.pick, L.skBack), SoftKeys("", L.skClose, L.skStats),
+            SoftKeys("", L.next, L.skDelete), SoftKeys("", L.save, L.skDelete), SoftKeys(L.skClear, L.pick, L.skDelete),
+            SoftKeys(L.skMenu, L.skSwap, L.skBack), SoftKeys("", L.start, L.skBack), SoftKeys("", L.writeMail, L.skBack),
+            SoftKeys("", L.backToSet, L.skBack), SoftKeys("", L.save, L.skBack),
+        )
+        for (b in bars) {
+            val cw = if (b.center.isEmpty()) 0 else Font.width("OK ") + Font.width(b.center)
+            val c0 = (120 - cw) / 2
+            val leftEnd = if (b.left.isEmpty()) 0 else 2 + Font.width(b.left)
+            val rightStart = if (b.right.isEmpty()) 120 else 118 - Font.width(b.right)
+            val ok = if (cw == 0) leftEnd + 4 <= rightStart else leftEnd + 3 <= c0 && c0 + cw + 3 <= rightStart
+            assertTrue(ok, "${L.lang}: bar '${b.left}' '${b.center}' '${b.right}' overlaps")
+        }
     }
 
     @Test fun safetyAndToastsFit() = each {

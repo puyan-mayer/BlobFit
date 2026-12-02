@@ -119,6 +119,8 @@ class Session(
     val item: QItem? get() = queue.getOrNull(cur)
     /** Unsaved edits per exercise on the set screen. */
     val drafts = HashMap<String, Pair<Int, Int>>()
+    /** Per exercise, the value changed last (0 weight, 1 reps): the next set opens there. */
+    val focus = HashMap<String, Int>()
 
     fun toJson(): String = Json.write(mapOf(
         "w" to workoutId, "r" to routineId, "cur" to cur, "ru" to restUntil, "rt" to restTotal,
@@ -166,7 +168,7 @@ class App(
     var pokes = 0
     /** Welcome back plays once per app start. */
     var welcomed = false
-    /** Show footer key hints for the first few app starts. */
+    /** Teaching lines (like "←→ SWITCH  0-9 TYPE") for the first app starts, or as set in Settings. The soft key bar always shows. */
     val showHints get() = db.hints ?: (db.launches <= HINT_LAUNCHES)
 
     /** When the app was opened: the blob wakes up and makes a wish right after. */
@@ -177,7 +179,8 @@ class App(
         db.launches = db.launches + 1
         restoreSession()
         screen = when {
-            !db.onboarded -> LanguageScreen(this, onboarding = true)
+            // Language comes from the phone; onboarding is three questions (A9).
+            !db.onboarded -> NameScreen(this, onboarding = true)
             session != null -> if (session!!.restUntil > now) RestScreen(this) else SetScreen(this)
             else -> HomeScreen(this)
         }
@@ -204,58 +207,6 @@ class App(
         go(if (s.restUntil > now) RestScreen(this) else SetScreen(this))
     }
 
-    /** * on the set screen. */
-    fun workoutMenu(): Screen = MenuScreen(this, L.workout, {
-        val s = session
-        val item = s?.item
-        buildList {
-            val ex = item?.let { db.exercise(it.exId) }
-            val howTo = ex?.let { e -> MenuEntry(L.howToDoIt) { go(HowToScreen(this@App, listOf(e), 0, L.backToSet, onOk = { go(SetScreen(this@App)) }, back = { go(SetScreen(this@App)) })) } }
-            val newToYou = ex != null && db.sets.none { it.exId == ex.id }
-            if (howTo != null && newToYou) add(howTo)
-            if (s != null && db.setsOf(s.workoutId).isNotEmpty()) add(MenuEntry(L.undoLastSet) { undoSet(); go(SetScreen(this@App)) })
-            if (item != null && s.queue.size > 1) add(MenuEntry(L.nextExercise) { moveCur(1); go(SetScreen(this@App)) })
-            if (item != null) {
-                add(MenuEntry(L.machineBusy, Key.D0) { machineBusy(); go(SetScreen(this@App)) })
-                add(MenuEntry(if (item.pair > 0) L.unlinkSuperset else L.supersetWithNext, Key.D7) { toggleSuperset(); go(SetScreen(this@App)) })
-            }
-            add(MenuEntry(L.addExercise, Key.D5) { go(PickerScreen(this@App, PickMode.ADD)) })
-            if (item != null) {
-                add(MenuEntry(L.swapExercise) { go(PickerScreen(this@App, PickMode.SWAP)) })
-                if (!item.open) add(MenuEntry(L.extraSet) { item.planned++; saveSession(); go(SetScreen(this@App)) })
-                if (howTo != null && !newToYou) add(howTo)
-                add(MenuEntry(L.exerciseSetup) { go(ExerciseSetupScreen(this@App, item.exId) { go(SetScreen(this@App)) }) })
-            }
-            add(MenuEntry(L.finishWorkout) { finishWorkout() })
-        }
-    }, back = { go(SetScreen(this)) })
-
-    /** * on the rest screen. Digits work there directly too. */
-    fun restMenu(): Screen = MenuScreen(this, L.restOptions, {
-        val item = session?.item
-        listOf(
-            MenuEntry(L.machineBusy, Key.D0) { machineBusy(); go(RestScreen(this)) },
-            MenuEntry(L.addExercise, Key.D5) { restShortcut(Key.D5) },
-            MenuEntry(if ((item?.pair ?: 0) > 0) L.unlinkSuperset else L.supersetWithNext, Key.D7) { toggleSuperset(); go(RestScreen(this)) },
-            MenuEntry(L.lessRest, Key.D4) { adjustRest(-15); go(RestScreen(this)) },
-            MenuEntry(L.moreRest, Key.D6) { adjustRest(15); go(RestScreen(this)) },
-            MenuEntry(L.finishWorkout) { finishWorkout() },
-        )
-    }, back = { go(RestScreen(this)) })
-
-    /** Number shortcuts on the rest screen. Returns true when handled. */
-    fun restShortcut(k: Key): Boolean {
-        when (k) {
-            Key.D0 -> machineBusy()
-            Key.D5 -> go(PickerScreen(this, PickMode.ADD, back = { go(RestScreen(this)) }, after = { go(RestScreen(this)) }))
-            Key.D7 -> toggleSuperset()
-            Key.D4 -> adjustRest(-15)
-            Key.D6 -> adjustRest(15)
-            else -> return false
-        }
-        return true
-    }
-
     fun setLang(lang: Lang) {
         L.lang = lang
         db.put("lang", lang.code)
@@ -268,9 +219,8 @@ class App(
         db.bumpLater(Counters.KEYS)
         if (db.count(Counters.KEYS) == 1000L) checkTrophies(stats())
         // Any key during a one-shot jumps to its last frame, then is handled normally.
-        // On the summary the first key only skips, a second one closes.
-        val skipped = oneShot?.skip(now) == true
-        if (skipped && screen is SummaryScreen) return
+        // The summary steps through its beats itself.
+        if (screen !is SummaryScreen) oneShot?.skip(now)
         screen.key(k)
     }
 
@@ -337,6 +287,8 @@ class App(
         hits.clear()
         fb.noClip()
         screen.render(fb)
+        fb.noClip()
+        Scene.softbar(this, fb, screen.softKeys)
         drawToast(fb)
     }
 
@@ -446,6 +398,19 @@ class App(
         val sug = Progression.suggest(db, ex, excludeWorkout = s.workoutId)
         val inSession = db.sets.lastOrNull { it.workoutId == s.workoutId && it.exId == item.exId }
         return if (inSession != null) inSession.weight to sug.reps else sug.weight to sug.reps
+    }
+
+    /** The first set of this exercise in the last earlier workout that had it. */
+    fun lastTime(exId: String): SetLog? {
+        val s = session ?: return null
+        val last = db.sets.lastOrNull { it.exId == exId && it.workoutId != s.workoutId } ?: return null
+        return db.setsOf(last.workoutId).firstOrNull { it.exId == exId }
+    }
+
+    /** The latest set of this exercise in the running workout. */
+    fun lastInWorkout(exId: String): SetLog? {
+        val s = session ?: return null
+        return db.setsOf(s.workoutId).lastOrNull { it.exId == exId }
     }
 
     fun progressed(item: QItem): Boolean {
@@ -561,15 +526,6 @@ class App(
         return -1
     }
 
-    /** Move to the previous or next exercise in the queue. */
-    fun moveCur(dir: Int) {
-        val s = session ?: return
-        if (s.queue.size < 2) return
-        s.cur = (s.cur + dir).mod(s.queue.size)
-        sound(Fx.CLICK)
-        saveSession()
-    }
-
     /** Machine busy: move the current exercise to the end of the queue. */
     fun machineBusy() {
         val s = session ?: return
@@ -655,12 +611,35 @@ class App(
         return true
     }
 
+    /** One new best of the workout, with how much it beat the old one by. */
+    class PrInfo(val exId: String, val weight: Int, val reps: Int, val delta: String, val short: String)
+
     class Summary(
         val xp: Int, val sets: Int, val prs: Int, val volumeKg: Long, val level: Int, val levelUp: Boolean,
         val lookBefore: Look = Look(), val lookAfter: Look = Look(),
         val stageBefore: Stage? = null, val stageAfter: Stage = Stage.TEEN, val form: Form = Form.BALANCED,
         val formName: String = "", val weekDone: Int = 0, val goal: Int = 3,
+        val prList: List<PrInfo> = emptyList(), val minutes: Int = 0, val levelFrac: Float = 0f,
     )
+
+    /** The best new record per exercise in this workout, in the order they happened. */
+    fun prsOf(workoutId: Long): List<PrInfo> {
+        val sets = db.setsOf(workoutId)
+        return sets.filter { it.pr }.groupBy { it.exId }.mapNotNull { (exId, prs) ->
+            val ex = db.exercise(exId) ?: return@mapNotNull null
+            val top = prs.last()
+            val before = db.sets.filter { it.exId == exId && it.workoutId != workoutId }
+            if (before.isEmpty()) return@mapNotNull null
+            val best = if (ex.assisted) before.minOf { it.weight } else before.maxOf { it.weight }
+            val reps = top.reps - (before.filter { it.weight == top.weight }.maxOfOrNull { it.reps } ?: 0)
+            val (delta, short) = when {
+                ex.assisted && top.weight < best -> Kg.show(best - top.weight).let { L.lessHelp(it) to "-$it ${L.kg}" }
+                !ex.assisted && top.weight > best -> Kg.show(top.weight - best).let { L.moreKg(it) to "+$it ${L.kg}" }
+                else -> L.moreReps(reps) to "+$reps ${L.reps}"
+            }
+            PrInfo(exId, top.weight, top.reps, delta, short)
+        }.sortedBy { p -> sets.last { it.exId == p.exId && it.pr }.time }
+    }
 
     fun finishWorkout(quiet: Boolean = false) {
         val s = session ?: return
@@ -685,15 +664,20 @@ class App(
         }
         session = null
         db.put("session", null)
+        val prList = prsOf(s.workoutId)
         val after = stats()
         val levelUp = after.level > Stats.levelFor(xpBefore)
         checkTrophies(after)
+        // After the third workout, one quiet tip that a calmer mode exists.
+        if (!db.minimal && db.get("tipMinimal") == null && db.workouts.count { it.end != null } >= 3) db.put("tipMinimal", "1")
         if (quiet) return
         val evoAfter = Evolution(db, now)
         val stageBefore = evoBefore.stage.takeIf { evoBefore.stage != evoAfter.stage && evoBefore.stage != Stage.EGG }
         go(SummaryScreen(this, Summary(after.xp - xpBefore, sets.size, sets.count { it.pr }, after.volume(s.workoutId), after.level, levelUp,
             lookBefore, look(after), stageBefore, evoAfter.stage, evoAfter.shownForm,
-            evoAfter.form?.let { L.form(it) } ?: "", after.doneThisWeek, after.goal)))
+            evoAfter.form?.let { L.form(it) } ?: "", after.doneThisWeek, after.goal,
+            prList, ((now - w.start) / 60_000).toInt(),
+            (after.xp - Stats.xpFor(after.level)).toFloat() / (Stats.xpFor(after.level + 1) - Stats.xpFor(after.level)))))
     }
 
     private var soundFx: Fx? = null

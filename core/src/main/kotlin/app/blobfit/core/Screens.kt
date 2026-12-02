@@ -1,5 +1,11 @@
 package app.blobfit.core
 
+/** The labels of the three soft keys. Empty means the key does nothing special here. */
+data class SoftKeys(
+    val left: String = "", val center: String = "", val right: String = "",
+    val rightKey: Key = Key.BACK, val leftKey: Key = Key.STAR,
+)
+
 abstract class Screen(val app: App) {
     val db get() = app.db
     val now get() = app.now
@@ -10,6 +16,9 @@ abstract class Screen(val app: App) {
     open fun tapRow(i: Int) {}
     open fun tick() {}
     abstract fun render(fb: Fb)
+    /** What the soft key bar shows. Every screen has one; most only say BACK. */
+    open val softKeys: SoftKeys get() = SoftKeys(right = L.skBack)
+
     /** True when this screen moves on its own (a blob, a timer, a cursor) and needs steady redraws. */
     open val animated: Boolean get() = true
 
@@ -110,6 +119,8 @@ class MenuScreen(app: App, val title: String, val entries: () -> List<MenuEntry>
 
     override fun tapRow(i: Int) { if (i == sel) entries()[i].run() else sel = i }
 
+    override val softKeys get() = SoftKeys(center = L.pick, right = L.skBack)
+
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, title, 8, 10, Pal.GOLD)
@@ -124,6 +135,98 @@ class MenuScreen(app: App, val title: String, val entries: () -> List<MenuEntry>
             m.hotkey?.digit?.takeIf { it >= 0 }?.let { Font.draw(fb, "$it", 9, ty, if (i == sel) Pal.BLACK else Pal.GOLD) }
             Font.draw(fb, m.label, 18, ty, c)
             app.hits += Hit(4, y, fb.w - 8, rowH - 2, null, i)
+        }
+    }
+}
+
+/**
+ * The one workout menu, the same from the set and the rest screen (A7).
+ * Every item keeps its digit; an item that cannot be used right now greys out instead of vanishing.
+ */
+class WorkoutMenuScreen(app: App, val fromRest: Boolean) : Screen(app) {
+    override val animated get() = false
+    private var sel = 0
+
+    private class Item(val digit: Int, val label: String, val enabled: Boolean, val run: () -> Unit)
+
+    /** Back where the menu was opened: the rest screen while rest runs, else the set screen. */
+    private fun back() {
+        val s = app.session
+        app.go(if (fromRest && s != null && s.restUntil > now) RestScreen(app) else SetScreen(app))
+    }
+
+    private fun items(): List<Item> {
+        val s = app.session
+        val item = s?.item
+        val hasSet = s != null && db.setsOf(s.workoutId).isNotEmpty()
+        val others = s != null && s.queue.count { !it.finished && it !== item } > 0
+        return listOf(
+            Item(1, L.undoLastSet, hasSet) { app.undoSet(); app.go(SetScreen(app)) },
+            Item(2, L.doItLater, item != null && others) { app.machineBusy(); back() },
+            Item(3, L.swapExercise, item != null) { app.go(PickerScreen(app, PickMode.SWAP, back = { app.go(this) }, after = { back() })) },
+            Item(4, L.addExercise, s != null) { app.go(PickerScreen(app, PickMode.ADD, back = { app.go(this) }, after = { back() })) },
+            Item(5, if ((item?.pair ?: 0) > 0) L.unlinkSuperset else L.supersetWithNext, item != null && (item.pair > 0 || others)) { app.toggleSuperset(); back() },
+            Item(6, L.thisExercise, item != null) { app.go(exerciseMenu()) },
+            Item(9, L.finishWorkout, s != null) { app.finishWorkout() },
+        )
+    }
+
+    /** 6: what belongs to the current exercise only. */
+    private fun exerciseMenu(): Screen {
+        val again = { app.go(WorkoutMenuScreen(app, fromRest)) }
+        return MenuScreen(app, L.thisExercise.trimEnd('.'), {
+            val s = app.session
+            val item = s?.item
+            val ex = item?.let { db.exercise(it.exId) }
+            buildList {
+                if (item != null && !item.open) add(MenuEntry(L.extraSet) { item.planned++; app.saveSession(); back() })
+                if (ex != null) add(MenuEntry(L.howToDoIt) { app.go(HowToScreen(app, listOf(ex), 0, L.backToSet, onOk = { back() }, back = again)) })
+                if (item != null) add(MenuEntry(L.exerciseSetup) { app.go(ExerciseSetupScreen(app, item.exId) { back() }) })
+            }
+        }, back = again)
+    }
+
+    private fun move(d: Int) {
+        val list = items()
+        repeat(list.size) {
+            sel = (sel + d).mod(list.size)
+            if (list[sel].enabled) return
+        }
+    }
+
+    override fun enter() { if (!items()[sel].enabled) move(1) }
+
+    override fun key(k: Key) {
+        val list = items()
+        list.firstOrNull { it.digit == k.digit }?.let { if (it.enabled) it.run(); return }
+        when (k) {
+            Key.UP -> move(-1)
+            Key.DOWN -> move(1)
+            Key.OK -> list[sel].takeIf { it.enabled }?.run?.invoke()
+            Key.BACK, Key.STAR -> back()
+            else -> {}
+        }
+    }
+
+    override fun tapRow(i: Int) {
+        val it = items()[i]
+        if (!it.enabled) return
+        if (i == sel) it.run() else sel = i
+    }
+
+    override val softKeys get() = SoftKeys(center = L.pick, right = L.skBack)
+
+    override fun render(fb: Fb) {
+        Scene.sky(fb, now)
+        Font.drawShadow(fb, L.workout, 8, 8, Pal.GOLD)
+        items().forEachIndexed { i, m ->
+            val y = 22 + i * 15 + (if (m.digit == 9) 6 else 0)
+            val on = i == sel && m.enabled
+            if (on) fb.panel(4, y, fb.w - 8, 13, Pal.SOFT_GREEN)
+            fb.fill(8, y + 2, 9, 9, if (on) Pal.DARK_GREEN else Pal.NAVY_LIGHT)
+            Font.draw(fb, "${m.digit}", 11, y + 4, if (!m.enabled) Pal.HINT else if (on) Pal.WHITE else Pal.GOLD)
+            Font.draw(fb, Font.fit(m.label, fb.w - 30), 22, y + 4, if (!m.enabled) Pal.HINT else if (on) Pal.BLACK else Pal.WHITE)
+            app.hits += Hit(4, y, fb.w - 8, 13, null, i)
         }
     }
 }
@@ -153,6 +256,7 @@ class HomeScreen(app: App) : Screen(app) {
         // First Home view after 8 or more days away: once per app start.
         if (app.hatched && !app.welcomed && st.daysAway >= Rules.WELCOME_BACK_DAYS) { app.welcomed = true; app.play("welcome_back") }
         app.welcomed = true
+        if (db.get("tipMinimal") == "1") { db.put("tipMinimal", "2"); app.toast(L.minimalTip, Pal.SOFT_GREEN) }
     }
 
     /** Key 0 pokes the blob. Every 10th poke in a row it says HEY!. */
@@ -187,22 +291,20 @@ class HomeScreen(app: App) : Screen(app) {
         if (!entered) enter()
         val st = app.stats()
         Scene.sky(fb, now)
-        // Name, level and the week, quietly at the top.
-        Font.drawShadow(fb, Font.fit(db.blobName.uppercase(), 80), 8, 10, Pal.GOLD)
+        // Name and level, then one line for the week. Stars and stage live in Stats.
+        Font.drawShadow(fb, Font.fit(db.blobName.uppercase(), 80), 8, 8, Pal.GOLD)
         val lv = "${L.lv} ${st.level}"
-        Font.draw(fb, lv, fb.w - 8 - Font.width(lv), 10, Pal.SHADE)
+        Font.draw(fb, lv, fb.w - 8 - Font.width(lv), 8, Pal.SHADE)
         val evo = app.evo()
-        // Weekly goal as hearts, one per workout. Consistency stars on the right.
         val playful = !db.minimal
-        if (playful) for (i in 0 until evo.heartSlots) if (i < evo.hearts) Font.draw(fb, "${Font.HEART}", 8 + i * 7, 19, Pal.PINK) else Font.draw(fb, "${Font.HEART_EMPTY}", 8 + i * 7, 19, Pal.HINT)
-        if (playful && app.hatched) for (i in 0 until 4) Font.draw(fb, if (i < evo.stars) "${Font.STAR}" else "${Font.STAR_EMPTY}", fb.w - 8 - (4 - i) * 7 + 1, 19, if (i < evo.stars) Pal.GOLD else Pal.HINT)
-        if (playful && app.hatched) {
-            val f = evo.form
-            val tag = L.stage(evo.stage) + (if (f != null) " ${Font.DOT} " + L.form(f) else "")
-            Font.draw(fb, tag, 8, 28, if (f?.secret == true) Pal.GOLD else Pal.HINT)
+        var wx = 8
+        if (playful) {
+            for (i in 0 until evo.heartSlots) Font.draw(fb, if (i < evo.hearts) "${Font.HEART}" else "${Font.HEART_EMPTY}", 8 + i * 7, 18, if (i < evo.hearts) Pal.PINK else Pal.HINT)
+            wx = 8 + evo.heartSlots * 7 + 2
         }
+        Font.draw(fb, Font.fit(L.weekLine(st.doneThisWeek, st.goal), fb.w - wx - 4), wx, 18, Pal.SHADE)
 
-        val groundY = 108
+        val groundY = 104
         Scene.ground(fb, groundY, now)
         val night = evo.asleepAt(now)
         val sinceOpen = now - app.launchAt
@@ -246,23 +348,29 @@ class HomeScreen(app: App) : Screen(app) {
         }
         if (bubble != null) Scene.bubble(fb, bubble, 64, minOf(50, headY - 4))
 
-        // One clear action.
+        // One clear action as a button, the alternatives named under it.
         val label = when {
             app.session != null -> L.continueWorkout
             db.routines.isEmpty() -> L.startFree
-            else -> L.startRoutine(db.routines[db.nextRoutine.mod(db.routines.size)].let { L.routineName(it.id, it.name) }.uppercase())
+            else -> L.startRoutine(routineLabel(db.nextRoutine))
         }
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD)
-        Font.draw(fb, Font.fit(label, fb.w - 30), 22, 124, Pal.WHITE)
-        hit(0, 118, fb.w, 16, Key.OK)
+        fb.button(6, 114, fb.w - 12, 15, Font.fit(label, fb.w - 46))
+        Font.draw(fb, "OK", 10, 119, Pal.BLACK)
+        hit(4, 112, fb.w - 8, 19, Key.OK)
         if (app.session == null) {
-            val alt = if (db.routines.size > 1) L.freeSwitch else L.freeOnly
-            Font.center(fb, alt, 136, Pal.HINT)
-            hit(0, 134, 60, 12, Key.LEFT); hit(60, 134, 60, 12, Key.RIGHT)
+            Font.draw(fb, "${Font.LEFT} ${L.freeShort}", 8, 137, Pal.SHADE)
+            hit(0, 133, 50, 14, Key.LEFT)
+            if (db.routines.size > 1) {
+                val nx = "${Font.fit(routineLabel(db.nextRoutine + 1), 56)} ${Font.RIGHT}"
+                Font.draw(fb, nx, fb.w - 8 - Font.width(nx), 137, Pal.SHADE)
+                hit(60, 133, 60, 14, Key.RIGHT)
+            }
         }
-        if (app.showHints) Scene.hint(fb, L.homeHint)
-        hit(0, 148, 60, 12, Key.STAR); hit(60, 148, 60, 12, Key.POUND)
     }
+
+    private fun routineLabel(i: Int) = db.routines[i.mod(db.routines.size)].let { L.routineName(it.id, it.name) }.uppercase()
+
+    override val softKeys get() = SoftKeys(left = L.skMenu, right = L.skStats, rightKey = Key.POUND)
 }
 
 // =====================================================================
@@ -285,13 +393,16 @@ class SetScreen(app: App) : Screen(app) {
     private var shownDone = -1
 
     private fun sync() {
-        val item = app.session?.item ?: return
+        val s = app.session ?: return
+        val item = s.item ?: return
         if (item.exId != shownEx || item.done != shownDone) {
             val d = app.draft(item)
             w = d.first; r = d.second
             shownEx = item.exId; shownDone = item.done
             typing = ""
-            field = db.exercise(item.exId).let { if (it != null && (it.bodyweight || it.timed) && w == 0) 1 else 0 }
+            // The next set opens on the field changed last for this exercise (A4).
+            field = s.focus[item.exId]
+                ?: db.exercise(item.exId).let { if (it != null && (it.bodyweight || it.timed) && w == 0) 1 else 0 }
         }
     }
 
@@ -301,14 +412,21 @@ class SetScreen(app: App) : Screen(app) {
         s.drafts[item.exId] = w to r
     }
 
+    /** Remembers which value the person changes for this exercise. */
+    private fun touched() {
+        val s = app.session ?: return
+        val item = s.item ?: return
+        s.focus[item.exId] = field
+    }
+
     override fun key(k: Key) {
         val s = app.session ?: return app.go(HomeScreen(app))
         val item = s.item
         if (item == null) {
             when (k) {
-                Key.OK, Key.D5 -> app.go(PickerScreen(app, PickMode.ADD))
+                Key.OK -> app.go(PickerScreen(app, PickMode.ADD))
                 Key.BACK -> app.endIfEmpty().also { if (app.session != null) app.go(HomeScreen(app)) }
-                Key.STAR -> app.go(app.workoutMenu())
+                Key.STAR -> app.go(WorkoutMenuScreen(app, fromRest = false))
                 else -> {}
             }
             return
@@ -322,20 +440,23 @@ class SetScreen(app: App) : Screen(app) {
                 val d = if (k == Key.UP) 1 else -1
                 if (field == 0) w = (w + d * db.stepFor(ex)).coerceIn(0, 99_900)
                 else r = (r + d).coerceIn(0, 999)
+                touched()
                 saveDraft()
             }
             k == Key.LEFT -> { commitTyping(); field = 0 }
             k == Key.RIGHT -> { commitTyping(); field = 1 }
-            k.digit >= 0 -> typeDigit(k.digit)
+            k.digit >= 0 -> { typeDigit(k.digit); touched() }
             k == Key.POUND -> if (field == 0) {
                 if (typing.isEmpty()) typing = Kg.fmt(w)
                 if (!typing.contains('.')) typing += "."
                 applyTyping()
             }
-            k == Key.STAR -> { commitTyping(); saveDraft(); app.go(app.workoutMenu()) }
-            k == Key.BACK -> {
-                if (typing.isNotEmpty()) { typing = typing.dropLast(1); applyTyping() }
-                else { saveDraft(); app.go(HomeScreen(app)) }
+            k == Key.STAR -> { commitTyping(); saveDraft(); app.go(WorkoutMenuScreen(app, fromRest = false)) }
+            k == Key.BACK -> when {
+                typing.isNotEmpty() -> { typing = typing.dropLast(1); applyTyping() }
+                // Nothing logged yet: an accidental start leaves no trace (A5).
+                db.setsOf(s.workoutId).isEmpty() -> app.endIfEmpty()
+                else -> { saveDraft(); app.go(HomeScreen(app)) }
             }
         }
     }
@@ -362,39 +483,41 @@ class SetScreen(app: App) : Screen(app) {
 
     private fun commitTyping() { if (typing.isNotEmpty()) { typing = ""; saveDraft() } }
 
+    override val softKeys get() = SoftKeys(left = L.skMenu, center = if (app.session?.item == null) L.pick else L.skLog,
+        right = if (typing.isNotEmpty()) L.skDelete else "")
+
     override fun render(fb: Fb) {
         val s = app.session ?: return
         val item = s.item
         Scene.sky(fb, now)
         if (item == null) {
-            Font.drawShadow(fb, L.freeWorkout, 8, 10, Pal.GOLD)
+            Font.drawShadow(fb, L.freeWorkout, 8, 8, Pal.GOLD)
             Scene.ground(fb, 100, now)
             drawAnim(fb, "idle", 0, 64, 100, 2)
-            Font.draw(fb, "OK", 8, 124, Pal.GOLD)
-            Font.draw(fb, L.pickExercise, 22, 124, Pal.WHITE)
-            hit(0, 118, fb.w, 16, Key.OK)
+            fb.fill(0, 102, fb.w, Scene.BAR_Y - 102, Pal.NAVY)
+            Font.center(fb, L.pickExercise, 120, Pal.SHADE)
             return
         }
         sync()
         val ex = db.exercise(item.exId)!!
 
-        // Name, then the equipment badge and the muscle group, set count on the right.
-        // The badge alone tells machine from free weight, so no word competes with "free workout".
-        Font.drawShadow(fb, Font.fit(ex.label().uppercase(), fb.w - 10), 5, 5, Pal.GOLD)
-        Equipment.drawBadge(fb, Equipment.badgeOf(ex), 5, 13)
-        Font.draw(fb, L.group(ex.group), 18, 15, Pal.SHADE)
-        val setText = if (item.pair > 0) L.superset else if (item.open) L.set(item.done + 1) else L.setShort(item.done + 1, item.planned)
-        Font.draw(fb, setText, fb.w - 5 - Font.width(setText), 15, if (item.pair > 0) Pal.PINK else Pal.SHADE)
+        // Line 1: the exercise and where it sits in the queue. Line 2: the set and its pips.
+        val pos = "${s.cur + 1}/${s.queue.size}"
+        Font.draw(fb, pos, fb.w - 5 - Font.width(pos), 4, Pal.HINT)
+        Font.drawShadow(fb, Font.fit(ex.label().uppercase(), fb.w - 14 - Font.width(pos)), 5, 4, Pal.GOLD)
+        Font.draw(fb, if (item.open) L.set(item.done + 1) else L.setOf(item.done + 1, item.planned), 5, 13, Pal.SHADE)
+        if (item.pair > 0) Font.draw(fb, L.superset, fb.w - 5 - Font.width(L.superset), 13, Pal.PINK)
+        else if (!item.open && item.planned <= 8) Scene.pips(fb, fb.w - 5 - Scene.pipsWidth(item.planned), 13, item.done, item.planned)
 
         // The blob doing the exercise in its gym scene.
-        val groundY = 82
+        val groundY = 76
         val key = "${ex.id}/$field/${liveWeight()}/$r/${item.done}"
         if (key != demoKey) { demoKey = key; demoSince = now }
         drawScene(fb, ex, liveWeight(), demoSince, 60, groundY - 2)
         fb.hline(0, groundY, fb.w, Pal.SOFT_GREEN)
+        fb.fill(0, groundY + 2, fb.w, Scene.BAR_Y - groundY - 2, Pal.NAVY)
 
-        // Two steppers on calm ground.
-        fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
+        // Two value boxes: the focused one is white with a gold edge.
         val wText = when {
             field == 0 && typing.isNotEmpty() -> Kg.showTyped(typing)
             ex.timed && w == 0 -> "-"
@@ -403,22 +526,39 @@ class SetScreen(app: App) : Screen(app) {
         }
         val rText = if (field == 1 && typing.isNotEmpty()) typing else "$r"
         val unit = when (ex.unit) { Measure.MIN -> L.min; Measure.SEC -> L.sec; Measure.REPS -> L.reps }
-        stepper(fb, 30, 98, if (ex.assisted) L.assistKg else L.kg, wText, field == 0, 0)
-        stepper(fb, 90, 98, unit, rText, field == 1, 1)
-        if (item.done == 0 && db.sets.none { it.exId == ex.id }) Font.center(fb, L.newHowTo, 136, Pal.SOFT_GREEN)
-        else if (item.done == 0 && app.progressed(item)) Font.center(fb, L.moreThanLast, 136, Pal.SOFT_GREEN)
-        Scene.action(app, fb, L.doneWord, app.showHints)
+        val up = item.done == 0 && app.progressed(item)
+        val kgLabel = (if (ex.assisted) L.assistKg else L.kg) + if (up) " ${Font.UP}" else ""
+        valueBox(fb, 6, 82, 52, kgLabel, wText, field == 0, 0)
+        valueBox(fb, 62, 82, 52, unit, rText, field == 1, 1)
+
+        // What to compare with: last time on the first set, the previous set after that.
+        val note = when {
+            item.done == 0 && db.sets.none { it.exId == ex.id } -> L.newHowTo to Pal.SOFT_GREEN
+            item.done == 0 -> app.lastTime(ex.id)?.let { L.lastTime(setText(it.weight, it.reps)) to Pal.SHADE }
+            else -> app.lastInWorkout(ex.id)?.let { L.prevSet(item.done, setText(it.weight, it.reps)) to Pal.SHADE }
+        }
+        note?.let { (t, c) -> Font.center(fb, Font.fit(t, fb.w - 8), 116, c) }
+        if (app.showHints) Font.center(fb, L.setTeach, 130, Pal.HINT)
     }
 
-    private fun stepper(fb: Fb, cx: Int, y: Int, label: String, value: String, sel: Boolean, idx: Int) {
-        val c = if (sel) Pal.WHITE else Pal.HINT
-        Font.center(fb, label, y, if (sel) Pal.GOLD else Pal.HINT, cx = cx)
-        if (sel) Scene.chevrons(fb, cx, y + 9, y + 32, Pal.GOLD)
-        Font.center(fb, value, y + 14, c, 2, cx = cx)
-        if (sel && typing.isNotEmpty() && (now / 400) % 2 == 0L) fb.vline(cx + Font.width(value, 2) / 2 + 2, y + 14, 10, c)
-        app.hits += Hit(cx - 28, y, 56, 12, if (sel) Key.UP else null, if (sel) -1 else idx)
-        app.hits += Hit(cx - 28, y + 12, 56, 14, null, idx)
-        app.hits += Hit(cx - 28, y + 26, 56, 12, if (sel) Key.DOWN else null, if (sel) -1 else idx)
+    private fun setText(weight: Int, reps: Int) = if (weight == 0) "$reps" else "${Kg.show(weight)} X $reps"
+
+    private fun valueBox(fb: Fb, x: Int, y: Int, bw: Int, label: String, value: String, focused: Boolean, idx: Int) {
+        Font.center(fb, label, y, if (focused) Pal.GOLD else Pal.SHADE, cx = x + bw / 2)
+        val by = y + 7
+        if (focused) {
+            fb.fill(x, by, bw, 20, Pal.GOLD)
+            fb.fill(x + 1, by + 1, bw - 2, 18, Pal.WHITE)
+            Font.center(fb, value, by + 5, Pal.BLACK, 2, cx = x + bw / 2)
+            Scene.chevrons(fb, x + bw - 7, by + 3, by + 16, Pal.GOLD)
+            if (typing.isNotEmpty() && (now / 400) % 2 == 0L) fb.vline(x + bw / 2 + Font.width(value, 2) / 2 + 2, by + 5, 10, Pal.BLACK)
+            app.hits += Hit(x, by, bw, 10, Key.UP)
+            app.hits += Hit(x, by + 10, bw, 10, Key.DOWN)
+        } else {
+            fb.panel(x, by, bw, 20, Pal.NAVY_LIGHT)
+            Font.center(fb, value, by + 5, Pal.SHADE, 2, cx = x + bw / 2)
+            app.hits += Hit(x, y, bw, 27, null, idx)
+        }
     }
 
     override fun tapRow(i: Int) { commitTyping(); field = i }
@@ -431,40 +571,47 @@ class SetScreen(app: App) : Screen(app) {
 class RestScreen(app: App) : Screen(app) {
     override fun key(k: Key) {
         val s = app.session ?: return app.go(HomeScreen(app))
-        if (app.restShortcut(k)) return
         when (k) {
-            Key.OK, Key.BACK -> app.endRest(alarm = false)
-            Key.LEFT -> app.moveCur(-1)
-            Key.RIGHT -> app.moveCur(1)
-            Key.STAR -> app.go(app.restMenu())
+            Key.OK -> app.endRest(alarm = false)
+            // BACK undoes the set just logged, back to the set screen with its values (A5).
+            Key.BACK -> { app.undoSet(); app.go(SetScreen(app)); return }
+            Key.LEFT, Key.D4 -> app.adjustRest(-15)
+            Key.RIGHT, Key.D6 -> app.adjustRest(15)
+            Key.STAR -> app.go(WorkoutMenuScreen(app, fromRest = true))
             else -> {}
         }
         if (app.screen === this && s.restUntil == 0L) app.go(SetScreen(app))
     }
 
+    override val softKeys get() = SoftKeys(left = L.skMenu, center = L.skSkip, right = L.skUndo)
+
     override fun render(fb: Fb) {
         val s = app.session ?: return
         Scene.sky(fb, now)
         val left = ((s.restUntil - now + 999) / 1000).toInt().coerceAtLeast(0)
-        Font.draw(fb, L.rest, 8, 10, Pal.SHADE)
-        Font.centerShadow(fb, Scene.mmss(left), 24, Pal.WHITE, 3)
-        fb.bar(30, 44, fb.w - 60, 3, if (s.restTotal > 0) left.toFloat() / s.restTotal else 0f, Pal.SOFT_GREEN)
+        Font.draw(fb, L.rest, 8, 6, Pal.SHADE)
+        Font.centerShadow(fb, Scene.mmss(left), 16, Pal.WHITE, 3)
+        fb.bar(30, 36, fb.w - 60, 3, if (s.restTotal > 0) left.toFloat() / s.restTotal else 0f, Pal.SOFT_GREEN)
+        Font.draw(fb, "${Font.LEFT}-15", 4, 35, Pal.HINT)
+        val plus = "+15${Font.RIGHT}"
+        Font.draw(fb, plus, fb.w - 4 - Font.width(plus), 35, Pal.HINT)
+        hit(0, 28, 30, 18, Key.LEFT); hit(fb.w - 30, 28, 30, 18, Key.RIGHT)
 
         val groundY = 92
         Scene.ground(fb, groundY, now)
         drawAnim(fb, "idle", 0, 64, groundY, 1)
 
-        fb.fill(0, groundY + 2, fb.w, fb.h - groundY - 2, Pal.NAVY)
+        fb.fill(0, groundY + 2, fb.w, Scene.BAR_Y - groundY - 2, Pal.NAVY)
         s.item?.let { item ->
             val ex = db.exercise(item.exId)
-            Font.draw(fb, L.nextUp, 8, 104, Pal.HINT)
-            Font.draw(fb, Font.fit((ex?.label() ?: "").uppercase(), fb.w - 16), 8, 112, Pal.WHITE)
+            Font.draw(fb, L.nextUp, 8, 102, Pal.HINT)
+            if (!item.open && item.planned <= 8) Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(item.planned), 102, item.done, item.planned)
+            Font.draw(fb, Font.fit((ex?.label() ?: "").uppercase(), fb.w - 16), 8, 111, Pal.WHITE)
             val (w, r) = app.draft(item)
-            val txt = (if (w == 0) L.repsOnly(r) else "${Kg.show(w)} ${L.kg} x $r") + "   " +
-                (if (item.open) L.set(item.done + 1) else L.setShort(item.done + 1, item.planned))
-            Font.draw(fb, txt, 8, 120, Pal.SHADE)
+            val txt = (if (w == 0) L.repsOnly(r) else "${Kg.show(w)} ${L.kg} X $r") + "   " +
+                (if (item.open) L.set(item.done + 1) else L.setOf(item.done + 1, item.planned))
+            Font.draw(fb, Font.fit(txt, fb.w - 16), 8, 120, Pal.SHADE)
         }
-        Scene.action(app, fb, L.skipWord, app.showHints)
     }
 }
 
@@ -579,11 +726,16 @@ class PickerScreen(
         }
         val names = list.map { it.label().uppercase() } + L.newExercise
         val colors = list.map { if (it.custom) Pal.PINK else Pal.WHITE } + Pal.HINT
-        Scene.list(fb, names, sel, 4, 24, fb.w - 9, 10, rowH = 12, hits = app.hits, colors = colors) { i, x, y ->
+        val rows = if (app.showHints) 9 else 10
+        Scene.list(fb, names, sel, 4, 24, fb.w - 9, rows, rowH = 12, hits = app.hits, colors = colors) { i, x, y ->
             list.getOrNull(i)?.let { Equipment.drawBadge(fb, Equipment.badgeOf(it), x, y); true } ?: false
         }
-        if (app.showHints) Scene.hint(fb, if (keys.isEmpty()) L.pickerHint else L.pickerSearchHint)
+        if (app.showHints) Font.center(fb, L.pickerHint, 138, Pal.HINT)
     }
+
+    override val softKeys get() =
+        if (keys.isEmpty()) SoftKeys(center = L.pick, right = L.skBack)
+        else SoftKeys(left = L.skClear, center = L.pick, right = L.skDelete)
 }
 
 /** Second step of a new exercise: which group and which equipment. */
@@ -622,9 +774,9 @@ class CustomKindScreen(
             Font.center(fb, vv, y + 10, if (i == sel) Pal.BLACK else Pal.WHITE)
             app.hits += Hit(4, y, fb.w - 8, 20, null, i)
         }
-        Font.draw(fb, "OK", 8, 124, Pal.GOLD); Font.draw(fb, L.save, 22, 124, Pal.WHITE)
-        hit(0, 118, fb.w, 16, Key.OK)
     }
+
+    override val softKeys get() = SoftKeys(center = L.save, right = L.skBack)
 }
 
 class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Screen(app) {
@@ -685,6 +837,8 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
     }
 
     override fun tapRow(i: Int) { sel = i }
+
+    override val softKeys get() = SoftKeys(center = L.save, right = L.skBack)
 }
 
 // =====================================================================
@@ -692,38 +846,94 @@ class ExerciseSetupScreen(app: App, val exId: String, val done: () -> Unit) : Sc
 // =====================================================================
 
 class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
-    private var start = 0L
+    /** One beat of the summary: an animation, held at least [minMs]. [pr] >= 0 marks a PR beat. */
+    private class Step(val anim: String, val ctx: AnimCtx, val minMs: Long = 0, val pr: Int = -1)
+
+    private val steps = ArrayList<Step>()
+    private var cur = 0
+    private var stepAt = 0L
+    private var finalAt = 0L
     /** The blob as it was before this workout; later animations change it step by step. */
     private val before = AnimCtx(look = sum.lookBefore, stage = sum.stageBefore ?: sum.stageAfter, form = sum.form)
     private val done = before.copy(
-        xp = sum.xp, pips = sum.weekDone, pipTotal = sum.goal, goalHit = sum.weekDone == sum.goal, stamp = L.doneStamp,
+        xp = sum.xp, pips = sum.weekDone, pipTotal = sum.goal, goalHit = sum.weekDone >= sum.goal, stamp = L.doneStamp,
     )
 
+    /** True once every beat has played: the card waits for a key. */
+    val final get() = cur >= steps.size
+
     override fun enter() {
-        start = now
-        // Minimal mode: a short jump and one line.
-        if (db.minimal) { app.play("react_hop", before.copy(look = sum.lookAfter)); return }
-        // The one bigger moment, then each change gets its own beat.
-        app.play("workout_done", done)
-        if (sum.levelUp) app.queue("level_up", before.copy(text = "${L.lv} ${sum.level}"))
-        val a = sum.lookBefore; val b = sum.lookAfter
-        if (b != a) {
-            val part = when { b.arms != a.arms -> GlowPart.ARMS; b.legs != a.legs -> GlowPart.LEGS; else -> GlowPart.POSTURE }
-            app.queue("glow_up", before.copy(look = b, oldLook = a, glow = part))
+        if (db.minimal) {
+            steps += Step("react_hop", before.copy(look = sum.lookAfter))
+        } else {
+            steps += Step("workout_done", done)
+            // Each new record gets its own moment (A8): the highlight of the workout.
+            sum.prList.take(MAX_PR_BEATS).forEachIndexed { i, p ->
+                steps += Step("pr_flash", before.copy(label = weightText(p)), PR_BEAT_MS, pr = i)
+            }
+            if (sum.levelUp) steps += Step("level_up", before.copy(text = "${L.lv} ${sum.level}"))
+            val a = sum.lookBefore; val b = sum.lookAfter
+            if (b != a) {
+                val part = when { b.arms != a.arms -> GlowPart.ARMS; b.legs != a.legs -> GlowPart.LEGS; else -> GlowPart.POSTURE }
+                steps += Step("glow_up", before.copy(look = b, oldLook = a, glow = part))
+            }
+            val old = sum.stageBefore
+            if (old != null && old != sum.stageAfter) {
+                val after = before.copy(look = b, stage = sum.stageAfter, oldStage = old)
+                steps += if (sum.stageAfter == Stage.ADULT) Step("evolve_adult", after.copy(bubble = "${sum.formName}!"))
+                else Step("stage_up", after.copy(bubble = "${L.stage(sum.stageAfter)}!"))
+            }
         }
-        val old = sum.stageBefore
-        if (old != null && old != sum.stageAfter) {
-            val after = before.copy(look = b, stage = sum.stageAfter, oldStage = old)
-            if (sum.stageAfter == Stage.ADULT) app.queue("evolve_adult", after.copy(bubble = "${sum.formName}!"))
-            else app.queue("stage_up", after.copy(bubble = "${L.stage(sum.stageAfter)}!"))
+        startStep(0)
+    }
+
+    private fun startStep(i: Int) {
+        cur = i
+        stepAt = now
+        if (i < steps.size) app.play(steps[i].anim, steps[i].ctx) else finalAt = now
+    }
+
+    private fun stepDone(): Boolean {
+        val st = steps.getOrNull(cur) ?: return false
+        return now - stepAt >= maxOf(Anims[st.anim].total.toLong(), st.minMs)
+    }
+
+    override fun tick() {
+        if (!final && stepDone()) startStep(cur + 1)
+        // Nobody looking: close after a while, as an untouched phone should.
+        if (final && now - finalAt > CLOSE_AFTER_MS && !app.toastShowing) close()
+    }
+
+    override fun key(k: Key) {
+        if (!final) { app.oneShot?.skip(now); startStep(cur + 1); return }
+        if (now - finalAt < 400) return
+        when (k) {
+            Key.POUND -> app.go(StatsScreen(app))
+            Key.OK, Key.BACK -> close()
+            else -> {}
         }
     }
 
-    // The summary stays until a key: the person decides when they are done looking.
-    override fun key(k: Key) { if (now - start > 400 && !app.shotRunning) app.go(HomeScreen(app)) }
+    private fun close() { app.go(HomeScreen(app)); app.platform.exit() }
+
+    override val softKeys get() =
+        if (!final) SoftKeys(center = L.next) else SoftKeys(center = L.skClose, right = L.skStats, rightKey = Key.POUND)
+
+    private fun weightText(p: App.PrInfo) = if (p.weight == 0) L.repsOnly(p.reps) else "${Kg.show(p.weight)} ${L.kg} X ${p.reps}"
+    private fun exName(p: App.PrInfo) = (db.exercise(p.exId)?.label() ?: "").uppercase()
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
+        val st = steps.getOrNull(cur)
+        when {
+            st == null -> renderFinal(fb)
+            st.pr >= 0 -> renderPr(fb, sum.prList[st.pr])
+            else -> renderBeat(fb)
+        }
+    }
+
+    /** Workout done, level up, growth: the blob big in the middle. */
+    private fun renderBeat(fb: Fb) {
         Scene.ground(fb, 100, now)
         val p = app.oneShot
         if (p != null) {
@@ -734,20 +944,97 @@ class SummaryScreen(app: App, val sum: App.Summary) : Screen(app) {
             }
             Anims.draw(fb, p.anim, p.index(now), 60, 100, 2, app.oneShotCtx)
         } else drawBlob(fb, 60, 100, 2, Pose(Arms.FLEX, face = Face.HAPPY), sum.lookAfter)
-        fb.fill(0, 120, fb.w, 40, Pal.NAVY)
-        // Volume only when something was lifted: bodyweight-only workouts show just the sets.
+        fb.fill(0, 120, fb.w, Scene.BAR_Y - 120, Pal.NAVY)
+        Font.center(fb, statsLine(), 128, Pal.SHADE)
+    }
+
+    /** A PR gets the whole screen: cups, the new best big in gold, and what it beat. */
+    private fun renderPr(fb: Fb, p: App.PrInfo) {
+        Scene.cup(fb, 14, 8, Pal.GOLD); Scene.cup(fb, fb.w - 23, 8, Pal.GOLD)
+        Font.centerShadow(fb, L.newPrBig, 7, Pal.GOLD, 2)
+        Scene.ground(fb, 92, now)
+        val shot = app.oneShot
+        if (shot != null) Anims.draw(fb, shot.anim, shot.index(now), 60, 92, 2, app.oneShotCtx)
+        // Sparkles twinkle in turn around the blob.
+        val sparks = listOf(16 to 40, 104 to 34, 24 to 70, 98 to 64, 10 to 56, 110 to 50)
+        sparks.forEachIndexed { i, (x, y) ->
+            if (((now - stepAt) / 150 + i) % 3 != 0L) {
+                val c = if (i % 2 == 0) Pal.GOLD else Pal.WHITE
+                fb.set(x, y, c); fb.set(x - 1, y, c); fb.set(x + 1, y, c); fb.set(x, y - 1, c); fb.set(x, y + 1, c)
+            }
+        }
+        fb.fill(0, 94, fb.w, Scene.BAR_Y - 94, Pal.NAVY)
+        Font.center(fb, Font.fit(exName(p), fb.w - 8), 100, Pal.WHITE)
+        val big = weightText(p)
+        if (Font.width(big, 2) <= fb.w - 4) Font.centerShadow(fb, big, 110, Pal.GOLD, 2)
+        else Font.centerShadow(fb, big, 113, Pal.GOLD)
+        Font.center(fb, Font.fit(p.delta, fb.w - 4), 128, Pal.SOFT_GREEN)
+        Font.center(fb, L.xpPlus(Stats.XP_PR), 138, Pal.GOLD)
+    }
+
+    /** The card that stays: DONE!, the records, XP, the numbers and the week. */
+    private fun renderFinal(fb: Fb) {
+        Font.centerShadow(fb, L.doneStamp, 6, Pal.GOLD, 2)
+        Scene.ground(fb, 74, now)
+        drawBlob(fb, 60, 74, 2, Pose(Arms.FLEX, face = Face.HAPPY), sum.lookAfter)
+        fb.fill(0, 76, fb.w, Scene.BAR_Y - 76, Pal.NAVY)
+        var y = 80
+        val prs = sum.prList
+        if (prs.isNotEmpty()) {
+            val shown = prs.take(MAX_PR_BEATS)
+            val more = prs.size - shown.size
+            val h = if (shown.size == 1) 30 else 13 + shown.size * 8 + (if (more > 0) 8 else 0)
+            fb.fill(4, y, fb.w - 8, h, Pal.GOLD)
+            fb.fill(5, y + 1, fb.w - 10, h - 2, Pal.BLACK)
+            Scene.cup(fb, 9, y + 4, Pal.GOLD)
+            if (shown.size == 1) {
+                val p = shown[0]
+                Font.draw(fb, L.newPrCard, 22, y + 4, Pal.GOLD)
+                Font.draw(fb, Font.fit(exName(p), fb.w - 30), 22, y + 12, Pal.WHITE)
+                val d = p.short
+                Font.draw(fb, Font.fit(weightText(p), fb.w - 36 - Font.width(d)), 22, y + 20, Pal.GOLD)
+                Font.draw(fb, d, fb.w - 9 - Font.width(d), y + 20, Pal.SOFT_GREEN)
+            } else {
+                Font.draw(fb, L.newPrs(prs.size).trimEnd('!'), 22, y + 4, Pal.GOLD)
+                shown.forEachIndexed { i, p ->
+                    val ry = y + 13 + i * 8
+                    val wt = if (p.weight == 0) "${p.reps}" else "${Kg.show(p.weight)}X${p.reps}"
+                    Font.draw(fb, wt, fb.w - 9 - Font.width(wt), ry, Pal.GOLD)
+                    Font.draw(fb, Font.fit(exName(p), fb.w - 22 - Font.width(wt)), 9, ry, Pal.WHITE)
+                }
+                if (more > 0) Font.draw(fb, L.morePrs(more), 9, y + 13 + shown.size * 8, Pal.SHADE)
+            }
+            y += h + 6
+        }
+        if (!db.minimal) {
+            fb.bar(8, y, fb.w - 50, 4, sum.levelFrac.coerceIn(0f, 1f))
+            Font.draw(fb, L.xpPlus(sum.xp), fb.w - 38, y - 1, Pal.GOLD)
+            y += 10
+        }
+        Font.draw(fb, Font.fit(statsLine(), fb.w - 16), 8, y, Pal.WHITE)
+        y += 13
+        if (!db.minimal && y < Scene.BAR_Y - 8) {
+            for (i in 0 until sum.goal) Font.draw(fb, if (i < sum.weekDone) "${Font.HEART}" else "${Font.HEART_EMPTY}", 8 + i * 7, y, if (i < sum.weekDone) Pal.PINK else Pal.HINT)
+            val wx = 8 + sum.goal * 7 + 2
+            Font.draw(fb, Font.fit(if (sum.weekDone >= sum.goal) L.weekGoalHit else L.weekLine(sum.weekDone, sum.goal), fb.w - wx - 4), wx, y, Pal.SHADE)
+        }
+    }
+
+    /** "48 MIN  15 SETS  3.2 T": volume only when something was lifted. */
+    private fun statsLine(): String {
         val volume = when {
             sum.volumeKg <= 0 -> ""
-            sum.volumeKg >= 1000 -> "  " + Kg.show(((sum.volumeKg + 50) / 100 * 10).toInt()).let { "$it T" }
+            sum.volumeKg >= 1000 -> "  " + Kg.show(((sum.volumeKg + 50) / 100 * 10).toInt()) + " T"
             else -> "  ${sum.volumeKg} ${L.kg}"
         }
-        val line = L.sets(sum.sets) + volume
-        Font.center(fb, line, 124, Pal.SHADE)
-        if (!db.minimal) {
-            if (sum.prs > 0) Font.center(fb, L.newPrs(sum.prs), 133, Pal.PINK)
-            if (sum.levelUp) Font.center(fb, L.level(sum.level), 142, Pal.GOLD)
-        }
-        if (!app.shotRunning) Scene.action(app, fb, L.homeWord, menu = false)
+        val min = if (sum.minutes > 0) L.minutes(sum.minutes) + "  " else ""
+        return min + L.sets(sum.sets) + volume
+    }
+
+    companion object {
+        const val MAX_PR_BEATS = 3
+        const val PR_BEAT_MS = 1800L
+        const val CLOSE_AFTER_MS = 20_000L
     }
 }
 
@@ -814,7 +1101,15 @@ class StatsScreen(app: App) : Screen(app) {
             else if (n > 0) { fb.rect(x, y, 7, 7, Pal.SOFT_GREEN) }
             else fb.rect(x, y, 7, 7, Pal.NAVY_LIGHT)
         }
-        if (app.showHints) Scene.hint(fb, L.statsHint)
+        // Stars for the last 4 weeks and the stage, moved here from Home.
+        if (app.hatched && !db.minimal) {
+            val evo = app.evo()
+            for (i in 0 until 4) Font.draw(fb, if (i < evo.stars) "${Font.STAR}" else "${Font.STAR_EMPTY}", 8 + i * 7, 124, if (i < evo.stars) Pal.GOLD else Pal.HINT)
+            val f = evo.form
+            val tag = L.stage(evo.stage) + (if (f != null) " ${Font.DOT} " + L.form(f) else "")
+            Font.draw(fb, Font.fit(tag, fb.w - 44), 40, 124, if (f?.secret == true) Pal.GOLD else Pal.SHADE)
+        }
+        if (app.showHints) Font.center(fb, L.statsHint, 138, Pal.HINT)
     }
 
     private fun exercisesTab(fb: Fb, st: Stats) {
