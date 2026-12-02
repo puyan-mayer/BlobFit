@@ -66,7 +66,7 @@ class TextEntryScreen(
         Font.drawShadow(fb, title, 8, 8, Pal.GOLD)
         var fieldY = 34
         if (step >= 0) {
-            Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(3), 9, step, 3)
+            Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(ONBOARDING_STEPS), 9, step, ONBOARDING_STEPS)
             Scene.ground(fb, 74, now)
             drawAnim(fb, "egg_idle", 0, 64, 74, 2)
             fb.fill(0, 76, fb.w, Scene.BAR_Y - 76, Pal.NAVY)
@@ -164,7 +164,7 @@ class GoalScreen(app: App, val onboarding: Boolean) : Screen(app) {
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, L.weeklyGoal, 8, 10, Pal.GOLD)
-        if (onboarding) Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(3), 11, 1, 3)
+        if (onboarding) Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(ONBOARDING_STEPS), 11, 1, ONBOARDING_STEPS)
         Font.centerShadow(fb, "$goal", 44, Pal.WHITE, 4)
         Scene.chevrons(fb, 60, 34, 74, Pal.GOLD)
         Font.center(fb, L.workoutsAWeek, 82, Pal.SHADE)
@@ -177,8 +177,10 @@ class GoalScreen(app: App, val onboarding: Boolean) : Screen(app) {
 
 class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
     override val animated get() = false
-    private var sel = 0
-    private val opts = Template.entries
+    /** Settings can load a template; building your own happens in Routines there. */
+    private val opts = if (onboarding) Template.entries else Template.entries - Template.CUSTOM
+    // Start on the template that fits the weekly goal: few days full body, many days push/pull/legs.
+    private var sel = if (onboarding && db.weeklyGoal >= 5) opts.indexOf(Template.PPL) else 0
 
     override fun key(k: Key) {
         when (k) {
@@ -204,9 +206,8 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
             db.nextRoutine = 0
         }
         if (onboarding) {
-            // Last of the three questions: everyone starts playful, Home waits with the egg.
-            db.onboarded = true
-            app.go(HomeScreen(app))
+            // A plan only fits when it was checked: the last step opens each day before the first workout.
+            if (t == Template.FREE) finishOnboarding(app) else app.go(RoutinesScreen(app, onboarding = true))
         } else { app.toast(L.routinesLoaded, Pal.SOFT_GREEN); app.go(SettingsScreen(app)) }
     }
 
@@ -215,12 +216,12 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
         Font.drawShadow(fb, if (onboarding) L.starterPlan else L.loadTemplate, 8, 10, Pal.GOLD)
-        if (onboarding) Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(3), 11, 2, 3)
+        if (onboarding) Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(ONBOARDING_STEPS), 11, 2, ONBOARDING_STEPS)
         opts.forEachIndexed { i, t ->
-            val y = 30 + i * 18
-            if (i == sel) fb.panel(4, y, fb.w - 8, 14, Pal.SOFT_GREEN)
-            Font.draw(fb, L.template(t), 10, y + 5, if (i == sel) Pal.BLACK else Pal.WHITE)
-            app.hits += Hit(4, y, fb.w - 8, 14, null, i)
+            val y = 26 + i * 16
+            if (i == sel) fb.panel(4, y, fb.w - 8, 13, Pal.SOFT_GREEN)
+            Font.draw(fb, L.template(t), 10, y + 4, if (i == sel) Pal.BLACK else Pal.WHITE)
+            app.hits += Hit(4, y, fb.w - 8, 13, null, i)
         }
         val desc = L.templateDesc(opts[sel])
         Font.wrap(desc, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 94 + i * 8, Pal.SHADE) }
@@ -229,7 +230,20 @@ class TemplateScreen(app: App, val onboarding: Boolean) : Screen(app) {
         else Font.wrap(L.safetyShort, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 126 + i * 8, Pal.HINT) }
     }
 
-    override val softKeys get() = SoftKeys(center = if (onboarding) L.start else L.pick, right = L.skBack)
+    override val softKeys get() =
+        SoftKeys(center = if (!onboarding) L.pick else if (opts[sel] == Template.FREE) L.start else L.skNext, right = L.skBack)
+}
+
+/** Onboarding steps shown as pips: name, goal, template, plan. */
+const val ONBOARDING_STEPS = 4
+
+/** Last onboarding step done: empty days are dropped and Home waits with the egg. */
+fun finishOnboarding(app: App) {
+    val db = app.db
+    db.setRoutines(db.routines.filter { it.items.isNotEmpty() })
+    db.nextRoutine = 0
+    db.onboarded = true
+    app.go(HomeScreen(app))
 }
 
 // =====================================================================
@@ -393,22 +407,27 @@ class AboutScreen(app: App) : Screen(app) {
 // Routine editing
 // =====================================================================
 
-class RoutinesScreen(app: App) : Screen(app) {
+/** The list of routines. During onboarding it is "Your plan": check each day, then start. */
+class RoutinesScreen(app: App, val onboarding: Boolean = false) : Screen(app) {
     override val animated get() = false
     private var sel = 0
+    private val rows get() = db.routines.size + if (onboarding) 2 else 1
 
     override fun key(k: Key) {
-        val n = db.routines.size + 1
         when (k) {
-            Key.UP -> sel = (sel - 1).mod(n)
-            Key.DOWN -> sel = (sel + 1).mod(n)
+            Key.UP -> sel = (sel - 1).mod(rows)
+            Key.DOWN -> sel = (sel + 1).mod(rows)
             Key.OK -> open()
-            Key.BACK -> app.go(SettingsScreen(app))
+            Key.STAR -> if (onboarding) finishOnboarding(app)
+            Key.BACK -> app.go(if (onboarding) TemplateScreen(app, true) else SettingsScreen(app))
             else -> {}
         }
     }
 
+    private fun edit(i: Int) = app.go(RoutineEditScreen(app, i, back = { app.go(RoutinesScreen(app, onboarding).also { it.sel = i }) }))
+
     private fun open() {
+        if (sel == db.routines.size + 1) { finishOnboarding(app); return }
         if (sel == db.routines.size) {
             app.go(TextEntryScreen(app, L.newRoutineTitle, "", 14, onDone = { name ->
                 if (name.isNotBlank()) {
@@ -416,27 +435,38 @@ class RoutinesScreen(app: App) : Screen(app) {
                     db.setRoutines(db.routines + r)
                     db.bump(Counters.ROUTINES)
                     app.checkTrophies(app.stats())
-                    app.go(RoutineEditScreen(app, db.routines.size - 1))
+                    edit(db.routines.size - 1)
                 } else app.go(this)
             }, onCancel = { app.go(this) }))
-        } else app.go(RoutineEditScreen(app, sel))
+        } else edit(sel)
     }
 
     override fun tapRow(i: Int) { if (i == sel) open() else sel = i }
 
     override fun render(fb: Fb) {
         Scene.sky(fb, now)
-        Font.drawShadow(fb, L.routines, 8, 10, Pal.GOLD)
-        val names = db.routines.map { L.routineName(it.id, it.name).uppercase() + "  " + it.items.size } + L.newRoutine
+        Font.drawShadow(fb, if (onboarding) L.yourPlan else L.routines, 8, 10, Pal.GOLD)
+        if (onboarding) Scene.pips(fb, fb.w - 8 - Scene.pipsWidth(ONBOARDING_STEPS), 11, 3, ONBOARDING_STEPS)
+        val days = db.routines.map { L.routineName(it.id, it.name).uppercase() + "  " + it.items.size }
+        if (onboarding) {
+            val names = days + L.newDay + L.planReady
+            val colors = db.routines.map { Pal.WHITE } + Pal.HINT + Pal.GOLD
+            Scene.list(fb, names, sel, 4, 24, fb.w - 9, 7, rowH = 13, hits = app.hits, colors = colors)
+            Font.wrap(L.planTeach, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, 124 + i * 8, Pal.HINT) }
+            return
+        }
+        val names = days + L.newRoutine
         val colors = db.routines.mapIndexed { i, _ -> if (i == db.nextRoutine.mod(maxOf(1, db.routines.size))) Pal.GOLD else Pal.WHITE } + Pal.HINT
         Scene.list(fb, names, sel, 4, 24, fb.w - 9, 9, rowH = 13, hits = app.hits, colors = colors)
         if (app.showHints) Font.center(fb, L.goldNext, 144, Pal.HINT)
     }
 
-    override val softKeys get() = SoftKeys(center = L.pick, right = L.skBack)
+    override val softKeys get() =
+        if (onboarding) SoftKeys(left = L.start, center = if (sel == db.routines.size + 1) L.start else L.skEdit, right = L.skBack)
+        else SoftKeys(center = L.pick, right = L.skBack)
 }
 
-class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
+class RoutineEditScreen(app: App, val index: Int, val back: () -> Unit = { app.go(RoutinesScreen(app)) }) : Screen(app) {
     override val animated get() = false
     private var sel = 0
     private var confirmDelete = false
@@ -467,7 +497,7 @@ class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
             Key.POUND -> if (confirmDelete) {
                 val l = db.routines.toMutableList(); l.removeAt(index); db.setRoutines(l)
                 db.nextRoutine = 0
-                app.go(RoutinesScreen(app))
+                back()
             } else confirmDelete = true
             Key.STAR -> app.go(MenuScreen(app, L.routineName(routine.id, routine.name).uppercase(), {
                 val list = routine.items.toMutableList()
@@ -481,7 +511,7 @@ class RoutineEditScreen(app: App, val index: Int) : Screen(app) {
                     add(MenuEntry(L.deleteRoutine) { confirmDelete = true; app.go(this@RoutineEditScreen) })
                 }
             }, back = { app.go(this) }))
-            Key.BACK -> app.go(RoutinesScreen(app))
+            Key.BACK -> back()
             else -> {}
         }
     }

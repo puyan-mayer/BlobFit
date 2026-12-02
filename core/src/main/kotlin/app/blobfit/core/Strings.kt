@@ -220,11 +220,12 @@ object L {
     val starterPlan get() = t("PICK A TEMPLATE", "VORLAGE WÄHLEN")
     val loadTemplate get() = t("LOAD TEMPLATE", "VORLAGE LADEN")
     fun template(tp: Template) = when (tp) {
-        Template.PPL -> "PUSH/PULL/LEGS"; Template.FULL_BODY -> t("FULL BODY 3X", "GANZKÖRPER 3X"); Template.FREE -> t("FREE WORKOUT", "FREIES TRAINING")
+        Template.PPL -> "PUSH/PULL/LEGS"; Template.FULL_BODY -> t("FULL BODY 3X", "GANZKÖRPER 3X"); Template.CUSTOM -> t("BUILD MY OWN", "SELBST BAUEN"); Template.FREE -> t("FREE WORKOUT", "FREIES TRAINING")
     }
     fun templateDesc(tp: Template) = when (tp) {
         Template.PPL -> t("PUSH, PULL, LEGS IN ROTATION. BEST WITH 6 WORKOUTS A WEEK.", "DRÜCKEN, ZIEHEN, BEINE IM WECHSEL. AM BESTEN MIT 6 TRAININGS PRO WOCHE.")
         Template.FULL_BODY -> t("THREE FULL BODY DAYS, A B C. EVERY MUSCLE 3X A WEEK. BEST TO START.", "DREI GANZKÖRPERTAGE, A B C. JEDER MUSKEL 3X PRO WOCHE. IDEAL FÜR DEN START.")
+        Template.CUSTOM -> t("START EMPTY. ADD YOUR OWN DAYS AND EXERCISES NEXT.", "LEER STARTEN. GLEICH EIGENE TAGE UND ÜBUNGEN ANLEGEN.")
         Template.FREE -> t("NO ROUTINES. PICK AS YOU GO.", "KEINE PLÄNE. DU WÄHLST IM TRAINING.")
     }
     val replacesRoutines get() = t("REPLACES YOUR ROUTINES", "ERSETZT DEINE PLÄNE")
@@ -257,6 +258,12 @@ object L {
 
     // Routines
     val newRoutine get() = t("+ NEW ROUTINE", "+ NEUER PLAN")
+    val yourPlan get() = t("YOUR PLAN", "DEIN PLAN")
+    val newDay get() = t("+ NEW DAY", "+ NEUER TAG")
+    val planReady get() = t("DONE, LET'S GO", "FERTIG, LOS GEHT'S")
+    val planTeach get() = t("OPEN A DAY. SWAP WHAT YOUR GYM DOES NOT HAVE.", "TAG ÖFFNEN. TAUSCHE, WAS DEIN STUDIO NICHT HAT.")
+    val skEdit get() = t("EDIT", "ÄNDERN")
+    val skNext get() = t("NEXT", "WEITER")
     val newRoutineTitle get() = t("NEW ROUTINE", "NEUER PLAN")
     val goldNext get() = t("GOLD = NEXT UP", "GOLD = ALS NÄCHSTES")
     val addExerciseRow get() = t("+ ADD EXERCISE", "+ ÜBUNG HINZUFÜGEN")

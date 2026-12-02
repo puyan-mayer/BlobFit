@@ -91,6 +91,10 @@ fun renderAll(dir: File, lang: Lang, prefix: String) {
         press(app, clock, Key.OK)
         shot(app, "onboard-3-template")
         press(app, clock, Key.OK)
+        shot(app, "onboard-4-plan")
+        press(app, clock, Key.OK)
+        shot(app, "onboard-4-plan-day")
+        press(app, clock, Key.BACK, Key.STAR)
         clock.advance(4000)
         shot(app, "home-egg")
         // First set hatches the egg.

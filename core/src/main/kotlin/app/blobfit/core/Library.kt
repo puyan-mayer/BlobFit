@@ -77,7 +77,7 @@ data class RoutineItem(val exId: String, val sets: Int = 3)
 
 data class Routine(val id: String, val name: String, val items: List<RoutineItem>)
 
-enum class Template(val label: String) { FULL_BODY("FULL BODY 3X"), PPL("PUSH/PULL/LEGS"), FREE("I'LL GO FREE") }
+enum class Template(val label: String) { FULL_BODY("FULL BODY 3X"), PPL("PUSH/PULL/LEGS"), CUSTOM("BUILD MY OWN"), FREE("I'LL GO FREE") }
 
 object Templates {
     fun routines(t: Template): List<Routine> = when (t) {
@@ -109,6 +109,6 @@ object Templates {
                 RoutineItem("pushdown", 2), RoutineItem("cable_crunch", 2),
             )),
         )
-        Template.FREE -> emptyList()
+        Template.CUSTOM, Template.FREE -> emptyList()
     }
 }

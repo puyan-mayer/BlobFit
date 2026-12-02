@@ -126,16 +126,51 @@ class FlowTest {
         assertEquals(Equip.CABLE, again.exercise(picked!!.id)?.equip)
     }
 
-    @Test fun firstLaunchToFirstSetIsFivePresses() {
+    @Test fun firstLaunchToFirstSetIsSixPresses() {
         val db = Db(MemoryStore(), ZONE)
         val app = App(db, NoPlatform(), FakeClock(now), Lang.DE)
         assertTrue(app.screen is NameScreen, "no language screen: the phone's language is used")
-        repeat(3) { app.key(Key.OK) } // name, goal, plan
+        repeat(3) { app.key(Key.OK) } // name, goal, template
+        assertTrue(app.screen is RoutinesScreen, "the plan is shown before the first workout")
+        app.key(Key.STAR) // start with the plan as it is
         assertTrue(app.screen is HomeScreen)
         assertEquals(false, db.minimal, "everyone starts playful")
         app.key(Key.OK) // start
         app.key(Key.OK) // log
         assertEquals(1, db.sets.size)
+    }
+
+    @Test fun onboardingLetsYouFixThePlanBeforeTheFirstWorkout() {
+        val db = Db(MemoryStore(), ZONE)
+        val app = App(db, NoPlatform(), FakeClock(now), Lang.EN)
+        repeat(3) { app.key(Key.OK) }
+        app.key(Key.OK) // open day A
+        assertTrue(app.screen is RoutineEditScreen)
+        val first = db.routines[0].items[0].exId
+        app.key(Key.D0) // the gym has no squat rack: remove it
+        assertTrue(db.routines[0].items.none { it.exId == first })
+        app.key(Key.BACK)
+        assertTrue(app.screen is RoutinesScreen && (app.screen as RoutinesScreen).onboarding, "back lands on the plan, not Settings")
+        assertEquals(false, db.onboarded)
+        app.key(Key.STAR)
+        assertTrue(db.onboarded && app.screen is HomeScreen)
+    }
+
+    @Test fun buildMyOwnStartsEmptyAndDropsEmptyDays() {
+        val db = Db(MemoryStore(), ZONE)
+        val app = App(db, NoPlatform(), FakeClock(now), Lang.EN)
+        app.key(Key.OK); app.key(Key.OK)
+        repeat(Template.entries.indexOf(Template.CUSTOM)) { app.key(Key.DOWN) }
+        app.key(Key.OK)
+        assertTrue(db.routines.isEmpty())
+        app.key(Key.OK) // + new day
+        "Arms".forEach { app.char(it) }
+        app.key(Key.OK)
+        assertTrue(app.screen is RoutineEditScreen)
+        app.key(Key.BACK)
+        app.key(Key.STAR)
+        assertTrue(db.routines.isEmpty(), "a day without exercises is not kept")
+        assertTrue(app.screen is HomeScreen)
     }
 
     @Test fun aboutHasTheSafetyNote() {
