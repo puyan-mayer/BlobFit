@@ -44,6 +44,12 @@ The screenshot task writes PNGs for English and German (prefix `de-`), which is 
 
 The version lives in `gradle.properties` (`blobfit.versionName`, `blobfit.versionCode`). Core and the APK both read it from there.
 
+### Run the app in Android Studio
+
+Open the project root in Android Studio (Gradle JDK 17 or 21). Gradle sync downloads the Android Gradle plugin and SDK 35. Pick an emulator and press Run. A good stand-in for a keypad phone: 480x640 screen, about 2.8 inch, hardware keyboard on, D-pad navigation. The emulator keys map like this: arrows and D-pad move, Enter is OK, Esc or Backspace is Back, `*` (or F1/soft left) is the left soft key, `#` opens stats, digits are digits.
+
+The app module is a thin shell (`app/src/main/kotlin/app/blobfit`): one Activity that draws the core's 120x160 frame at a whole-number scale, maps keys and taps, and implements `Platform` (SoundPool, vibration, exact rest alarm, backups to Downloads/BlobFit). Data is a single JSON file written atomically by `FileStore` in the core.
+
 Compiler warnings fail the build, and `HygieneTest` keeps colors in the palette and the source free of TODOs.
 
 ## Backups
@@ -52,7 +58,7 @@ Compiler warnings fail the build, and `HygieneTest` keeps colors in the palette 
 
 ## Status
 
-The core is feature complete and tested on the JVM. The Android shell and real device testing are in progress, see [docs/device-test-plan.md](docs/device-test-plan.md). Nothing has been verified on a physical keypad phone yet.
+The core is feature complete and tested on the JVM. The Android shell exists but has only been type-checked, not yet run on an emulator or device, see [docs/device-test-plan.md](docs/device-test-plan.md). Nothing has been verified on a physical keypad phone yet.
 
 ## License
 

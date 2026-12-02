@@ -24,7 +24,7 @@ data class ExConfig(val reps: Int = 10, val repMin: Int = 0, val repMax: Int = 0
 
 data class Snapshot(val workouts: List<Workout>, val sets: List<SetLog>, val kv: Map<String, String>)
 
-/** Persistence. Android uses SQLite, tests use [MemoryStore]. */
+/** Persistence. The app uses [FileStore], tests use [MemoryStore]. */
 interface Store {
     fun load(): Snapshot
     fun saveWorkout(w: Workout)
