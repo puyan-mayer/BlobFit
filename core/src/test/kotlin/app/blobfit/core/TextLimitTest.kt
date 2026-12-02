@@ -20,7 +20,7 @@ class TextLimitTest {
     }
 
     @Test fun oneLineHintsFit() = each {
-        for (h in listOf(L.pickerHint, L.routineHint, L.statsHint, L.newHowTo, L.textHint, L.setTeach,
+        for (h in listOf(L.pickerHint, L.routineHint, L.statsHint, L.newHowTo, L.setTeach,
                 L.goldNext, L.pressToDelete, L.poundAgainClears)) fits(h, 112)
         for (n in 1..9) fits(L.setShort(n, 9), 50)
         fits(L.superset, 50)

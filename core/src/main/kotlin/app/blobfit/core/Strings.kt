@@ -214,7 +214,6 @@ object L {
     val nameYourBlob get() = t("NAME YOUR BLOB", "DEIN BLOB HEISST")
     val blobName get() = t("BLOB NAME", "BLOB-NAME")
     val nameHint get() = t("TYPE A NAME OR PRESS OK TO KEEP THIS ONE.", "TIPPE EINEN NAMEN ODER BEHALTE IHN MIT OK.")
-    val textHint get() = t("BACK DELETE   0 SPACE", "ZURÜCK LÖSCHT   0 LEER")
     val weeklyGoal get() = t("WEEKLY GOAL", "WOCHENZIEL")
     val workoutsAWeek get() = t("WORKOUTS A WEEK", "TRAININGS PRO WOCHE")
     val noDaily get() = t("NO DAILY STREAKS. REST DAYS COUNT.", "KEINE TAGESSERIE. RUHETAGE ZÄHLEN MIT.")

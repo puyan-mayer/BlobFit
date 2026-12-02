@@ -79,7 +79,6 @@ class TextEntryScreen(
         if (pending) fb.hline(x - 4, fieldY + 12, 3, Pal.GOLD) else if ((now / 400) % 2 == 0L) fb.vline(x + 1, fieldY + 4, 7, Pal.WHITE)
         hint?.let { Font.wrap(it, fb.w - 16).forEachIndexed { i, l -> Font.draw(fb, l, 8, fieldY + 24 + i * 8, Pal.SHADE) } }
         if (clearArmed) Font.center(fb, L.poundAgainClears, 142, Pal.PINK)
-        else if (app.showHints) Font.center(fb, L.textHint, 142, Pal.HINT)
     }
 
     companion object { const val MULTI_TAP_MS = 900L }
