@@ -38,7 +38,7 @@ If this policy ever changes, the new version will be published at this address w
 
 ## Contact
 
-Questions: open an issue at https://github.com/LeuchtturmEntertainment/BlobFit/issues or write to CONTACT_EMAIL.
+Questions: open an issue at https://github.com/LeuchtturmEntertainment/BlobFit/issues or write to hi@puyan.de.
 
 ---
 
@@ -82,4 +82,4 @@ Die App erhebt wissentlich keine Daten von niemandem, auch nicht von Kindern, we
 
 ## Kontakt
 
-Fragen: Erstelle ein Issue unter https://github.com/LeuchtturmEntertainment/BlobFit/issues oder schreibe an CONTACT_EMAIL.
+Fragen: Erstelle ein Issue unter https://github.com/LeuchtturmEntertainment/BlobFit/issues oder schreibe an hi@puyan.de.

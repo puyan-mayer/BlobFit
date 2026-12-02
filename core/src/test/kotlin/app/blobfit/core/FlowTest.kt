@@ -128,6 +128,6 @@ class FlowTest {
         app.go(AboutScreen(app))
         app.key(Key.DOWN); app.key(Key.DOWN)
         app.key(Key.OK)
-        assertTrue(app.screen is AboutScreen, "OK on the safety page stays when there is no contact address")
+        assertEquals(listOf("hi@puyan.de"), (app.platform as NoPlatform).mails, "OK on the last About page opens the mail app")
     }
 }

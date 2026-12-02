@@ -14,5 +14,10 @@ BlobFit hat keine Internetberechtigung. Kein Konto, keine Werbung, kein Tracking
 FÜR TASTENHANDYS GEMACHT
 Gezeichnet für 2,8-Zoll-Displays mit 480x640 Pixeln und gebaut für Zifferntasten, Steuerkreuz und OK. Gemacht für Handys wie das Dumber Mini, das Sidephone und das Qin F21 Pro. Die Gerätetests laufen noch, jede Version nennt die bestätigten Handys.
 
+FEEDBACK
+BlobFit meldet sich nie von selbst bei uns. Schreib uns direkt: als Issue auf GitHub oder an hi@puyan.de.
+
+BlobFit ist ein Trainingstagebuch, keine medizinische Beratung. Sprich vor einem neuen Trainingsprogramm mit deiner Ärztin oder deinem Arzt und hör auf, wenn etwas wehtut.
+
 Open Source, auf Deutsch und Englisch.
 Quellcode: https://github.com/LeuchtturmEntertainment/BlobFit

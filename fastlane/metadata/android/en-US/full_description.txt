@@ -14,5 +14,10 @@ BlobFit has no internet permission. No account, no ads, no tracking. Your workou
 MADE FOR KEYPAD PHONES
 Drawn for 2.8 inch screens at 480x640 and built around the number keys, the D-pad and OK. Made for phones like the Dumber Mini, the Sidephone and the Qin F21 Pro. Device testing is in progress, and each release lists the phones confirmed to work.
 
+FEEDBACK
+BlobFit never phones home, so tell us directly: open an issue on GitHub or write to hi@puyan.de.
+
+BlobFit is a training log, not medical advice. Check with a doctor before you start a new training program, and stop if something hurts.
+
 Open source, in English and German.
 Source code: https://github.com/LeuchtturmEntertainment/BlobFit
