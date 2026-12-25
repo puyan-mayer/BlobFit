@@ -132,6 +132,6 @@ Found a bug, or have an idea? [Open an issue](https://github.com/puyan-mayer/Blo
 
 The code is under the [GNU GPL 3.0 or later](LICENSE). You may use, change and share it under the same licence.
 
-The blob, the gym equipment, the animations, the sounds, the logo and the name BlobFit are **not** included. They are © Leuchtturm Entertainment, all rights reserved. If you publish your own version, replace them. The list is in [ASSETS.md](ASSETS.md).
+The blob, the gym equipment, the animations, the sounds, the logo and the name BlobFit are **not** included. They are © Puyan Mayer, all rights reserved. If you publish your own version, replace them. The list is in [ASSETS.md](ASSETS.md).
 
 BlobFit is a training log, not medical advice. Start light and stop if something hurts.

@@ -113,6 +113,6 @@ Fehler gefunden oder eine Idee? [Schreib ein Issue](https://github.com/puyan-may
 
 Der Code steht unter der [GNU GPL 3.0 oder neuer](LICENSE). Du darfst ihn unter derselben Lizenz nutzen, ändern und weitergeben.
 
-Der Blob, die Geräte, die Animationen, die Sounds, das Logo und der Name BlobFit gehören **nicht** dazu. Sie sind © Leuchtturm Entertainment, alle Rechte vorbehalten. Wenn du eine eigene Version veröffentlichst, ersetze sie. Die Liste steht in [ASSETS.md](ASSETS.md).
+Der Blob, die Geräte, die Animationen, die Sounds, das Logo und der Name BlobFit gehören **nicht** dazu. Sie sind © Puyan Mayer, alle Rechte vorbehalten. Wenn du eine eigene Version veröffentlichst, ersetze sie. Die Liste steht in [ASSETS.md](ASSETS.md).
 
 BlobFit ist ein Trainingsbuch, keine medizinische Beratung. Starte leicht und hör auf, wenn etwas wehtut.

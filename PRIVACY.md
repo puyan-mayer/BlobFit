@@ -2,7 +2,7 @@
 
 _Last updated: 1 December 2026_
 
-BlobFit ("the app") is an open-source gym tracker published by Leuchtturm Entertainment. Its code is licensed under GPL-3.0-or-later.
+BlobFit ("the app") is an open-source gym tracker published by Puyan Mayer. Its code is licensed under GPL-3.0-or-later.
 
 ## The short version
 
@@ -46,7 +46,7 @@ Questions: open an issue at https://github.com/puyan-mayer/BlobFit/issues or wri
 
 _Stand: 1. Dezember 2026_
 
-BlobFit („die App“) ist ein quelloffener Gym-Tracker, veröffentlicht von Leuchtturm Entertainment. Der Code steht unter GPL-3.0-or-later.
+BlobFit („die App“) ist ein quelloffener Gym-Tracker, veröffentlicht von Puyan Mayer. Der Code steht unter GPL-3.0-or-later.
 
 ## Kurz gesagt
 

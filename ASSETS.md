@@ -2,7 +2,7 @@
 
 The source code of BlobFit is licensed under GPL-3.0-or-later (see LICENSE).
 
-The following are **not** covered by the GPL. They are © Leuchtturm Entertainment, all rights reserved:
+The following are **not** covered by the GPL. They are © Puyan Mayer, all rights reserved:
 
 - **The name and brand "BlobFit"** and the "Lift" logo.
 - **Blob art:** the blob design, its body parts, faces and life stages, as drawn by
