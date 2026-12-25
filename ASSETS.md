@@ -14,10 +14,11 @@ The following are **not** covered by the GPL. They are © Leuchtturm Entertainme
   (`sounds.json`, `synth.py`).
 - **Launcher icons:** `app/src/main/res/mipmap-*/`.
 - **Store images:** `fastlane/metadata/android/*/images/`.
+- **README images:** `docs/images/`.
 
 If you fork BlobFit, you may use and change the code under the GPL, but you must replace the
 art, animations, sounds, logo and name with your own.
 
 The pixel font in `Font.kt` and the exercise data in `data/` are part of the code and follow the GPL.
 
-Questions about the assets: open an issue at https://github.com/LeuchtturmEntertainment/BlobFit/issues.
+Questions about the assets: open an issue at https://github.com/puyan-mayer/BlobFit/issues.

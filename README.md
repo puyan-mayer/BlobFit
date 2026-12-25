@@ -1,69 +1,137 @@
+<p align="center"><img src="fastlane/metadata/android/en-US/images/featureGraphic.png" width="100%" alt="BlobFit, T9 Gym Buddy. A pixel blob grows from an egg into a strong adult holding a barbell."></p>
+
 # BlobFit
 
-**T9 Gym Buddy.** A workout logbook for keypad phones, with a small blob that grows as you train.
+A free gym tracker for **Android phones with a number keypad**, like the Qin F21 Pro, the Dumber Mini and the Sidephone SP-01. You log a set with one key, and a small pixel blob grows with your training.
 
-BlobFit is made for phones like the Qin F21 Pro, the Dumber Mini and the Sidephone SP-01: a small screen, a D-pad, OK, `*`, `#` and the number keys. Everything works with keys alone. Touch works too, but only on the things that look like buttons.
+BlobFit has no internet permission. There is no account, no ads and no tracking. Your workouts stay on your phone.
 
-- No internet permission, no accounts, no ads, no tracking. Your data stays on the phone.
-- Log a set with one key. Rest timer with vibration.
-- Routines, free workouts, supersets and your own exercises.
-- T9 search for exercises (type `2-3-6` for BENCH).
-- A blob that hatches, grows and changes shape with what you train. Or switch to minimal mode.
-- Backup and restore as a JSON file, plus a CSV export.
-- English and German.
+[Deutsche Anleitung](README.de.md) · [Website](https://puyan.de/blobfit/) · [Build it yourself](docs/development.md)
 
-## Layout
+> **Status:** version 1.0.0 is feature complete and runs on the Android emulator. It has not been tested on a real keypad phone yet, so there is no download yet.
 
-| Folder | What is in it |
-| --- | --- |
-| `core/` | The whole app logic, drawing and screens in plain Kotlin. No Android needed. It draws into a 120 x 160 pixel buffer that the app scales up. |
-| `app/` | The thin Android shell: input, sound, vibration, alarms, files. |
-| `data/` | The exercise library source. |
-| `tools/` | Python scripts that generate the catalog, the equipment scenes and the sound kit. |
-| `fastlane/` | Store texts and images for Google Play. |
+<table>
+<tr>
+<td><img src="docs/images/home-adult.png" width="200" alt="Home screen with the blob and the button Start Push"></td>
+<td><img src="docs/images/set.png" width="200" alt="Set screen: bench press, 50 kg, 8 reps"></td>
+<td><img src="docs/images/rest.png" width="200" alt="Rest timer at 1:35 with the next set below"></td>
+<td><img src="docs/images/summary-pr.png" width="200" alt="New personal record: bench press, 50 kg x 8"></td>
+</tr>
+<tr>
+<td align="center">Start</td>
+<td align="center">Log a set</td>
+<td align="center">Rest</td>
+<td align="center">New record</td>
+</tr>
+</table>
 
-Inside `core`, the files you touch most:
+## What it does
 
-- `Screens.kt` and `Setup.kt`: every screen. Each one is a `Screen` with `key()`, `render()` and optional `tapRow()`.
-- `App.kt`: navigation, the workout session, sounds and the `Platform` interface the Android shell implements.
-- `Data.kt` and `Backup.kt`: storage and the backup format.
-- `Strings.kt`: every text in English and German.
-- `Rules.kt`: the numbers that decide behaviour (night hours, welcome back, recovery).
-- `Gfx.kt`: the palette. Colors are only defined there.
+- **One key per set.** Weight and reps are filled in from last time. Press OK and the set is saved.
+- **It tells you when to add weight.** Reach your goal on all sets, and the next workout suggests more.
+- **Rest timer** after every set, with sound and vibration. Supersets rest after the round.
+- **90 exercises** with a short how-to and an animation. Your own exercises work too.
+- **Search by keypad.** Type `2 3 6` and you find BENCH PRESS.
+- **Workout plans:** Full Body 3x, Push/Pull/Legs, your own plan, or a free workout.
+- **Weekly goals, no daily streaks.** Rest days are part of training.
+- **Records, levels and 49 trophies.** Minimal mode hides the playful extras.
+- **Backup** as a file, plus a table (CSV) for your computer.
+- **English and German.**
 
-## Build and test
+## Your first workout
 
-You need JDK 17. The core builds without the Android SDK:
+1. **Set it up.** Name your blob, pick a weekly goal (2 to 6 workouts) and a plan. Full Body 3x is best to start with. The language follows your phone, you can change it in the settings.
+2. **Fit the plan to your gym.** Open a day and swap the exercises your gym does not have.
+3. **Press OK** on the home screen to start.
+4. **Do your set, then press OK.** If you lifted something else, change the numbers first: ← → switches between weight and reps, ↑ ↓ changes the value, or type it in.
+5. **Rest.** The timer starts by itself. OK skips it, ← → changes it by 15 seconds.
+6. **Finish.** Press `*` and choose Finish workout, or press `9` in that menu.
+
+Your first set hatches the egg.
+
+## Keys
+
+| Key | Home | Set | Rest | Exercise list |
+|---|---|---|---|---|
+| **OK** or **Call** | start or continue | save the set | skip | pick |
+| **↑ ↓** | | change the value | | move |
+| **← →** | free workout, next plan day | weight or reps | 15 seconds less or more | change the group |
+| **0 to 9** | `0` pokes the blob | type the value | | `2` to `9` search |
+| **`*`** or **left soft key** | settings | workout menu | workout menu | clear the search |
+| **`#`** | stats | decimal point | | how-to |
+| **Back** or **right soft key** | close the app | delete a digit, or go home | undo the last set | delete a letter, or go back |
+
+The bar at the bottom of the screen always shows what the main keys do. Touch works too if your phone has it, but you never need it.
+
+<table>
+<tr>
+<td><img src="docs/images/picker-t9.png" width="200" alt="Exercise search with the keys 2 and 6"></td>
+<td><img src="docs/images/howto-lat-pulldown.png" width="200" alt="How-to page for the lat pulldown"></td>
+<td><img src="docs/images/stats.png" width="200" alt="Stats with level, weekly streak and the last 12 weeks"></td>
+</tr>
+<tr>
+<td align="center">Search</td>
+<td align="center">How-to</td>
+<td align="center">Stats</td>
+</tr>
+</table>
+
+## How the blob grows
+
+<p>
+<img src="docs/images/egg-hatch.gif" width="200" alt="The egg hatches">
+<img src="docs/images/demo-press.gif" width="200" alt="The blob presses a barbell overhead">
+<img src="docs/images/strong-blob.gif" width="200" alt="A strong adult blob flexes">
+</p>
+
+| Stage | When |
+|---|---|
+| Egg | at the start |
+| Baby | first set |
+| Kid | 4 workouts |
+| Teen | 12 workouts |
+| Adult | 30 workouts |
+
+Its shape depends on what you trained in the last 8 weeks: Balanced, Push, Pull, Legs or Cardio. There are also four secret forms. The blob never gets sick and never shrinks back, even after a long break.
+
+## Your data
+
+Everything is stored only on your phone. In the settings, **Export data** saves two files:
+
+- `blobfit-<date>.json`: the backup. You can load it again with **Restore backup**.
+- `blobfit-<date>.csv`: a table with every set, for example for Excel.
+
+They are in the folder `Download/BlobFit`. On Android 8 and 9 they are in the app's own folder instead, so copy them before you uninstall the app. Uninstalling deletes everything else.
+
+BlobFit needs two permissions: vibration, and exact alarms for the rest timer. More in the [privacy policy](PRIVACY.md).
+
+## Build it yourself
+
+You need JDK 17 or 21 and the Android SDK 35.
 
 ```sh
-./gradlew -PcoreOnly :core:test      # unit, flow and text-fit tests
-./gradlew -PcoreOnly :core:screens   # renders every screen to core/build/screens
+./gradlew :app:assembleDebug
 ```
 
-The screenshot task writes PNGs for English and German (prefix `de-`), which is the quickest way to review a change.
+Tests, screenshots, the emulator setup and the structure of the code are in [docs/development.md](docs/development.md).
 
-The version lives in `gradle.properties` (`blobfit.versionName`, `blobfit.versionCode`). Core and the APK both read it from there.
+| Folder | Content |
+|---|---|
+| `core/` | the whole app logic, drawing and screens in plain Kotlin |
+| `app/` | the thin Android part: keys, sound, vibration, alarms, files |
+| `data/` | the exercise library |
+| `tools/` | scripts for the exercise catalog, the gym equipment and the sounds |
+| `docs/` | development guide, device test plan, images |
+| `fastlane/` | store texts and images |
 
-### Run the app in Android Studio
+## Feedback
 
-Open the project root in Android Studio (Gradle JDK 17 or 21). Gradle sync downloads the Android Gradle plugin and SDK 35. Pick an emulator and press Run. A good stand-in for a keypad phone: 480x640 screen, about 2.8 inch, hardware keyboard on, D-pad navigation. The emulator keys map like this: arrows and D-pad move, Enter is OK, Esc or Backspace is Back, `*` (or F1/soft left) is the left soft key, `#` opens stats, digits are digits.
+Found a bug, or have an idea? [Open an issue](https://github.com/puyan-mayer/BlobFit/issues) or write to hi@puyan.de. For bugs, please add your phone model and the version from Settings, About.
 
-The app module is a thin shell (`app/src/main/kotlin/app/blobfit`): one Activity that draws the core's 120x160 frame at a whole-number scale, maps keys and taps, and implements `Platform` (SoundPool, vibration, exact rest alarm, backups to Downloads/BlobFit). Data is a single JSON file written atomically by `FileStore` in the core.
+## Licence
 
-Compiler warnings fail the build, and `HygieneTest` keeps colors in the palette and the source free of TODOs.
+The code is under the [GNU GPL 3.0 or later](LICENSE). You may use, change and share it under the same licence.
 
-## Backups
+The blob, the gym equipment, the animations, the sounds, the logo and the name BlobFit are **not** included. They are © Leuchtturm Entertainment, all rights reserved. If you publish your own version, replace them. The list is in [ASSETS.md](ASSETS.md).
 
-`Backup.VERSION` is the format version written into every export. When the format changes, raise it and add one migration step in `Backup.kt`. Old backups then still restore. A backup from a newer version is refused with a clear message, and a failed restore changes nothing.
-
-## Status
-
-The core is feature complete and tested on the JVM. The Android shell builds and launches on a 480x640 API 34 emulator; testing on a real keypad phone is still open, see [docs/device-test-plan.md](docs/device-test-plan.md). Nothing has been verified on a physical keypad phone yet.
-
-## License
-
-The code is licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later), see [LICENSE](LICENSE).
-
-The blob art, the equipment art, the animations, the sounds, the logo and the name BlobFit are not covered by the GPL. They are all rights reserved by Leuchtturm Entertainment. See [ASSETS.md](ASSETS.md) for the list of files.
-
-See [PRIVACY.md](PRIVACY.md) for the privacy policy.
+BlobFit is a training log, not medical advice. Start light and stop if something hurts.

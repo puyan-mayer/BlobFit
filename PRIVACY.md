@@ -34,11 +34,11 @@ The app does not knowingly collect data from anyone, including children, because
 
 ## Changes
 
-If this policy ever changes, the new version will be published at this address with a new date. Because the source code is public, you can verify how the app works at https://github.com/LeuchtturmEntertainment/BlobFit.
+If this policy ever changes, the new version will be published at this address with a new date. Because the source code is public, you can verify how the app works at https://github.com/puyan-mayer/BlobFit.
 
 ## Contact
 
-Questions: open an issue at https://github.com/LeuchtturmEntertainment/BlobFit/issues or write to hi@puyan.de.
+Questions: open an issue at https://github.com/puyan-mayer/BlobFit/issues or write to hi@puyan.de.
 
 ---
 
@@ -78,8 +78,8 @@ Die App erhebt wissentlich keine Daten von niemandem, auch nicht von Kindern, we
 
 ## Änderungen
 
-Ändert sich diese Erklärung, wird die neue Fassung mit neuem Datum unter dieser Adresse veröffentlicht. Da der Quellcode öffentlich ist, kannst du unter https://github.com/LeuchtturmEntertainment/BlobFit selbst prüfen, wie die App arbeitet.
+Ändert sich diese Erklärung, wird die neue Fassung mit neuem Datum unter dieser Adresse veröffentlicht. Da der Quellcode öffentlich ist, kannst du unter https://github.com/puyan-mayer/BlobFit selbst prüfen, wie die App arbeitet.
 
 ## Kontakt
 
-Fragen: Erstelle ein Issue unter https://github.com/LeuchtturmEntertainment/BlobFit/issues oder schreibe an hi@puyan.de.
+Fragen: Erstelle ein Issue unter https://github.com/puyan-mayer/BlobFit/issues oder schreibe an hi@puyan.de.

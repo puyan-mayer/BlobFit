@@ -6,7 +6,7 @@ DAS STECKT DRIN
 • Vorlagen für den Start (Ganzkörper 3x, Push/Pull/Legs), eigene Pläne oder freies Training.
 • Ein Pausentimer nach jedem Satz. Bei Supersätzen kommt die Pause nach der Runde.
 • Wochenziele statt täglicher Streaks. Ruhetage gehören zum Training dazu.
-• Rekorde, Level und 49 Trophäen. Ein Minimal-Modus, der die Extras ausblendet, kommt bald.
+• Rekorde, Level und 49 Trophäen. Der Minimal-Modus blendet die Extras aus.
 
 OFFLINE GEBAUT
 BlobFit hat keine Internetberechtigung. Kein Konto, keine Werbung, kein Tracking. Deine Trainings bleiben auf deinem Handy.
@@ -20,4 +20,4 @@ BlobFit meldet sich nie von selbst bei uns. Schreib uns direkt: als Issue auf Gi
 BlobFit ist ein Trainingstagebuch, keine medizinische Beratung. Sprich vor einem neuen Trainingsprogramm mit deiner Ärztin oder deinem Arzt und hör auf, wenn etwas wehtut.
 
 Open Source, auf Deutsch und Englisch.
-Quellcode: https://github.com/LeuchtturmEntertainment/BlobFit
+Quellcode: https://github.com/puyan-mayer/BlobFit

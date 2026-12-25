@@ -6,7 +6,7 @@ WHAT YOU GET
 • Templates to start with (Full Body 3x, Push/Pull/Legs), your own routines, or a free workout.
 • A rest timer after every set. Supersets rest after the round.
 • Weekly goals instead of daily streaks. Rest days count as part of training.
-• PRs, levels and 49 trophies. A minimal mode that hides the extras is coming.
+• PRs, levels and 49 trophies. Minimal mode hides the extras.
 
 OFFLINE BY DESIGN
 BlobFit has no internet permission. No account, no ads, no tracking. Your workouts stay on your phone.
@@ -20,4 +20,4 @@ BlobFit never phones home, so tell us directly: open an issue on GitHub or write
 BlobFit is a training log, not medical advice. Check with a doctor before you start a new training program, and stop if something hurts.
 
 Open source, in English and German.
-Source code: https://github.com/LeuchtturmEntertainment/BlobFit
+Source code: https://github.com/puyan-mayer/BlobFit
